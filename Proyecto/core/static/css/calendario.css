@@ -1318,3 +1318,390 @@
     background: var(--green-soft);
     border-color: var(--green);
 }
+
+/* ---------- Calendario compacto (28-nov): menos ruido visual, lo importante primero ----------
+   Solo presentación; este archivo se carga únicamente en /calendario/. */
+.page-hero {
+    margin-bottom: 10px;
+}
+
+.page-hero .page-title {
+    margin: 0;
+    font-size: clamp(1.35rem, 2vw, 1.6rem);
+}
+
+.page-hero .page-sub {
+    margin: 2px 0 0;
+    font-size: .9rem;
+}
+
+.ayuda {
+    margin-bottom: 12px;
+}
+
+.ayuda > summary {
+    padding: 7px 12px;
+}
+
+.sowing-head {
+    gap: 8px 12px;
+    margin-bottom: 10px;
+}
+
+.sowing-head h2,
+.sowing-timeline .sowing-head h2 {
+    font-size: 1.1rem;
+}
+
+/* Título y cifras en la misma fila: las cifras pasan a ser pastillas pequeñas. */
+.sowing-registry {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.sowing-registry > * {
+    grid-column: 1 / -1;
+}
+
+.sowing-registry > .sowing-head {
+    grid-column: 1;
+}
+
+.sowing-registry > .sowing-stats {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 0 0 10px;
+}
+
+.sowing-stat {
+    gap: 6px;
+    padding: 3px 12px 3px 3px;
+    border-radius: 999px;
+    box-shadow: none;
+}
+
+.sowing-stat .stat-ico {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 50%;
+}
+
+.sowing-stat .stat-ico i,
+.sowing-stat .stat-ico svg {
+    width: 14px;
+    height: 14px;
+}
+
+.sowing-stat > div {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+}
+
+.sowing-stat strong {
+    display: inline;
+    font-size: .95rem;
+}
+
+.sowing-stat strong small {
+    font-size: .78rem;
+}
+
+.sowing-stat > div > span {
+    margin: 0;
+    font-size: .78rem;
+}
+
+/* Predio: cabecera baja y datos como texto simple separado por «·». */
+.sowing-farm {
+    margin-bottom: 12px;
+}
+
+.sowing-farm-head {
+    gap: 8px 12px;
+    padding: 10px 14px;
+    background: #f7fbf5;
+}
+
+.sowing-farm-icon {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 10px;
+    box-shadow: none;
+}
+
+.sowing-farm-icon i,
+.sowing-farm-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.sowing-farm-title h3 {
+    margin: 0 0 1px;
+    font-size: 1.02rem;
+}
+
+.sowing-chips {
+    gap: 0;
+}
+
+.sowing-chips .chip {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: .8rem;
+    font-weight: var(--fw-medium);
+}
+
+.sowing-chips .chip + .chip::before {
+    content: "·";
+    margin: 0 7px;
+    color: var(--muted);
+}
+
+.sowing-chips .chip i,
+.sowing-chips .chip svg {
+    display: none;
+}
+
+.sowing-chips .chip-strong {
+    color: var(--green-dark);
+}
+
+/* Predio sin potreros: una franja con el botón a la derecha, no un bloque centrado alto. */
+.sowing-farm .empty-state.is-compact {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+    gap: 0 12px;
+    margin: 0;
+    padding: 12px 16px;
+    text-align: left;
+}
+
+.sowing-farm .empty-state.is-compact .empty-state-icon {
+    grid-row: span 2;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+}
+
+.sowing-farm .empty-state.is-compact h3 {
+    margin: 0;
+    font-size: .95rem;
+}
+
+.sowing-farm .empty-state.is-compact p {
+    grid-column: 2;
+    margin: 0;
+    font-size: .84rem;
+}
+
+.sowing-farm .empty-state.is-compact .btn-primary-agro {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    margin: 0;
+}
+
+/* Potreros: nombre y superficie en una línea; sin repetir «Con cultivo» (ya está en la columna Cultivo). */
+.sowing-plots {
+    padding: 2px 14px 6px;
+}
+
+.sowing-cols {
+    padding: 8px 4px 6px;
+}
+
+.sowing-plot {
+    gap: 8px 16px;
+    padding: 10px 4px 10px 14px;
+}
+
+.sowing-plot::before {
+    top: 10px;
+    bottom: 10px;
+}
+
+.sp-main {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+}
+
+.sp-main .chip-row {
+    flex-basis: 100%;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.sp-main .chip-row > .state-chip:first-child {
+    display: none;
+}
+
+.crop-ico {
+    width: 30px;
+    height: 30px;
+}
+
+/* Fechas en el año y «Lo que sigue»: menos relleno. */
+.sowing-timeline {
+    margin-bottom: 14px;
+    padding: 12px 16px;
+}
+
+.sowing-timeline .sowing-head {
+    margin-bottom: 6px;
+}
+
+.tl-nav {
+    gap: 6px;
+}
+
+.tl-nav strong {
+    font-size: 1rem;
+}
+
+.sowing-empty {
+    padding: 4px 0 2px;
+    font-size: .88rem;
+}
+
+.sowing-next {
+    margin-bottom: 14px;
+}
+
+.next-grid {
+    gap: 12px;
+}
+
+.next-card-head {
+    padding: 9px 14px;
+    background: #f7fbf5;
+}
+
+.next-card-head h3 {
+    font-size: .95rem;
+}
+
+.next-list {
+    padding: 0 14px;
+}
+
+.next-item {
+    gap: 10px;
+    padding: 8px 0;
+}
+
+.next-ico {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border-radius: 9px;
+}
+
+.plan-check .check-mark {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    font-size: .85rem;
+}
+
+.next-more {
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+/* Sin labores / todo al día: ícono, texto y botón en una fila. */
+.next-empty {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 12px 14px;
+    text-align: left;
+    font-size: .86rem;
+}
+
+.next-empty i,
+.next-empty svg {
+    width: 26px;
+    height: 26px;
+}
+
+.next-empty p {
+    line-height: 1.4;
+}
+
+.next-empty .btn-primary-agro {
+    white-space: nowrap;
+}
+
+.sowing-next .sowing-head .btn-primary-agro {
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: .88rem;
+}
+
+/* El menú ⋯ del predio se queda en la fila del nombre (también en móvil). */
+.sowing-farm-title {
+    flex: 1 1 0;
+    min-width: 180px;
+}
+
+@media (max-width: 640px) {
+    .sowing-farm-actions {
+        width: auto;
+        margin-left: auto;
+    }
+}
+
+/* Checklist en móvil: el círculo a la izquierda del texto y el enlace debajo del texto. */
+@media (max-width: 760px) {
+    .plan-check.is-todo {
+        display: grid;
+        grid-template-columns: 24px minmax(0, 1fr);
+        gap: 4px 10px;
+    }
+
+    .plan-check .btn-compact {
+        grid-column: 2;
+        justify-self: start;
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 900px) {
+    .sowing-registry > .sowing-head,
+    .sowing-registry > .sowing-stats {
+        grid-column: 1 / -1;
+    }
+
+    .sowing-registry > .sowing-stats {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 560px) {
+    .sowing-farm .empty-state.is-compact,
+    .next-empty {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .sowing-farm .empty-state.is-compact .btn-primary-agro,
+    .next-empty .btn-primary-agro {
+        grid-column: 1 / -1;
+        grid-row: auto;
+        justify-self: start;
+        margin-top: 8px;
+    }
+}

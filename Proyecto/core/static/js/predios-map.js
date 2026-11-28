@@ -1615,22 +1615,18 @@
     details.replaceChildren();
     const stats = farmData.stats || {};
     const head = el('div', 'terrain-panel-head');
-    head.append(el('span', 'terrain-eyebrow', 'Resumen de tu campo'), el('h3', '', 'Todos los predios'));
+    head.append(el('h3', '', 'Todos los predios'));
     details.append(head);
-    const kpis = el('div', 'overview-kpis');
-    [
-      ['Predios', stats.predios],
-      ['Potreros', stats.potreros],
-      ['Superficie', fmtHa(stats.superficie_predios, 2) + ' ha'],
-      ['Con cultivo', farmData.plots.filter((plot) => plot.crop).length],
-    ].forEach(([label, value]) => {
-      const box = el('div', 'overview-kpi');
-      box.append(el('span', '', label), el('strong', '', String(value ?? 0)));
-      kpis.append(box);
-    });
-    details.append(kpis);
+    // Resumen en una sola línea: «1 predio · 1 potrero · 9,62 ha · 1 con cultivo».
+    const count = (value, word) => (value ?? 0) + ' ' + word + ((value ?? 0) === 1 ? '' : 's');
+    details.append(el('p', 'overview-line', [
+      count(stats.predios, 'predio'),
+      count(stats.potreros, 'potrero'),
+      fmtHa(stats.superficie_predios, 2) + ' ha',
+      farmData.plots.filter((plot) => plot.crop).length + ' con cultivo',
+    ].join(' · ')));
     if (farmData.plots.length) {
-      details.append(el('p', 'overview-hint', 'Selecciona un potrero para ver su ficha y asignar cultivo:'));
+      details.append(el('p', 'overview-hint', 'Elige un potrero para ver su ficha:'));
       const list = el('ul', 'overview-plots');
       farmData.plots.forEach((plot) => {
         const item = el('li');
