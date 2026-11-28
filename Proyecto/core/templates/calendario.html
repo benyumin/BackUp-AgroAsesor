@@ -2,13 +2,13 @@
 {% load static agro_assets ayudas %}
 {% block title %}Calendario de siembra · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/calendario.css' %}?v=16">
+    <link rel="stylesheet" href="{% static 'css/calendario.css' %}?v=17">
 {% endblock %}
 {% block content %}
     <div class="page-hero">
         <div>
             <h1 class="page-title">Siembra</h1>
-            <p class="page-sub">Tus predios y potreros en un solo lugar, y las ventanas de siembra de referencia para decidir cuándo sembrar.</p>
+            <p class="page-sub">Tus potreros, sus fechas y lo que falta por hacer.</p>
         </div>
     </div>
     {% ayuda 'calendario' %}
@@ -176,7 +176,6 @@
         <header class="sowing-head">
             <div>
                 <h2 id="tl-title">Mis fechas en el año</h2>
-                <p>Cuándo siembras y cuándo cosechas en cada potrero, según las fechas que registraste.</p>
             </div>
             <div class="tl-nav" role="group" aria-label="Cambiar año">
                 <a class="btn-secondary-agro btn-compact"
@@ -229,7 +228,6 @@
         <header class="sowing-head">
             <div>
                 <h2 id="next-title">Lo que sigue en tus potreros</h2>
-                <p>Tus labores pendientes y lo que falta completar para tener la siembra bien planificada.</p>
             </div>
             {% if next_steps.upcoming %}<a class="btn-primary-agro"
    href="{% url 'actividad_create' %}"><i data-lucide="plus"></i> Programar labor</a>{% endif %}

@@ -1087,3 +1087,354 @@
     width: 16px;
     height: 16px;
 }
+
+/* ══════════ Ficha del predio compacta (28-nov): menos aire, todo alineado ══════════
+   Solo presentación y solo bajo «.pf». En escritorio y tablet (≥ 641 px); en móvil se mantiene
+   el diseño apilado de arriba, con algunos espacios más cortos al final. */
+.app-body:has(.pf) .crumbs {
+    margin-bottom: 8px;
+}
+
+.pf {
+    gap: 10px;
+    --pf-radius: 16px;
+}
+
+/* Cabecera: etiqueta al lado del nombre; ubicación debajo. */
+.pf-head-id {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+}
+
+.pf-head-id .pf-title {
+    order: 1;
+}
+
+.pf-head-id .detail-chips {
+    order: 2;
+}
+
+.pf-head-id .pf-location {
+    order: 3;
+    flex-basis: 100%;
+    font-size: .9rem;
+}
+
+.pf .pf-title {
+    font-size: clamp(1.25rem, 1.05rem + .6vw, 1.5rem);
+}
+
+.pf-location svg {
+    width: 15px;
+    height: 15px;
+}
+
+.pf .btn-secondary-agro {
+    min-height: 38px;
+}
+
+.pf-head .row-menu-trigger {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+}
+
+.pf-stat-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+}
+
+.pf-stat-ico svg {
+    width: 17px;
+    height: 17px;
+}
+
+.pf-stat-text {
+    gap: 1px;
+}
+
+.pf-stat-text small {
+    font-size: .78rem;
+}
+
+.pf-stat-text strong {
+    font-size: 1rem;
+}
+
+.pf-usage {
+    gap: 4px;
+}
+
+.pf-usage-top {
+    font-size: .82rem;
+}
+
+.pf-usage-bar {
+    height: 6px;
+}
+
+/* «¿Cómo deseas organizar tu predio?»: título y «Lo haré más tarde» en la misma fila. */
+.pf .use-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "copy later"
+        "opts opts";
+    column-gap: 16px;
+    background: #fff;
+}
+
+.pf .use-copy {
+    grid-area: copy;
+    gap: 2px;
+}
+
+.pf .use-title {
+    font-size: clamp(1.1rem, 1rem + .4vw, 1.3rem);
+}
+
+.pf .use-copy p {
+    font-size: .9rem;
+}
+
+.pf .use-options {
+    grid-area: opts;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.pf .use-option {
+    gap: 10px;
+    border-radius: 14px;
+}
+
+.use-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+}
+
+.pf .use-option h3 {
+    font-size: 1rem;
+}
+
+.pf .use-option p {
+    font-size: .86rem;
+}
+
+.pf .use-form {
+    gap: 8px;
+}
+
+.pf .use-field {
+    gap: 4px;
+}
+
+.pf .use-field span {
+    font-size: .8rem;
+}
+
+.pf .use-field input {
+    height: 40px;
+    border-radius: 11px;
+}
+
+.pf .use-option .btn-primary-agro,
+.pf .use-option .btn-secondary-agro {
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 11px;
+}
+
+.pf .use-later {
+    grid-area: later;
+    align-self: start;
+    justify-self: end;
+    margin: 4px 0 0;
+    font-size: .86rem;
+}
+
+/* Mapa y panel: el título del mapa más bajo y el panel sin relleno extra. */
+.pf .predio-detail-layout {
+    gap: 8px 14px;
+}
+
+.pf-geo-head {
+    align-items: center;
+}
+
+.pf-geo-head h2 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.pf .map-view-switch {
+    padding: 3px;
+    border-radius: 11px;
+}
+
+.pf .map-view-switch button {
+    min-height: 30px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-size: .82rem;
+}
+
+.pf .predio-detail-layout {
+    align-items: stretch;
+}
+
+/* El mapa toma el alto que deja el panel de Información (mínimo 340 px): sin hueco debajo del panel. */
+.pf .predio-detail-layout .detail-map-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pf .predio-detail-layout .pf-map-frame {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+
+.pf .predio-detail-layout .detail-summary-card {
+    align-self: stretch;
+}
+
+.pf .detail-map-status:empty {
+    display: none;
+}
+
+.pf .pf-map-frame .farm-map {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 340px;
+}
+
+@media (max-width: 1100px) {
+    .pf .pf-map-frame .farm-map {
+        flex: none;
+        height: clamp(300px, 50vh, 440px);
+        min-height: 300px;
+    }
+}
+
+.pf .detail-tabs {
+    padding: 6px;
+}
+
+.pf .detail-tab {
+    min-height: 30px;
+    border-radius: 9px;
+    font-size: .85rem;
+}
+
+.pf .detail-tab-panel {
+    padding: 4px 14px 12px;
+}
+
+.pf .detail-facts > div {
+    padding: 6px 0;
+}
+
+.pf .detail-tab-panel h3 {
+    margin: 10px 0 6px;
+    font-size: .95rem;
+}
+
+.pf .detail-plot {
+    padding: 10px 12px;
+}
+
+/* «Aún no hay potreros»: una franja baja en vez de un bloque centrado alto. */
+.pf .detail-empty-state.pf-plots-empty {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: 0 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    text-align: left;
+}
+
+.pf-plots-empty .pf-empty-ico {
+    grid-row: span 2;
+    width: 32px;
+    height: 32px;
+}
+
+.pf .detail-empty-state.pf-plots-empty strong {
+    font-size: .88rem;
+}
+
+.pf .detail-empty-state.pf-plots-empty p {
+    margin: 0;
+    font-size: .8rem;
+}
+
+@media (min-width: 641px) {
+    .pf-head-main {
+        padding: 12px 18px 10px;
+    }
+
+    .pf-stats {
+        padding: 8px 18px 10px;
+    }
+
+    .pf-stat {
+        gap: 10px;
+        padding-right: 18px;
+        margin-right: 18px;
+    }
+
+    .pf-usage {
+        max-width: 380px;
+    }
+
+    .pf .use-card {
+        padding: 14px 18px 16px;
+    }
+
+    .pf .use-option {
+        padding: 12px 14px;
+    }
+}
+
+@media (max-width: 640px) {
+    .pf-head-main {
+        padding: 14px 16px 12px;
+    }
+
+    .pf-stats {
+        gap: 10px 0;
+        padding: 10px 16px 12px;
+    }
+
+    .pf .use-card {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "copy"
+            "opts"
+            "later";
+        padding: 14px 14px 12px;
+    }
+
+    .pf .use-option {
+        padding: 12px;
+    }
+
+    .pf .use-later {
+        justify-self: center;
+        margin-top: 10px;
+    }
+
+    .pf-geo-head {
+        align-items: flex-start;
+    }
+
+    .pf .detail-tab-panel {
+        padding: 4px 14px 12px;
+    }
+}
