@@ -7,6 +7,7 @@
  */
 (function () {
   'use strict';
+  const TOPE = 999999.999; // tope de cualquier número ingresado (igual que calc-limites.js y el servidor)
 
   const root = document.querySelector('.decision-center');
   if (!root) return;
@@ -477,14 +478,14 @@
           {
             key: 'stock',
             label: 'Cantidad disponible',
-            ok: stock !== '' && Number(stock) >= 0,
-            hint: 'Indica cuánto producto tienes (0 o más)',
+            ok: stock !== '' && Number(stock) >= 0 && Number(stock) <= TOPE,
+            hint: Number(stock) > TOPE ? 'Máximo 999.999,999' : 'Indica cuánto producto tienes (0 o más)',
           },
           {
             key: 'dose',
             label: 'Dosis o requerimiento',
-            ok: Number(f.dose.value) > 0,
-            hint: 'Ingresa una dosis mayor que 0',
+            ok: Number(f.dose.value) > 0 && Number(f.dose.value) <= TOPE,
+            hint: Number(f.dose.value) > TOPE ? 'Máximo 999.999,999 por hectárea' : 'Ingresa una dosis mayor que 0',
           },
           ctx.areaItem,
         ];
@@ -583,7 +584,7 @@
       const plot = currentPlot();
       const crop = currentCrop();
       const area = Number(String(f.area.value).replace(',', '.'));
-      const areaOk = Boolean(plot) && Number.isFinite(area) && area > 0 && area <= plot.areaHa + 1e-9;
+      const areaOk = Boolean(plot) && Number.isFinite(area) && area > 0 && area <= TOPE && area <= plot.areaHa + 1e-9;
       return {
         form,
         f,

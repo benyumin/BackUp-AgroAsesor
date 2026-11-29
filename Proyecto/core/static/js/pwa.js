@@ -1,5 +1,6 @@
-// Aplicación instalable (PWA): registra el service worker, muestra el botón «Instalar» del menú de perfil, un aviso
-// discreto en pantallas chicas, la hoja de pasos para iPhone y el aviso de versión nueva. Ver core/pwa.py.
+// Aplicación instalable (PWA): registra el service worker y muestra el aviso de versión nueva. Ver core/pwa.py.
+// Ya no se ofrece instalar desde la página (sin botón en el menú de perfil ni aviso inferior en el celular):
+// la app se sigue pudiendo instalar desde el menú del navegador.
 // No guarda datos de la cuenta: solo la fecha en que se cerró el aviso (localStorage).
 (function () {
   const script = document.currentScript;
@@ -143,11 +144,9 @@
       evento.preventDefault();
       eventoInstalar = evento;
       mostrarBotonesInstalar(true);
-      mostrarAviso();
     });
     if (esIphone) {
       mostrarBotonesInstalar(true);
-      mostrarAviso();
     }
   }
 

@@ -103,7 +103,7 @@
             form
               ? isPredioForm
                 ? 'Mapa listo. Toca «Dibujar mi campo».'
-                : 'Mapa listo. Toca «Dibujar mi potrero».'
+                : 'Mapa listo. Toca «Dibujar potrero».'
               : 'Mapa listo.',
           );
         }
@@ -1104,7 +1104,7 @@
     const perimeterOutput = document.getElementById('live-perimeter');
     if (perimeterOutput) perimeterOutput.textContent = '';
     document.getElementById('toggle-edit').hidden = true;
-    setStatus('Contorno borrado. Escribe las hectáreas o dibuja de nuevo.');
+    setStatus('Contorno borrado. Dibuja de nuevo, o escribe la superficie.');
   }
 
   function exactLocationOpen() {
@@ -1129,7 +1129,7 @@
   //  · El potrero que se crea o edita: verde sólido con relleno (el único que se guarda desde aquí).
   const PARENT_FARM_STYLE = { color: '#475569', weight: 2.5, dashArray: '7 6', fill: false };
   const OTHER_PLOT_STYLE = { color: '#94a3b8', weight: 1.5, fillColor: '#cbd5e1', fillOpacity: 0.35 };
-  const PLOT_HINT = 'Dibuja tu potrero dentro del límite del predio, o escribe las hectáreas abajo.';
+  const PLOT_HINT = 'Toca «Dibujar potrero» y marca sus esquinas dentro del límite del predio.';
 
   function addContextLayers() {
     // Formulario de predio (nuevo o edición): no se dibujan otros predios ni potreros.
@@ -1580,7 +1580,7 @@
       if (isPlotForm && parentFarm?.geojson) {
         setStatus(PLOT_HINT);
       } else if (isPlotForm) {
-        setStatus('Dibuja tu potrero en el mapa, o escribe las hectáreas abajo.');
+        setStatus('Dibuja tu potrero en el mapa, o escribe la superficie.');
       } else {
         setStatus('Toca «Dibujar mi campo» y marca las esquinas de tu predio.');
       }

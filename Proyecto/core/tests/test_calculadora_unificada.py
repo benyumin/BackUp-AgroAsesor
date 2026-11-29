@@ -155,3 +155,56 @@ class ElServidorNoCambioTests(Base):
         salida = StringIO()
         call_command('makemigrations', '--check', '--dry-run', stdout=salida)  # falla si hubiera migraciones pendientes
         self.assertIn('No changes detected', salida.getvalue())
+
+
+class CalculadorasCompactasYConTopeTests(Base):
+    """29-nov: tope 999.999,999 en superficie, dosis y stock; dibujo del potrero en ¿Me alcanza?; vista compacta."""
+
+    def calcular(self, **datos):
+        return self.client.post('/calculos/ejecutar/', data=json.dumps({'plot_id': self.plot.pk, **datos}), content_type='application/json')
+
+    def test_los_campos_numericos_tienen_tope_visible(self):
+        html = re.sub(r'\s+', ' ', self.html())
+        for campo in ('id="calc-area"', 'id="calc-dose"', 'name="stock"', 'name="dose"', 'name="area"'):
+            with self.subTest(campo=campo):
+                etiqueta = re.search(r'<input[^>]*' + re.escape(campo) + r'[^>]*>', html).group(0)
+                self.assertIn('max="999999.999"', etiqueta)
+        self.assertEqual(html.count('class="calc-max"'), 5)
+        self.assertIn('Máximo 999.999,999 ha', html)
+
+    def test_el_navegador_aplica_el_mismo_tope(self):
+        self.assertIn('const MAXIMO = 999999.999;', fuente('js', 'calc-limites.js'))
+        for nombre in ('calc-panel.js', 'tool-flow.js', 'decisiones.js'):
+            with self.subTest(nombre=nombre):
+                self.assertIn('const TOPE = 999999.999;', fuente('js', nombre))
+
+    def test_el_servidor_rechaza_numeros_sobre_el_tope(self):
+        for datos in (
+            {'operation': 'dose', 'calculation_type': 'semillas', 'area': '1', 'dose': '1000000', 'unit': 'kg/ha'},
+            {'operation': 'dose', 'calculation_type': 'insumos', 'area': '1', 'dose': '000000000999999999', 'unit': 'kg/ha'},
+            {'operation': 'coverage', 'calculation_type': 'coverage', 'area': '1', 'dose': '10', 'unit': 'kg/ha', 'stock': '1000000'},
+        ):
+            with self.subTest(datos=datos):
+                r = self.calcular(**datos)
+                self.assertEqual(r.status_code, 400, r.content)
+                self.assertIn('999.999,999', r.content.decode())
+        self.assertEqual(CalculoAgricola.objects.count(), 0)
+        r = self.calcular(operation='dose', calculation_type='semillas', area='1', dose='999999.999', unit='kg/ha')
+        self.assertEqual(r.status_code, 200, r.content)
+
+    def test_me_alcanza_dibuja_el_potrero_con_lo_que_cubre(self):
+        js = fuente('js', 'decisiones.js')
+        self.assertIn('function coverTerrain(plot, coveredHa)', js)
+        self.assertIn('window.AgroTerrenoMini', js)
+        self.assertIn("appliedLabel: 'Lo que alcanzas a cubrir'", js)
+        self.assertNotIn("'Superficie sin cubrir'", js)  # ya lo dice el mensaje del resultado
+        self.assertIn('opts.appliedLabel', fuente('js', 'terreno-mini.js'))
+        html = self.html()
+        self.assertLess(html.index('js/terreno-mini.js'), html.index('js/decisiones.js'))
+
+    def test_bloque_compacto_al_final_de_calculadora_css(self):
+        css = fuente('css', 'calculadora.css')
+        self.assertIn('Calculadoras compactas (29-nov)', css)
+        self.assertIn('#tool-alcanza .terreno-mini .tm-plot', re.sub(r',\s+', ', ', css))
+        self.assertIn('.decision-center .calc-checklist li.is-ok {\n    display: none;', css)
+        self.assertEqual(css.count('{'), css.count('}'))

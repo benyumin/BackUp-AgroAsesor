@@ -452,8 +452,8 @@ class TerrainTests(TestCase):
             self.assertNotContains(predio_page, ruido)
         Cultivo.objects.all().delete()
         potrero_page = self.client.get(self.url)
-        self.assertContains(potrero_page, '<h2>Información del potrero</h2>')
-        self.assertContains(potrero_page, '<h2>Ubicación y superficie</h2>')
+        self.assertContains(potrero_page, 'Nombre del potrero')
+        self.assertContains(potrero_page, 'Dibujar potrero')
         self.assertNotContains(potrero_page, 'Agregar más detalles')
         for ruido in ('terrain-guide', 'Cada lote del predio', 'Aparecerá en Siembra', 'Nombre y cultivo'):
             self.assertNotContains(potrero_page, ruido)
@@ -987,7 +987,7 @@ class TerrainTests(TestCase):
     def test_map_uses_leaflet_and_keeps_manual_registration(self):
         response = self.client.get(self.url)
         self.assertContains(response, 'leaflet-geoman')
-        self.assertContains(response, 'Dibujar mi potrero')
+        self.assertContains(response, 'Dibujar potrero')
         self.assertContains(response, 'Medir una línea')
         self.assertRedirects(self.client.post(self.url, self.plot_data()), f'/predios/{self.predio.pk}/')
         predio_form = self.client.get('/predios/nuevo/')
@@ -3220,7 +3220,7 @@ class PredioPotreroFlowAndPrivacyTests(TestCase):
     def test_case_b_split_shows_reference_and_accepts_several_potreros(self):
         farm, _ = self.create_predio()
         page = self.client.get(f'/predios/{farm.pk}/potreros/nuevo/')
-        self.assertContains(page, 'Predio: <strong>Predio A</strong>')
+        self.assertContains(page, 'Predio <strong>Predio A</strong>')
         self.assertNotContains(page, 'Estás creando potreros dentro de tu predio')
         self.assertNotContains(page, 'No necesitas volver a marcar todo el predio')
         west = [[-71.216, -33.687], [-71.2145, -33.687], [-71.2145, -33.684], [-71.216, -33.684]]

@@ -6,6 +6,7 @@
      calc-flow.js. */
 (function () {
   'use strict';
+  const TOPE = 999999.999; // tope de cualquier número ingresado (igual que calc-limites.js y el servidor)
 
   const hub = document.querySelector('.decision-center');
   const root = document.getElementById('tool-llevar');
@@ -450,11 +451,13 @@
       {
         key: 'area',
         label: 'Superficie',
-        ok: area !== null && (!ctx.plot || area <= ctx.plot.areaHa + 1e-9),
+        ok: area !== null && area <= TOPE && (!ctx.plot || area <= ctx.plot.areaHa + 1e-9),
         hint:
           area === null
             ? 'Ingresa una superficie mayor que 0'
-            : 'No puede superar ' + (ctx.plot ? R.superficie(ctx.plot.areaHa) : '') + ' ha',
+            : area > TOPE
+              ? 'Máximo 999.999,999 ha'
+              : 'No puede superar ' + (ctx.plot ? R.superficie(ctx.plot.areaHa) : '') + ' ha',
       },
     ];
     if (!seeds) {
@@ -469,12 +472,18 @@
       });
     }
     // Una dosis sobre el máximo documentado tampoco deja calcular (ni descargar el PDF).
-    const sobreMaximo = dose !== null && (limites(NaN, dose) || {}).tipo === 'dosis';
+    const limiteDosis = dose !== null ? (limites(NaN, dose) || {}).tipo : '';
+    const sobreMaximo = limiteDosis === 'dosis' || limiteDosis === 'maximo';
     items.push({
       key: 'dose',
       label: seeds ? 'Densidad por hectárea' : 'Dosis por hectárea',
       ok: dose !== null && !sobreMaximo,
-      hint: sobreMaximo ? 'Supera la dosis máxima documentada' : 'Ingresa un valor mayor que 0',
+      hint:
+        limiteDosis === 'maximo'
+          ? 'Máximo 999.999,999 por hectárea'
+          : sobreMaximo
+            ? 'Supera la dosis máxima documentada'
+            : 'Ingresa un valor mayor que 0',
     });
     items.push({ key: 'unit', label: 'Unidad', ok: Boolean(ui.unit.value), hint: 'Elige la unidad' });
     return { items, ready: items.every((item) => item.ok) };

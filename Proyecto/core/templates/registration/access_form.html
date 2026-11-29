@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{% if validlink %}Restablecer contraseña{% elif form %}Recuperar contraseña{% else %}Enlace no disponible{% endif %} · AgroAsesor</title>
+        <title>{% if validlink %}{% if form.user.has_usable_password %}Restablecer contraseña{% else %}Crear contraseña{% endif %}{% elif form %}Recuperar contraseña{% else %}Enlace no disponible{% endif %} · AgroAsesor</title>
         {% include "partials/access_head.html" %}
     </head>
     <body class="access-body">
@@ -41,7 +41,11 @@
                             </svg>
                         </span>
                     {% endif %}
-                    {% if validlink %}
+                    {# Las cuentas creadas con Google no tienen contraseña: el mismo enlace sirve para crear la primera. #}
+                    {% if validlink and not form.user.has_usable_password %}
+                        <h1>Crear Contraseña</h1>
+                        <p class="lead">Crea una contraseña segura para entrar también con tu correo. Podrás seguir entrando con Google igual que siempre.</p>
+                    {% elif validlink %}
                         <h1>Restablecer Contraseña</h1>
                         <p class="lead">Por favor, escribe una nueva contraseña que sea segura y difícil de adivinar para proteger tu cuenta de AgroAsesor.</p>
                     {% elif form %}
@@ -57,7 +61,7 @@
                             {{ form.non_field_errors }}
                             {% for field in form %}
                                 <label class="field" for="{{ field.id_for_label }}">
-                                    <span>{% if field.name == "new_password1" %}Nueva contraseña{% elif field.name == "new_password2" %}Confirmar nueva contraseña{% else %}{{ field.label }}{% endif %}</span>
+                                    <span>{% if field.name == "new_password1" %}{% if form.user.has_usable_password %}Nueva contraseña{% else %}Contraseña{% endif %}{% elif field.name == "new_password2" %}{% if form.user.has_usable_password %}Confirmar nueva contraseña{% else %}Confirmar contraseña{% endif %}{% else %}{{ field.label }}{% endif %}</span>
                                     {% if field.name == "email" %}
                                         <input type="email"
                                                name="email"
@@ -67,6 +71,7 @@
                                                required
                                                placeholder="ejemplo@agroasesor.cl"
                                                value="{{ field.value|default_if_none:'' }}">
+                                        <div class="field-help">¿Entras con Google? Escribe ese mismo correo y te enviaremos un enlace para crear tu contraseña.</div>
                                     {% elif field.name == "new_password1" or field.name == "new_password2" %}
                                         <span class="pass-box">
                                             {{ field }}
@@ -83,7 +88,7 @@
                                 </label>
                             {% endfor %}
                             <button class="submit"
-                                    type="submit">{% if validlink %}Guardar nueva contraseña{% else %}Enviar instrucciones{% endif %}</button>
+                                    type="submit">{% if validlink and not form.user.has_usable_password %}Crear contraseña{% elif validlink %}Guardar nueva contraseña{% else %}Enviar instrucciones{% endif %}</button>
                         </form>
                     {% else %}
                         <a class="submit" href="{% url 'password_reset' %}">Solicitar un nuevo enlace</a>

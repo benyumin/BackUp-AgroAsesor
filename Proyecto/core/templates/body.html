@@ -111,7 +111,6 @@
                                 <p>{{ user.email }}</p>
                                 {% if not user.role == "Administrador" %}<a class="text-link"
    href="{% url 'perfil' %}">Mi perfil</a>{% endif %}
-                                <button class="text-link pwa-instalar" type="button" data-pwa-install hidden>Instalar AgroAsesor</button>
                                 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button secondary" type="submit">Cerrar sesión</button></form>
                             </div>
                         </div>

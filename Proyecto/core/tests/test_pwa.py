@@ -251,11 +251,12 @@ class CabeceraPwaTests(TestCase):
     def test_icono_de_iphone_es_180_sin_transparencia_de_esquinas(self):
         self.assertEqual(dimensiones_png(ESTATICOS / 'pwa' / 'apple-touch-icon.png'), (180, 180))
 
-    def test_boton_de_instalar_va_oculto_en_el_menu_de_perfil_y_no_en_el_acceso(self):
+    def test_el_menu_de_perfil_ya_no_tiene_boton_de_instalar(self):
+        # Se quitó «Instalar AgroAsesor» del menú de perfil; la app sigue siendo instalable desde el navegador.
         self.client.force_login(self.usuario)
         html = self.client.get('/').content.decode()
-        self.assertRegex(html, r'data-pwa-install\s+hidden')
-        self.assertIn('Instalar AgroAsesor', html)
+        self.assertNotIn('data-pwa-install', html)
+        self.assertNotIn('Instalar AgroAsesor', html)
         self.assertNotIn('data-pwa-install', self.client.get('/login/').content.decode())
 
     def test_hojas_y_script_cargan_con_version_para_que_se_actualicen(self):

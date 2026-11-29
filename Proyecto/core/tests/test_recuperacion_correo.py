@@ -127,7 +127,8 @@ class EnlaceDelCorreoTests(Base):
         malo = re.sub(r'/[^/]+/$', '/token-falso/', url)
         self.assertContains(self.client.get(malo), 'Enlace No Disponible')
 
-    def test_usuario_inactivo_o_sin_contrasena_utilizable_no_recibe_correo(self):
+    def test_usuario_inactivo_no_recibe_correo(self):
+        # Las cuentas sin contraseña (Google) se prueban en test_recuperacion_google.
         User.objects.filter(pk=self.user.pk).update(is_active=False)
         self.assertRedirects(self.enviar(), '/cuenta/enviado/')
         self.assertEqual(len(mail.outbox), 0)

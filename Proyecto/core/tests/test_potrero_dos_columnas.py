@@ -1,9 +1,12 @@
-"""Registrar y editar potrero: datos a la izquierda; herramientas, mapa y superficie a la derecha.
+"""Registrar y editar potrero: datos y superficie a la izquierda; el mapa, protagonista, a la derecha.
 
-Cambio solo de presentación: mismos campos, botones, ids y reglas. El <form> envuelve las dos columnas para que la
-superficie (que vive bajo el mapa, en un único bloque) y «Guardar potrero» se sigan enviando juntos.
+Cambio solo de presentación: mismos campos, botones, ids y reglas, sin código nuevo. El <form> envuelve las dos
+columnas para que el contorno dibujado, la superficie y «Guardar potrero» se sigan enviando juntos. El campo
+«Superficie (ha)» es a la vez el resultado del dibujo (queda de solo lectura) y la superficie a mano si no se dibuja.
+«Usar lo que queda» y las coordenadas siguen existiendo, plegadas en «Opciones avanzadas».
 """
 
+import json
 import re
 from decimal import Decimal
 from pathlib import Path
@@ -18,7 +21,9 @@ PASSWORD = 'Clave-segura-123'
 CORE = Path(__file__).resolve().parent.parent
 CSS = (CORE / 'static' / 'css' / 'predios.css').read_text(encoding='utf-8').replace('\r\n', '\n')
 JS = (CORE / 'static' / 'js' / 'predios-map.js').read_text(encoding='utf-8').replace('\r\n', '\n')
-BLOCK_START = 'Potrero: datos a la izquierda, mapa y superficie a la derecha'
+BLOCK_START = 'Potrero: datos y superficie a la izquierda, mapa protagonista a la derecha'
+NEXT_BLOCK = '/predios/ compacto (28-nov)'
+INITIAL_HINT = 'Toca «Dibujar potrero» y marca sus esquinas dentro del límite del predio.'
 
 # Todo lo que existía en la pantalla y debe seguir existiendo, con el mismo id.
 # La variedad y las fechas de siembra y cosecha pasaron a la planificación de la temporada.
@@ -84,21 +89,20 @@ class PotreroTwoColumnsBase(TestCase):
 
 
 class LayoutOrderTests(PotreroTwoColumnsBase):
-    def test_left_column_is_what_to_plant_and_right_column_is_tools_map_then_surface(self):
+    def test_data_then_map_then_surface_advanced_options_and_save(self):
         for url in (self.new_url, self.edit_url):
             with self.subTest(url=url):
                 html = self.page(url)
                 order = [
                     html.index(marker)
                     for marker in (
-                        '<h2>Información del potrero</h2>',
                         'id="id_nombre"',
                         'id="id_cultivo"',
-                        '<h2>Ubicación y superficie</h2>',
                         'id="draw-perimeter"',
                         'id="farm-map"',
                         'id="id_superficie_ha"',
-                        'Ubicación exacta (avanzado)',
+                        'Opciones avanzadas',
+                        'data-fill-available',
                         'id="id_latitud"',
                         'id="id_longitud"',
                         'Guardar potrero',
@@ -108,47 +112,55 @@ class LayoutOrderTests(PotreroTwoColumnsBase):
                 for gone in MOVED_TO_PLANNING + ('Agregar más detalles', '¿Qué vas a plantar?', '¿Dónde queda?'):
                     self.assertNotIn(gone, html)
 
-    def test_each_field_lives_in_its_own_column(self):
+    def test_each_element_lives_in_its_own_block(self):
         html = self.page(self.edit_url)
         plant = section(html, 'potrero-plant-card', 'potrero-where-card')
         where = section(html, 'potrero-where-card', 'potrero-footer')
+        footer = section(html, 'potrero-footer', '</form>')
         for field in ('id_nombre', 'id_cultivo'):
             self.assertIn(f'id="{field}"', plant)
-            self.assertNotIn(f'id="{field}"', where)
-        for field in ('id_superficie_ha', 'farm-map', 'draw-perimeter', 'toggle-edit', 'clear-perimeter',
-                      'measure-line', 'locate-me', 'center-map', 'live-area', 'map-status'):
-            self.assertIn(f'id="{field}"', where)
-            self.assertNotIn(f'id="{field}"', plant)
-        self.assertIn('data-fill-available', where)  # «Usar lo que queda» acompaña a la superficie
-        # El potrero y su predio se identifican arriba de la tarjeta de datos, no en el encabezado de la página.
-        self.assertIn('potrero-identity', plant)
-        self.assertIn('Predio: <strong>Mi campo</strong>', plant)
-        self.assertNotIn('Predio: <strong>', where)
+        for element_id in ('farm-map', 'map-status') + BUTTON_IDS:
+            self.assertIn(f'id="{element_id}"', where)
+        for element_id in ('id_superficie_ha', 'live-area', 'live-perimeter', 'id_latitud', 'id_longitud'):
+            self.assertIn(f'id="{element_id}"', footer)
+        self.assertIn('data-fill-available', footer)
+        self.assertIn('Guardar potrero', footer)
+        # El predio se nombra en una línea arriba de los datos, no en una tarjeta grande.
+        self.assertIn('Predio <strong>Mi campo</strong>', plant)
+        self.assertNotIn('Predio <strong>', where + footer)
 
-    def test_location_details_and_save_close_the_form(self):
+    def test_big_new_potrero_card_and_repeated_headings_are_gone(self):
         html = self.page()
-        footer = html[html.index('potrero-footer') :]
-        self.assertIn('Ubicación exacta (avanzado)', footer)
-        self.assertIn('id="id_latitud"', footer)
-        self.assertIn('id="id_longitud"', footer)
-        self.assertEqual(html.count('Guardar potrero'), 1)
-        self.assertTrue(footer.index('Ubicación exacta') < footer.index('Guardar potrero') < footer.index('</form>'))
+        for gone in ('potrero-identity', '>Potrero nuevo</strong>', '<h2>Información del potrero</h2>',
+                     '<h2>Ubicación y superficie</h2>', 'Ubicación exacta (avanzado)',
+                     'o escribe las hectáreas abajo', 'potrero-body'):
+            self.assertNotIn(gone, html)
 
-    def test_collapsible_sections_keep_their_default_state(self):
+    def test_advanced_options_are_folded_by_default_and_open_with_their_errors(self):
         html = self.page()
         details = re.findall(r'<details class="more-details[^"]*"([^>]*)>', html)
-        self.assertEqual(len(details), 1)  # solo «Ubicación exacta (avanzado)», contraída
+        self.assertEqual(len(details), 1)  # solo «Opciones avanzadas», contraída
         self.assertFalse(any('open' in attrs for attrs in details))
-        # Con errores en sus campos se abre sola, como antes.
         bad = self.client.post(self.new_url, self.data(latitud='999'))
         opened = re.findall(r'<details class="more-details[^"]*"[^>]*open[^>]*>', bad.content.decode())
         self.assertEqual(len(opened), 1)
+
+    def test_shortcut_and_coordinates_live_inside_advanced_options_and_the_surface_stays_visible(self):
+        html = self.page()
+        advanced = section(html, 'class="more-details is-advanced"', '</details>')
+        for inside in ('data-fill-available', 'Usar lo que queda (8,00 ha)', 'id="id_latitud"', 'id="id_longitud"'):
+            self.assertIn(inside, advanced)
+        self.assertNotIn('id="id_superficie_ha"', advanced)  # la superficie se ve siempre, fuera del pliegue
+        outside = html.replace(advanced, '')
+        for not_outside in ('data-fill-available', 'id="id_latitud"', 'id="id_longitud"'):
+            self.assertNotIn(not_outside, outside)
 
 
 class NothingNewTests(PotreroTwoColumnsBase):
     def test_same_elements_and_nothing_added(self):
         html = self.page()
-        for element_id in FIELD_IDS + BUTTON_IDS + ('farm-map', 'map-status', 'live-perimeter', 'live-area', 'terrain-form'):
+        for element_id in FIELD_IDS + BUTTON_IDS + ('farm-map', 'map-status', 'live-perimeter', 'live-area',
+                                                     'terrain-form'):
             self.assertEqual(html.count(f'id="{element_id}"'), 1, element_id)
         for added in ('<progress', 'role="progressbar"', 'step-indicator', 'summary-card', 'kpi', 'stat-card',
                       'Siguiente paso', 'Recomendación', 'Resumen de planificación'):
@@ -158,8 +170,6 @@ class NothingNewTests(PotreroTwoColumnsBase):
         form = section(html, 'id="terrain-form"', '</form>')
         self.assertEqual(form.count('<form'), 0)
         self.assertEqual(form.count('type="submit"'), 1)
-        self.assertEqual(html.count('<h2>Ubicación y superficie</h2>'), 1)
-        self.assertEqual(html.count('<h2>Información del potrero</h2>'), 1)
         for element_id in MOVED_TO_PLANNING:
             self.assertNotIn(f'id="{element_id}"', html)
 
@@ -183,6 +193,7 @@ class NothingNewTests(PotreroTwoColumnsBase):
         self.assertNotIn('potrero-form', html)
         self.assertNotIn('is-potrero-heading', html)
         self.assertIn('Guardar predio', html)
+        self.assertIn('Dibujar mi campo', html)
         edit = self.client.get(f'/predios/{self.predio.pk}/editar/').content.decode()
         self.assertNotIn('potrero-form', edit)
         self.assertIn('Guardar predio', edit)
@@ -205,6 +216,13 @@ class SavingStillWorksTests(PotreroTwoColumnsBase):
         self.assertEqual((saved.variedad, saved.fecha_siembra, saved.fecha_cosecha), ('', None, None))
         self.assertEqual(saved.temporadas.count(), 1)
         self.assertEqual((saved.latitud, saved.longitud), (-33.6, -71.2))
+
+    def test_drawn_perimeter_sets_the_surface_on_the_server(self):
+        square = [[-71.2160, -33.6870], [-71.2150, -33.6870], [-71.2150, -33.6860], [-71.2160, -33.6860]]
+        response = self.client.post(self.new_url, self.data(nombre='Dibujado', superficie_ha='', perimetro=json.dumps(square)))
+        self.assertRedirects(response, f'/predios/{self.predio.pk}/')
+        saved = Potrero.objects.get(nombre='Dibujado')
+        self.assertGreater(saved.superficie_ha, Decimal('0'))  # calculada con el contorno, no escrita a mano
 
     def test_edit_updates_the_potrero(self):
         response = self.client.post(self.edit_url, self.data(nombre='Lote A editado', superficie_ha='3'))
@@ -232,8 +250,9 @@ class SavingStillWorksTests(PotreroTwoColumnsBase):
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, 'id="terrain-form"')
         html = self.client.post(self.new_url, self.data(superficie_ha='')).content.decode()
-        where = section(html, 'potrero-where-card', 'potrero-footer')
-        self.assertIn('Ingresa la superficie o dibuja el perímetro.', where)  # el error queda junto a la superficie
+        surface = section(html, 'class="potrero-area"', 'class="measurement-readout"')
+        self.assertIn('Ingresa la superficie o dibuja el perímetro.', surface)  # el error queda junto a la superficie
+        self.assertEqual(html.count('Ingresa la superficie o dibuja el perímetro.'), 1)
         self.assertFalse(Potrero.objects.filter(nombre='Lote B').exists())
         too_big = self.client.post(self.new_url, self.data(superficie_ha='50'))
         self.assertEqual(too_big.status_code, 200)
@@ -252,30 +271,31 @@ class SavingStillWorksTests(PotreroTwoColumnsBase):
 
 
 class SurfaceBlockTests(PotreroTwoColumnsBase):
-    def test_surface_is_one_highlighted_block_under_the_map(self):
+    def test_surface_is_one_block_in_the_left_column_with_the_available_area(self):
         for url in (self.new_url, self.edit_url):
             with self.subTest(url=url):
                 html = self.page(url)
-                where = section(html, 'potrero-where-card', 'potrero-footer')
-                self.assertEqual(where.count('class="potrero-area"'), 1)
-                area = section(where, 'class="potrero-area"', '</section>')
+                footer = section(html, 'potrero-footer', '</form>')
+                self.assertEqual(html.count('class="potrero-area"'), 1)
+                area = section(footer, 'class="potrero-area"', 'class="measurement-readout"')
                 self.assertIn('for="id_superficie_ha">Superficie (ha)</label>', area)
                 self.assertIn('class="area-input"', area)
                 self.assertIn('id="id_superficie_ha"', area)
-                self.assertIn('data-fill-available', area)
-                self.assertLess(where.index('id="farm-map"'), where.index('class="potrero-area"'))
                 self.assertEqual(html.count('id="id_superficie_ha"'), 1)
                 self.assertEqual(html.count('data-fill-available'), 1)
+        area = section(self.page(), 'class="potrero-area"', 'class="measurement-readout"')
+        self.assertIn('Disponible en el predio: <strong>8,00 ha</strong>', area)
 
-    def test_long_explanations_and_repeated_hints_are_gone(self):
+    def test_initial_hint_is_one_short_line(self):
         html = self.page()
+        state = re.search(r'id="map-status"[^>]*>(.*?)</p>', html, re.S).group(1)
+        self.assertEqual(state.strip(), INITIAL_HINT)
         for text in (
             'Escríbela, o dibuja tu potrero en el mapa y se calcula sola.',
             'Puedes dejarlo vacío y elegirlo después.',
             'Opcional: dibuja tu potrero dentro del límite verde',
         ):
             self.assertNotIn(text, html)
-        self.assertIn('Dibuja tu potrero dentro del límite del predio, o escribe las hectáreas abajo.', html)
         self.assertEqual(html.count('Usar lo que queda'), 1)
 
     def test_measurement_readout_stays_in_the_page_for_the_map_script(self):
@@ -285,33 +305,16 @@ class SurfaceBlockTests(PotreroTwoColumnsBase):
         self.assertIn('id="live-perimeter"', readout)
         self.assertIn('id="live-area"', readout)
 
-    def test_server_error_for_the_surface_appears_inside_the_surface_block(self):
-        html = self.client.post(self.new_url, self.data(superficie_ha='')).content.decode()
-        area = section(html, 'class="potrero-area"', '</section>')
-        self.assertIn('Ingresa la superficie o dibuja el perímetro.', area)
+    def test_script_still_fills_and_locks_the_surface_field_when_a_contour_is_drawn(self):
+        geometry = JS[JS.index('function setAreaAndGeometry()') : JS.index('function renderBoundaryVertices()')]
+        self.assertIn('areaInput.value = hectares.toFixed(4);', geometry)
+        self.assertIn('areaInput.readOnly = true;', geometry)
+        clear = JS[JS.index('function clearPerimeter()') : JS.index('function exactLocationOpen()')]
+        self.assertIn('areaInput.readOnly = false;', clear)  # sin contorno se puede escribir a mano
+        self.assertIn(f"const PLOT_HINT = '{INITIAL_HINT}';", JS)
 
 
-class IdentityHeaderTests(PotreroTwoColumnsBase):
-    def test_editing_names_the_potrero_and_its_predio(self):
-        identity = section(self.page(self.edit_url), 'class="potrero-identity"', 'class="potrero-body"')
-        self.assertIn('>Lote A</strong>', identity)
-        self.assertIn('Predio: <strong>Mi campo</strong>', identity)
-        self.assertRegex(identity, r'quedan \d+,\d{2} ha disponibles')
-
-    def test_creating_says_it_is_a_new_potrero(self):
-        identity = section(self.page(), 'class="potrero-identity"', 'class="potrero-body"')
-        self.assertIn('>Potrero nuevo</strong>', identity)
-        self.assertIn('Predio: <strong>Mi campo</strong> · quedan 8,00 ha disponibles', identity)
-
-    def test_after_a_server_error_the_header_keeps_the_saved_name(self):
-        response = self.client.post(self.edit_url, self.data(nombre='Nombre sin guardar', superficie_ha=''))
-        self.assertEqual(response.status_code, 200)
-        html = response.content.decode()
-        identity = section(html, 'class="potrero-identity"', 'class="potrero-body"')
-        self.assertIn('>Lote A</strong>', identity)
-        self.assertNotIn('Nombre sin guardar', identity)
-        self.assertIn('value="Nombre sin guardar"', html)  # lo escrito en el campo no se pierde
-
+class PageHeadingTests(PotreroTwoColumnsBase):
     def test_page_heading_is_just_the_title_for_potreros_and_unchanged_for_predios(self):
         html = self.page(self.edit_url)
         heading = html[html.index('terrain-page-heading') : html.index('id="terrain-form"')]
@@ -323,6 +326,11 @@ class IdentityHeaderTests(PotreroTwoColumnsBase):
             'Corrige el contorno o los datos de tu predio.',
             self.client.get(f'/predios/{self.predio.pk}/editar/').content.decode(),
         )
+
+    def test_after_a_server_error_what_was_typed_is_kept(self):
+        response = self.client.post(self.edit_url, self.data(nombre='Nombre sin guardar', superficie_ha=''))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('value="Nombre sin guardar"', response.content.decode())
 
 
 class MoreToolsMenuTests(PotreroTwoColumnsBase):
@@ -342,8 +350,8 @@ class MoreToolsMenuTests(PotreroTwoColumnsBase):
 class StyleScopeTests(PotreroTwoColumnsBase):
     def block(self):
         start = CSS.rindex('/*', 0, CSS.index(BLOCK_START))
-        # El bloque del potrero termina donde empieza el siguiente (el de «Registrar predio»).
-        end = CSS.rindex('/*', 0, CSS.index('Registrar / editar predio: mapa a la izquierda'))
+        # El bloque del potrero termina donde empieza el siguiente (el de Mis predios compacto).
+        end = CSS.rindex('/*', 0, CSS.index(NEXT_BLOCK))
         return CSS[start:end]
 
     def test_new_rules_are_scoped_to_the_potrero_form(self):
@@ -357,22 +365,30 @@ class StyleScopeTests(PotreroTwoColumnsBase):
             selectors += [part.strip() for part in head.split(',') if part.strip()]
         self.assertGreater(len(selectors), 40)
         for selector in selectors:
-            self.assertRegex(selector, r'potrero-form|is-potrero-heading|potrero-identity', selector)
+            self.assertRegex(selector, r'potrero-form|is-potrero-heading', selector)
 
     def test_two_columns_only_on_wide_screens_and_one_column_below(self):
         css = re.sub(r'\s+', ' ', self.block())
         self.assertIn('#terrain-form.potrero-form { display: grid; grid-template-columns: minmax(0, 1fr);', css)
         wide = css[css.index('@media (min-width: 1100px)') :]
-        self.assertIn('grid-template-columns: minmax(340px, min(32%, 420px)) minmax(0, 1fr);', wide)
-        self.assertIn('grid-template-rows: 1fr auto;', wide)
+        self.assertIn('grid-template-columns: minmax(300px, min(30%, 380px)) minmax(0, 1fr);', wide)
         self.assertIn('.potrero-form .potrero-where-card { grid-column: 2; grid-row: 1 / span 2; }', wide)
         self.assertIn('.potrero-form .potrero-footer { grid-column: 1; grid-row: 2;', wide)
 
-    def test_surface_block_is_highlighted_and_hides_the_shortcut_that_no_longer_applies(self):
+    def test_each_drawing_tool_only_shows_when_it_is_useful(self):
         css = re.sub(r'\s+', ' ', self.block())
-        self.assertIn('.potrero-form .potrero-area { display: grid;', css)
-        self.assertIn('.potrero-form .potrero-area:has(input[readonly]) .link-btn { display: none; }', css)
-        self.assertIn('font-size: 1.5rem; font-weight: var(--fw-semibold);', css)
+        for selector in (
+            '.potrero-form .map-toolbar:not(:has(.is-active)) #undo-point',
+            '.potrero-form .map-toolbar:not(:has(.is-active)) #finish-perimeter',
+            '.potrero-form .map-toolbar #draw-perimeter.is-active',
+            '.potrero-form .map-toolbar:not(:has(#toggle-edit:not([hidden]))) #clear-perimeter',
+        ):
+            self.assertIn(selector, css)
+
+    def test_drawn_surface_disables_the_manual_shortcut(self):
+        css = re.sub(r'\s+', ' ', self.block())
+        self.assertIn('.potrero-form:has(#id_superficie_ha[readonly]) .more-details .link-btn { display: none; }', css)
+        self.assertIn('.potrero-form .area-input input[readonly] {', css)
 
     def test_repeated_measurement_text_is_hidden_only_when_it_is_neither_an_error_nor_a_line_measurement(self):
         css = re.sub(r'\s+', ' ', self.block())
@@ -392,11 +408,11 @@ class StyleScopeTests(PotreroTwoColumnsBase):
         self.assertIn('position: absolute;', rule)
         self.assertRegex(rule, r'z-index: 1[1-9]\d\d;')  # Leaflet usa hasta 1000
 
-    def test_map_height_follows_the_screen_within_limits(self):
+    def test_map_is_the_largest_element_on_wide_screens(self):
         css = re.sub(r'\s+', ' ', self.block())
-        self.assertIn('height: clamp(340px, calc(100vh - 540px), 420px);', css)
+        self.assertIn('min-height: clamp(440px, calc(100vh - 300px), 640px);', css)
 
     def test_stylesheet_and_script_versions_were_bumped_so_browsers_reload_them(self):
         html = self.page()
-        self.assertRegex(html, r'predios\.css\?v=(3[4-9]|[4-9]\d)')
-        self.assertRegex(html, r'predios-map\.js\?v=(2[7-9]|[3-9]\d)')
+        self.assertRegex(html, r'predios\.css\?v=(4[1-9]|[5-9]\d)')
+        self.assertRegex(html, r'predios-map\.js\?v=(3[5-9]|[4-9]\d)')

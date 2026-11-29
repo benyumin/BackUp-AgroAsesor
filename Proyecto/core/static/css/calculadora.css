@@ -84,7 +84,8 @@
 }
 
 /* Dibujo del terreno: predio, potrero y superficie aplicada. */
-#tool-llevar .calc-terreno {
+#tool-llevar .calc-terreno,
+#tool-alcanza .calc-terreno {
     margin: 12px 0;
     padding: 10px 10px 6px;
     border: 1px solid var(--line);
@@ -92,27 +93,31 @@
     background: linear-gradient(180deg, #f6faf7, #ffffff);
 }
 
-#tool-llevar .terreno-mini {
+#tool-llevar .terreno-mini,
+#tool-alcanza .terreno-mini {
     display: block;
     width: 100%;
     height: auto;
     max-height: 190px;
 }
 
-#tool-llevar .terreno-mini .tm-farm {
+#tool-llevar .terreno-mini .tm-farm,
+#tool-alcanza .terreno-mini .tm-farm {
     fill: #ffffff;
     stroke: #64748b;
     stroke-width: 1.5;
     stroke-dasharray: 5 4;
 }
 
-#tool-llevar .terreno-mini .tm-other {
+#tool-llevar .terreno-mini .tm-other,
+#tool-alcanza .terreno-mini .tm-other {
     fill: #e2e8f0;
     stroke: #94a3b8;
     stroke-width: 1;
 }
 
-#tool-llevar .terreno-mini .tm-plot {
+#tool-llevar .terreno-mini .tm-plot,
+#tool-alcanza .terreno-mini .tm-plot {
     fill: rgba(52, 178, 123, 0.28);
     stroke: var(--green);
     stroke-width: 2.2;
@@ -726,4 +731,149 @@
 .sag-result small {
     color: var(--muted);
     overflow-wrap: anywhere;
+}
+
+/* ---------- Calculadoras compactas (29-nov) ----------
+   Menos aire y menos textos repetidos en Semillas, Insumos y ¿Me alcanza?. Solo presentación: mismos campos, ids
+   y reglas. La lista del resultado muestra solo lo que falta (lo ya listo se ve con ✓ en cada paso). */
+.decision-center .tool-tabs-shell {
+    padding: 10px 12px 12px;
+}
+
+.decision-center .tool-tabs-head {
+    margin-bottom: 8px;
+}
+
+.decision-center .tool-tabs-kicker {
+    font-size: 1rem;
+}
+
+.decision-center .tool-tabs-lead {
+    display: none;
+}
+
+.decision-center .tool-tabs button {
+    min-height: 52px;
+}
+
+.decision-center .tool-panel .calc-layout {
+    gap: 12px;
+}
+
+.decision-center .calc-form-head {
+    padding: 12px 16px;
+}
+
+.decision-center .calc-form-head h1,
+.decision-center .calc-form-head h2 {
+    font-size: 1.2rem;
+}
+
+.decision-center .calc-hint {
+    margin-top: 2px;
+    font-size: .84rem;
+}
+
+.decision-center .calc-steps {
+    padding: 0 16px 4px;
+}
+
+.decision-center .calc-group {
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.decision-center .calc-step {
+    padding: 10px 0;
+}
+
+.decision-center .calc-step:last-child {
+    padding-bottom: 12px;
+}
+
+@media (min-width: 641px) {
+    .decision-center .calc-step-body {
+        grid-template-columns: minmax(120px, 170px) minmax(0, 1fr);
+        column-gap: 16px;
+    }
+}
+
+.decision-center .calc-step-body > :not(.calc-step-head) ~ :not(.calc-step-head) {
+    margin-top: 8px;
+}
+
+.decision-center .calc-step-head h3 {
+    font-size: .95rem;
+}
+
+/* Explicaciones que repiten el título del paso: fuera. Se conservan las útiles (superficie parcial y dosis). */
+.decision-center .calc-step[data-step="plot"] .calc-step-head p,
+.decision-center .calc-step[data-step="crop"] .calc-step-head p,
+.decision-center .calc-step[data-step="product"] .calc-step-head p,
+.decision-center .calc-step[data-step="stock"] .calc-step-head p,
+.decision-center .calc-step[data-step="dose"] .calc-step-head p:not(#calc-dose-intro) {
+    display: none;
+}
+
+.decision-center .calc-form .help {
+    font-size: .8rem;
+}
+
+/* Máximo permitido de cada número: una línea discreta bajo el campo */
+.decision-center .calc-max {
+    display: block;
+    color: var(--muted);
+    font-size: .78rem;
+}
+
+/* Resultado: menos relleno; la lista de pendientes muestra solo lo que falta */
+.decision-center #tool-llevar .result-value,
+.decision-center .tool-flow .result-value {
+    margin: 8px 0 10px;
+    padding: 10px 14px;
+}
+
+.decision-center .calc-checklist {
+    margin-top: 8px;
+}
+
+.decision-center .calc-checklist li.is-ok {
+    display: none;
+}
+
+/* ¿Me alcanza?: el resultado va primero también en celular; «Tu selección» (ficha del producto y siguiente paso) queda debajo y más chica */
+.decision-center #tool-alcanza .calc-result-card {
+    order: -1;
+}
+
+.decision-center #tool-alcanza .calc-summary {
+    padding: 12px 14px;
+}
+
+.decision-center #tool-alcanza .calc-summary h2 {
+    margin: 0 0 6px;
+    font-size: .95rem;
+}
+
+/* ¿Me alcanza?: el dibujo del potrero usa los mismos estilos de Semillas e Insumos (#tool-alcanza, arriba). */
+.decision-center #tool-alcanza .calc-terreno {
+    margin: 0 0 10px;
+}
+
+@media (max-width: 640px) {
+    .decision-center .tool-tabs button small {
+        display: none;
+    }
+
+    .decision-center .tool-tabs button {
+        min-height: 44px;
+    }
+
+    .decision-center .calc-form-head {
+        padding: 12px 14px;
+    }
+
+    .decision-center .calc-steps {
+        padding: 0 12px 4px;
+    }
 }

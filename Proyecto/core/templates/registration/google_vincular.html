@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Confirma tu cuenta · AgroAsesor</title>
+        {% include "partials/access_head.html" %}
+    </head>
+    <body class="access-body">
+        <main class="access-shell">
+            {% include "partials/access_visual.html" with headline="Protegemos la seguridad de tus datos y la administración de tus cultivos." %}
+            <section class="access-panel">
+                <div class="access-content">
+                    {# Solo llega aquí quien ya demostró ante Google que controla este correo (core.google_auth.google_vincular). #}
+                    <h1>Confirma que esta Cuenta es Tuya</h1>
+                    {% if motivo == "otra_identidad" %}
+                        <p class="lead">Esta cuenta de AgroAsesor ya está vinculada a otra cuenta de Google. Entra con esa cuenta de Google o con tu contraseña; si necesitas cambiar la vinculación, contacta al administrador de AgroAsesor.</p>
+                    {% elif con_clave %}
+                        <p class="lead">Ya existe una cuenta de AgroAsesor con este correo. Para vincularla con Google, escribe su contraseña. Lo pedimos una sola vez, para que nadie más pueda usar tu correo.</p>
+                        {% if motivo == "duplicado" %}<p class="field-help">Hay más de una cuenta con este correo: se vinculará la cuenta cuya contraseña escribas.</p>{% endif %}
+                    {% else %}
+                        <p class="lead">Ya existe una cuenta de AgroAsesor con este correo, pero no tiene contraseña. Para vincularla con Google, crea una contraseña con el enlace que te enviaremos por correo y luego vuelve a continuar con Google.</p>
+                    {% endif %}
+                    <div class="field">
+                        <span>Correo electrónico</span>
+                        <p class="field-static">{{ correo }}</p>
+                    </div>
+                    {% if con_clave %}
+                        <form method="post" class="access-form">
+                            {% csrf_token %}
+                            <label class="field" for="id_password">
+                                <span>Contraseña de AgroAsesor</span>
+                                <span class="pass-box">
+                                    <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+                                    <button class="eye" type="button" data-eye="id_password" aria-label="Mostrar contraseña"></button>
+                                </span>
+                            </label>
+                            {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+                            <button class="submit" type="submit">Confirmar y vincular</button>
+                        </form>
+                    {% endif %}
+                    {% if motivo != "otra_identidad" %}
+                        <p class="switch">
+                            <a href="{% url 'password_reset' %}">{% if con_clave %}No creé esta cuenta o no recuerdo la contraseña{% else %}Crear una contraseña por correo{% endif %}</a>
+                        </p>
+                        <p class="field-help">Si no creaste esta cuenta, al recuperarla la contraseña anterior deja de servir y se cierran las demás sesiones. Después revisa sus datos.</p>
+                    {% endif %}
+                    <p class="switch">
+                        <a href="{% url 'login' %}">
+                            <svg viewBox="0 0 24 24"
+                                 width="14"
+                                 height="14"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2.4"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="m12 19-7-7 7-7" />
+                                <path d="M19 12H5" />
+                            </svg>
+                            Volver al inicio de sesión
+                        </a>
+                    </p>
+                </div>
+            </section>
+        </main>
+    </body>
+</html>

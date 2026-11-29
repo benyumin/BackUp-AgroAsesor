@@ -11,10 +11,11 @@ Flujo
    emisor, audiencia (= nuestro client_id), vencimiento, ``nonce`` y ``email_verified``.
    Como el ``id_token`` llega directo desde el endpoint de tokens de Google por TLS, OpenID Connect Core
    (§3.1.3.7, punto 6) permite validar el emisor por TLS en vez de verificar la firma.
-3. Si ya existe una cuenta con ese correo, entra a esa cuenta (sin duplicar usuarios ni tocar roles) y va a la
-   pantalla de su rol: el panel si es administradora, el inicio si es agricultora (``core.auth.destino_inicial``).
-   Si no existe, se pide completar el registro de agricultor (``google_completar``) con los mismos datos
-   obligatorios del registro normal y la aceptación de la política.
+3. La cuenta se elige por el ``sub`` de Google (identificador estable), no solo por el correo: ver las reglas en
+   ``core.vinculacion_google``. Si el ``sub`` ya está vinculado, entra a esa cuenta; si no hay ninguna cuenta con ese
+   correo, se pide completar el registro de agricultor (``google_completar``, que crea también el vínculo); si existe
+   una cuenta con ese correo que no se puede reconocer sin dudas, se pide confirmar que es suya (``google_vincular``).
+   Al entrar va a la pantalla de su rol (``core.auth.destino_inicial``); los roles no se tocan.
 
 Configuración (variables de entorno, nunca en el código ni en GitHub):
     GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET y, opcional, GOOGLE_REDIRECT_URI.
@@ -34,16 +35,19 @@ import urllib.request
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import get_user_model, login
+from django.contrib.auth import authenticate, login
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from . import limites
+from . import vinculacion_google as vinculacion
 from .auth import destino_inicial
 from .forms import RegistroGoogleForm
-from .models import AceptacionPoliticas
+from .models import AceptacionPoliticas, IdentidadGoogle
+from .recuperacion import mismo_correo
 
 logger = logging.getLogger(__name__)
 
@@ -52,11 +56,17 @@ URL_TOKEN = 'https://oauth2.googleapis.com/token'
 EMISORES = {'accounts.google.com', 'https://accounts.google.com'}
 CLAVE_FLUJO = 'google_oauth'
 CLAVE_REGISTRO = 'google_registro'
+CLAVE_VINCULO = 'google_vinculo'
 VIGENCIA_FLUJO = 10 * 60  # segundos para volver desde Google
 VIGENCIA_REGISTRO = 30 * 60  # segundos para completar el registro
+VIGENCIA_VINCULO = 10 * 60  # segundos para confirmar que una cuenta existente es propia
 BACKEND = 'core.auth.EmailBackend'
 
 MENSAJE_FALLO = 'No se pudo completar el inicio de sesión con Google. Inténtalo de nuevo.'
+MENSAJE_DESACTIVADA = 'Esta cuenta está desactivada. Contacta al administrador de AgroAsesor.'
+MENSAJE_NO_VINCULADA = (
+    'No se pudo vincular esta cuenta con Google. Entra con tu contraseña o contacta al administrador de AgroAsesor.'
+)
 
 
 class ErrorGoogle(Exception):
@@ -162,7 +172,7 @@ def _codigo_de_error(exc):
 
 
 def validar_id_token(token, nonce):
-    """Devuelve (correo, nombre) si el id_token es de Google, para esta app, vigente y con correo verificado."""
+    """Devuelve (correo, nombre, sub) si el id_token es de Google, para esta app, vigente y con correo verificado."""
     datos = _decodificar_jwt(token)
     ahora = time.time()
     if datos.get('iss') not in EMISORES:
@@ -178,18 +188,11 @@ def validar_id_token(token, nonce):
     correo = str(datos.get('email', '')).strip().lower()
     if not correo or datos.get('email_verified') not in (True, 'true'):
         raise ErrorGoogle('correo no verificado')
+    sub = datos.get('sub')
+    if not isinstance(sub, str) or not sub.strip() or len(sub) > 255:
+        raise ErrorGoogle('sub inválido')
     nombre = str(datos.get('name') or ' '.join(filter(None, [datos.get('given_name'), datos.get('family_name')])))
-    return correo, nombre.strip()
-
-
-def _cuenta_por_correo(correo):
-    """Cuenta existente con ese correo (o con ese correo como usuario); primero la que lo usa como usuario."""
-    model = get_user_model()
-    candidatos = list(
-        model.objects.filter(email__iexact=correo).order_by('pk')[:10]
-    ) + list(model.objects.filter(username__iexact=correo).order_by('pk')[:1])
-    candidatos.sort(key=lambda u: (0 if u.username.lower() == correo else 1, u.pk))
-    return candidatos[0] if candidatos else None
+    return correo, nombre.strip(), sub
 
 
 @require_POST
@@ -261,21 +264,40 @@ def google_callback(request):
         )
         if not isinstance(tokens, dict) or 'id_token' not in tokens:
             raise ErrorGoogle('respuesta sin id_token')
-        correo, nombre = validar_id_token(tokens['id_token'], flujo.get('nonce', ''))
+        correo, nombre, sub = validar_id_token(tokens['id_token'], flujo.get('nonce', ''))
     except ErrorGoogle as exc:
         logger.warning('Inicio de sesión con Google no completado: %s.', exc)
         messages.warning(request, MENSAJE_FALLO)
         return redirect('login')
 
-    user = _cuenta_por_correo(correo)
-    if user is not None:
-        if not user.is_active:
-            messages.warning(request, 'Esta cuenta está desactivada. Contacta al administrador de AgroAsesor.')
+    request.session.pop(CLAVE_REGISTRO, None)
+    request.session.pop(CLAVE_VINCULO, None)
+    decision = vinculacion.decidir(sub, correo)
+    if decision.accion == 'desactivada':
+        messages.warning(request, MENSAJE_DESACTIVADA)
+        return redirect('login')
+    if decision.accion == 'entrar':
+        vinculacion.registrar_acceso(sub, correo)
+        login(request, decision.usuario, backend=BACKEND)  # misma sesión de Django; roles y permisos intactos
+        return redirect(destino_inicial(decision.usuario))
+    if decision.accion == 'reclamar':
+        try:
+            identidad = vinculacion.reclamar(decision.usuario, sub, correo)
+        except IntegrityError:  # el sub o la cuenta se vincularon en paralelo
+            identidad = None
+        if identidad is not None:
+            login(request, decision.usuario, backend=BACKEND)
+            return redirect(destino_inicial(decision.usuario))
+        decision = vinculacion.decidir(sub, correo)  # el reclamo ya se usó: se vuelve a evaluar sin él
+        if decision.accion in ('entrar', 'reclamar', 'desactivada'):
+            messages.warning(request, MENSAJE_FALLO)
             return redirect('login')
-        login(request, user, backend=BACKEND)  # misma sesión de Django; roles y permisos intactos
-        return redirect(destino_inicial(user))
-    request.session[CLAVE_REGISTRO] = {'correo': correo, 'nombre': nombre, 'creado': time.time()}
-    return redirect('google_completar')
+    if decision.accion == 'registro':
+        request.session[CLAVE_REGISTRO] = {'correo': correo, 'nombre': nombre, 'sub': sub, 'creado': time.time()}
+        return redirect('google_completar')
+    vinculacion.registrar_evento(vinculacion.Evento.CONFIRMACION_PEDIDA, decision.usuario, decision.motivo, sub)
+    request.session[CLAVE_VINCULO] = {'correo': correo, 'sub': sub, 'motivo': decision.motivo, 'creado': time.time()}
+    return redirect('google_vincular')
 
 
 @never_cache
@@ -284,7 +306,11 @@ def google_completar(request):
     pendiente = request.session.get(CLAVE_REGISTRO)
     if request.user.is_authenticated:
         return redirect(destino_inicial(request.user))
-    if not pendiente or time.time() - pendiente.get('creado', 0) > VIGENCIA_REGISTRO:
+    if (
+        not pendiente
+        or not pendiente.get('sub')  # sesión de antes de guardar el sub: se repite el paso por Google
+        or time.time() - pendiente.get('creado', 0) > VIGENCIA_REGISTRO
+    ):
         request.session.pop(CLAVE_REGISTRO, None)
         messages.warning(request, 'Vuelve a continuar con Google para crear tu cuenta.')
         return redirect('login')
@@ -300,7 +326,8 @@ def google_completar(request):
             with transaction.atomic():
                 user = form.save()
                 AceptacionPoliticas.objects.create(usuario=user, version=AceptacionPoliticas.VERSION_ACTUAL)
-        except IntegrityError:
+                vinculacion.vincular(user, pendiente['sub'], correo, IdentidadGoogle.Metodo.REGISTRO)
+        except IntegrityError:  # el correo o el sub se registraron mientras tanto: no se duplica nada
             error = 'Este correo electrónico ya está registrado. Inicia sesión con tu cuenta.'
         else:
             request.session.pop(CLAVE_REGISTRO, None)
@@ -308,3 +335,49 @@ def google_completar(request):
             messages.success(request, 'Tu cuenta se creó correctamente con Google. Ya iniciaste sesión.')
             return redirect(destino_inicial(user))
     return render(request, 'registration/google_completar.html', {'form': form, 'correo': correo, 'error': error})
+
+
+@never_cache
+def google_vincular(request):
+    """Confirmar que una cuenta existente es propia antes de vincularla con Google.
+
+    Google ya demostró que la persona controla el correo; aquí demuestra que la cuenta es suya escribiendo su
+    contraseña (con los límites de intentos del inicio de sesión). Si no la conoce, la recupera por correo, lo que
+    reemplaza cualquier contraseña puesta por otra persona y cierra sus sesiones, y vuelve a continuar con Google.
+    """
+    if request.user.is_authenticated:
+        return redirect(destino_inicial(request.user))
+    pendiente = request.session.get(CLAVE_VINCULO)
+    if not pendiente or time.time() - pendiente.get('creado', 0) > VIGENCIA_VINCULO:
+        request.session.pop(CLAVE_VINCULO, None)
+        messages.warning(request, 'Vuelve a continuar con Google para vincular tu cuenta.')
+        return redirect('login')
+    correo, sub, motivo = pendiente['correo'], pendiente['sub'], pendiente['motivo']
+    # Solo se ofrece la contraseña si alguna cuenta activa con ese correo la tiene y ninguna está ya vinculada.
+    candidatas = vinculacion.candidatos_por_correo(correo)
+    con_clave = motivo != 'otra_identidad' and any(u.is_active and u.has_usable_password() for u in candidatas)
+    error = ''
+    status = 200
+    if request.method == 'POST' and con_clave:
+        user = authenticate(request, username=correo, password=request.POST.get('password', ''))
+        if user is None:
+            vinculacion.registrar_evento(vinculacion.Evento.CLAVE_RECHAZADA, None, motivo, sub)
+            bloqueo = limites.espera_login(request, correo)
+            if bloqueo:
+                error, status = limites.mensaje_bloqueo(bloqueo), 429
+            else:
+                error = 'La contraseña no es correcta.'
+        elif not mismo_correo(user.email or '', correo) or IdentidadGoogle.objects.filter(usuario=user).exists():
+            error = MENSAJE_NO_VINCULADA
+        else:
+            try:
+                vinculacion.vincular(user, sub, correo, IdentidadGoogle.Metodo.CLAVE)
+            except IntegrityError:
+                error = MENSAJE_NO_VINCULADA
+            else:
+                request.session.pop(CLAVE_VINCULO, None)
+                login(request, user, backend=BACKEND)
+                messages.success(request, 'Tu cuenta quedó vinculada con Google. Desde ahora puedes entrar con ambos.')
+                return redirect(destino_inicial(user))
+    contexto = {'correo': correo, 'motivo': motivo, 'con_clave': con_clave, 'error': error}
+    return render(request, 'registration/google_vincular.html', contexto, status=status)

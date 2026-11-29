@@ -5,7 +5,10 @@ from .models import (
     ActividadAgricola,
     CalculoAgricola,
     Cultivo,
+    EventoVinculoGoogle,
+    IdentidadGoogle,
     Insumo,
+    ReclamoGoogleAntiguo,
     TipoInsumo,
     Zona,
     Agricultor,
@@ -303,6 +306,72 @@ class AceptacionPoliticasAdmin(admin.ModelAdmin):
     readonly_fields = ('usuario', 'version', 'aceptada_en')
 
     def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(IdentidadGoogle)
+class IdentidadGoogleAdmin(admin.ModelAdmin):
+    """Solo lectura. Una superusuaria puede borrar una identidad para desvincular (queda en los eventos)."""
+
+    list_display = ('usuario', 'metodo', 'vinculada_en', 'ultimo_acceso')
+    list_filter = ('metodo',)
+    search_fields = ('usuario__username', 'usuario__email')
+    readonly_fields = ('usuario', 'sub', 'correo', 'metodo', 'vinculada_en', 'ultimo_acceso')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def delete_model(self, request, obj):
+        self.delete_queryset(request, IdentidadGoogle.objects.filter(pk=obj.pk))
+
+    def delete_queryset(self, request, queryset):
+        for identidad in queryset.select_related('usuario'):
+            EventoVinculoGoogle.objects.create(
+                usuario=identidad.usuario,
+                usuario_ref=identidad.usuario_id,
+                tipo=EventoVinculoGoogle.Tipo.DESVINCULADA,
+                detalle=f'admin:{request.user.pk}',
+                sub=identidad.sub,
+            )
+        queryset.delete()
+
+
+@admin.register(ReclamoGoogleAntiguo)
+class ReclamoGoogleAntiguoAdmin(admin.ModelAdmin):
+    list_display = ('usuario', 'registrado_en', 'usado_en')
+    list_filter = (('usado_en', admin.EmptyFieldListFilter),)
+    search_fields = ('usuario__username', 'usuario__email')
+    readonly_fields = ('usuario', 'correo', 'registrado_en', 'usado_en', 'usado_sub')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(EventoVinculoGoogle)
+class EventoVinculoGoogleAdmin(admin.ModelAdmin):
+    list_display = ('creado', 'tipo', 'detalle', 'usuario', 'usuario_ref')
+    list_filter = ('tipo', 'detalle')
+    readonly_fields = ('creado', 'tipo', 'detalle', 'usuario', 'usuario_ref', 'sub')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
         return False
 
     def has_delete_permission(self, request, obj=None):
