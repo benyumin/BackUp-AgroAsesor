@@ -1,1 +1,1 @@
-Restablecer contraseña de AgroAsesor
+{% if user.has_usable_password %}Restablecer contraseña de AgroAsesor{% else %}Crea tu contraseña de AgroAsesor{% endif %}

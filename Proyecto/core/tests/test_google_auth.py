@@ -117,9 +117,13 @@ class GoogleOAuthTests(TestCase):
 
     # ---- Retorno desde Google ----
 
-    def test_cuenta_existente_entra_sin_duplicar_y_conserva_su_rol(self):
+    def test_cuenta_existente_confirma_su_contrasena_sin_duplicar_y_conserva_su_rol(self):
         admin = User.objects.create_user('admin@example.com', email='Admin@Example.com', password='x', is_staff=True)
         r, canje, params = self.volver(token_kwargs={'email': 'admin@example.com'})
+        # Coincidir en el correo no basta: hay que confirmar que la cuenta es propia (core.vinculacion_google).
+        self.assertRedirects(r, '/cuenta/google/vincular/', fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        r = self.client.post('/cuenta/google/vincular/', {'password': 'x'})
         self.assertRedirects(r, '/panel-admin/', fetch_redirect_response=False)  # el administrador entra a su panel
         self.assertEqual(int(self.client.session['_auth_user_id']), admin.pk)
         self.assertEqual(User.objects.filter(email__iexact='admin@example.com').count(), 1)
@@ -133,9 +137,11 @@ class GoogleOAuthTests(TestCase):
         self.assertTrue(enviado['code_verifier'])
         self.assertNotIn(google_auth.CLAVE_FLUJO, self.client.session)  # el state no se puede reutilizar
 
-    def test_agricultor_existente_entra_a_su_cuenta(self):
+    def test_agricultor_existente_confirma_y_entra_a_su_cuenta(self):
         user = User.objects.create_user('ana@example.com', email='ana@example.com', password='x')
         r, _, _ = self.volver(token_kwargs={'email': 'ANA@example.com'})
+        self.assertRedirects(r, '/cuenta/google/vincular/', fetch_redirect_response=False)
+        r = self.client.post('/cuenta/google/vincular/', {'password': 'x'})
         self.assertRedirects(r, '/', fetch_redirect_response=False)
         self.assertEqual(int(self.client.session['_auth_user_id']), user.pk)
         self.assertFalse(User.objects.get(pk=user.pk).is_staff)
@@ -181,6 +187,7 @@ class GoogleOAuthTests(TestCase):
             {'email': 'ana@example.com', 'exp': time.time() - 3600},
             {'email': 'ana@example.com', 'email_verified': False},
             {'email': ''},
+            {'email': 'ana@example.com', 'sub': ''},  # sin identificador de Google no se puede vincular
         )
         for valores in casos:
             with self.subTest(valores=valores):
@@ -285,7 +292,7 @@ class GoogleOAuthTests(TestCase):
 
     def test_id_token_se_decodifica_y_valida(self):
         with override_settings(GOOGLE_CLIENT_ID=CLIENT_ID):
-            correo, nombre = google_auth.validar_id_token(id_token(nonce='n', email='X@Gmail.com'), 'n')
-        self.assertEqual((correo, nombre), ('x@gmail.com', 'Camila Rojas'))
+            correo, nombre, sub = google_auth.validar_id_token(id_token(nonce='n', email='X@Gmail.com'), 'n')
+        self.assertEqual((correo, nombre, sub), ('x@gmail.com', 'Camila Rojas', '1234567890'))
         with self.assertRaises(google_auth.ErrorGoogle):
             google_auth.validar_id_token('no-es-un-jwt', 'n')

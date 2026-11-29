@@ -28,6 +28,7 @@
   // «potrero» es el nombre público del parámetro; «plot» se mantiene por compatibilidad con enlaces anteriores.
   if (!params.has('plot') && params.has('potrero')) params.set('plot', params.get('potrero'));
   const lastResults = {};
+  const TOPE = 999999.999; // tope de cualquier número ingresado (igual que calc-limites.js y core/calculos.py)
 
   // ---------- utilidades ----------
   function el(tag, className, text) {
@@ -175,6 +176,22 @@
   );
 
   // ---------- potrero y cultivo comunes ----------
+  // Datos para el dibujo del terreno (terreno-mini.js): predio, potrero, otros potreros y hectáreas cubiertas.
+  function coverTerrain(plot, coveredHa) {
+    const predio = (farm.predios || []).find((item) => String(item.id) === String(plot.predio)) || {};
+    return {
+      farm: predio.geojson || null,
+      plot: plot.geojson || plot.coordinates || null,
+      others: (farm.plots || [])
+        .filter((item) => String(item.predio) === String(plot.predio) && String(item.id) !== String(plot.id))
+        .map((item) => item.geojson || item.coordinates),
+      plotAreaHa: plot.areaHa,
+      farmAreaHa: predio.area,
+      areaHa: Math.max(Number(coveredHa) || 0, 1e-6), // con 0 ha cubiertas el dibujo no debe verse lleno
+      appliedLabel: 'Lo que alcanzas a cubrir',
+      label: 'Potrero ' + plot.name + ': te alcanza para ' + fmt(coveredHa, 4) + ' ha',
+    };
+  }
   function selectedPlot(form) {
     return plotById(form.elements.plot.value);
   }
@@ -249,6 +266,7 @@
     const area = Number(form.elements.area.value);
     if (!plot) return 'Selecciona un potrero registrado.';
     if (!(area > 0)) return 'La superficie debe ser mayor que 0.';
+    if (area > TOPE) return 'La superficie máxima es 999.999,999 ha.';
     if (area > plot.areaHa + 1e-9)
       return 'La superficie no puede superar las ' + fmt(plot.areaHa, 4) + ' ha registradas del potrero.';
     return '';
@@ -279,6 +297,14 @@
         caption.append(el('span', '', spec.barLabel[0]), el('strong', '', spec.barLabel[1]));
         panel.append(caption);
       }
+    }
+    const T = window.AgroTerrenoMini;
+    if (spec.terrain && T) {
+      // Dibujo del potrero (el mismo de Semillas e Insumos) con la parte que alcanzas a cubrir en verde.
+      const figure = el('figure', 'calc-terreno');
+      figure.innerHTML = T.svg(spec.terrain) + '<figcaption>' + T.legend(spec.terrain) + '</figcaption>';
+      panel.append(figure);
+    } else if (spec.bar !== undefined) {
       const track = el('div', 'cover-bar');
       track.setAttribute('role', 'progressbar');
       track.setAttribute('aria-valuemin', '0');
@@ -559,8 +585,16 @@
         error.textContent = 'La cantidad disponible debe ser 0 o mayor.';
         return;
       }
+      if (Number(f.stock.value) > TOPE) {
+        error.textContent = 'La cantidad disponible máxima es 999.999,999.';
+        return;
+      }
       if (!(Number(f.dose.value) > 0)) {
         error.textContent = 'Ingresa una dosis o requerimiento mayor que 0.';
+        return;
+      }
+      if (Number(f.dose.value) > TOPE) {
+        error.textContent = 'La dosis máxima es 999.999,999 por hectárea.';
         return;
       }
       if (f.stock_unit && dimension(f.stock_unit.value) !== dimension(f.unit.value)) {
@@ -605,7 +639,8 @@
           value: fmt(Math.min(100, Math.max(0, data.percent)), 0) + ' %',
           unit: 'de la superficie cubierta',
           bar: data.percent,
-          barLabel: ['Cobertura', fmt(data.coveredHa, 4) + ' de ' + fmt(data.area, 4) + ' ha'],
+          barLabel: ['Te alcanza para', fmt(data.coveredHa, 4) + ' de ' + fmt(data.area, 4) + ' ha'],
+          terrain: coverTerrain(plot, data.coveredHa),
           inputs: [
             ['Superficie del potrero', fmt(plot.areaHa, 4) + ' ha'],
             ['Superficie a cubrir', fmt(data.area, 4) + ' ha'],
@@ -649,12 +684,10 @@
             ['Cultivo', crop.name],
             ['Producto', item ? item.name : density ? 'Semilla de ' + crop.name : 'Producto manual'],
             ['Lista SAG orgánica', window.AgroCatalogoSAG ? window.AgroCatalogoSAG.resultado(data.sag_status) : ''],
-            ['Superficie que se puede cubrir', fmt(data.coveredHa, 4) + ' de ' + fmt(data.area, 4) + ' ha'],
             [
               'Hectáreas que alcanzarías con lo que tienes',
               data.coverableHa !== undefined ? fmt(data.coverableHa, 4) + ' ha' : '',
             ],
-            ['Superficie sin cubrir', data.missingHa > 1e-9 ? fmt(data.missingHa, 4) + ' ha' : ''],
             ['Dosis', fmt(data.dose, 3) + ' ' + data.dose_unit],
             ['Fuente técnica', data.source || ''],
           ],

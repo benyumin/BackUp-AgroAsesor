@@ -140,7 +140,9 @@
       '<ul class="terreno-mini-legend">' +
       '<li><span class="tm-key is-farm"></span>Predio</li>' +
       '<li><span class="tm-key is-plot' + (opts.exceso ? ' is-error' : '') + '"></span>Potrero</li>' +
-      (partial ? '<li><span class="tm-key is-applied"></span>Superficie aplicada (referencial)</li>' : '') +
+      (partial
+        ? '<li><span class="tm-key is-applied"></span>' + (opts.appliedLabel || 'Superficie aplicada (referencial)') + '</li>'
+        : '') +
       (opts.exceso === 'superficie'
         ? '<li><span class="tm-key is-exceso"></span>Superficie ingresada (no cabe en el potrero)</li>'
         : '') +

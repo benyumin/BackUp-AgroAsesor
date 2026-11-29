@@ -170,21 +170,22 @@ class RegistrarPotreroSimplificadoTests(Base):
 
     def test_pantalla_con_los_titulos_nuevos_y_sin_campos_de_planificacion(self):
         html = self.client.get(self.nuevo).content.decode()
-        self.assertIn('<h2>Información del potrero</h2>', html)
-        self.assertIn('<h2>Ubicación y superficie</h2>', html)
+        self.assertIn('Nombre del potrero', html)
+        self.assertIn('Dibujar potrero', html)
         for fuera in ('¿Qué vas a plantar?', '¿Dónde queda?', 'Agregar más detalles', 'id_variedad',
                       'id_fecha_siembra', 'id_fecha_cosecha', 'límite verde'):
             self.assertNotIn(fuera, html)
         self.assertIn('(opcional)', html[html.index('for="id_cultivo"') : html.index('id="id_cultivo"')])
-        # Ubicación exacta: sigue disponible y contraída; se conservan dibujo, herramientas, superficie y «lo que queda».
-        self.assertRegex(html, r'<details class="more-details is-advanced"\s*>\s*<summary>Ubicación exacta \(avanzado\)')
+        # Opciones avanzadas (ubicación exacta y «lo que queda»): disponibles y contraídas; se conservan dibujo,
+        # herramientas y superficie.
+        self.assertRegex(html, r'<details class="more-details is-advanced"\s*>\s*<summary>Opciones avanzadas')
         for presente in ('id="id_latitud"', 'id="id_longitud"', 'id="draw-perimeter"', 'Más herramientas',
                          'id="id_superficie_ha"', 'data-fill-available', 'class="map-legend"', 'Límite del predio'):
             self.assertIn(presente, html)
         # Al entrar, el aviso del mapa es la indicación inicial: ningún mensaje de cancelación.
         estado = re.search(r'id="map-status"[^>]*>(.*?)</p>', html, re.S).group(1)
-        self.assertIn('Dibuja tu potrero dentro del límite del predio', estado)
-        self.assertNotIn('cancel', html[html.index('id="map-status"') : html.index('role="toolbar"')].lower())
+        self.assertIn('marca sus esquinas dentro del límite del predio', estado)
+        self.assertNotIn('cancel', estado.lower())
 
     def test_se_crea_sin_cultivo_con_superficie_manual(self):
         self.assertRedirects(self.client.post(self.nuevo, self.datos()), f'/predios/{self.predio.pk}/')

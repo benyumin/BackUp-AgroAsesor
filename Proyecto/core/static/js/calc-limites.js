@@ -4,6 +4,7 @@
  * (core/calculos.py) aplica las mismas reglas, así que un valor fuera de límite nunca se guarda como válido.
  *
  * Reglas:
+ *   · ningún número puede pasar de 999.999,999 (MAXIMO): evita cifras sin sentido como 000000000 o 1e30;
  *   · superficie: no puede superar la registrada del potrero;
  *   · dosis: no puede superar la dosis máxima documentada del producto (solo si el catálogo la tiene con fuente y en
  *     la misma unidad). Sin máximo documentado no se inventa un límite.
@@ -14,6 +15,7 @@
   'use strict';
 
   const TOLERANCIA = 1e-9;
+  const MAXIMO = 999999.999; // mismo tope que el atributo max de los campos y que core/calculos.py
 
   function numero(value, digits) {
     return Number(value).toLocaleString('es-CL', { maximumFractionDigits: digits });
@@ -25,6 +27,12 @@
   }
 
   function revisar({ area, plotArea, dose, unit, product }) {
+    if (Number.isFinite(area) && area > MAXIMO + TOLERANCIA) {
+      return { tipo: 'maximo', campo: 'area', titulo: 'Superficie demasiado grande', detalle: 'El máximo es 999.999,999 ha.' };
+    }
+    if (Number.isFinite(dose) && dose > MAXIMO + TOLERANCIA) {
+      return { tipo: 'maximo', campo: 'dose', titulo: 'Dosis demasiado grande', detalle: 'El máximo es 999.999,999 por hectárea.' };
+    }
     if (Number.isFinite(area) && Number.isFinite(plotArea) && area > plotArea + TOLERANCIA) {
       return {
         tipo: 'superficie',
@@ -53,5 +61,5 @@
     return null;
   }
 
-  window.AgroCalcLimites = { revisar };
+  window.AgroCalcLimites = { revisar, MAXIMO };
 })();

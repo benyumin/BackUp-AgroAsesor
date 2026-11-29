@@ -22,6 +22,7 @@ urlpatterns = [
     path("cuenta/google/", google_auth.google_iniciar, name="google_iniciar"),
     path("cuenta/google/retorno/", google_auth.google_callback, name="google_callback"),
     path("cuenta/google/completar/", google_auth.google_completar, name="google_completar"),
+    path("cuenta/google/vincular/", google_auth.google_vincular, name="google_vincular"),
     path("cuenta/perfil/", views.perfil, name="perfil"),
     path("entrar-admin/", views.enter_as_admin, name="enter_as_admin"),
     path("", views.dashboard, name="dashboard"),

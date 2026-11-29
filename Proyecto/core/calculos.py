@@ -104,11 +104,16 @@ class Calculo:
 # ---------------------------------------------------------------------------------------------------------------
 
 
-def numero_positivo(valor, etiqueta, permitir_cero=False):
+# Tope de lo que el usuario escribe en superficie, dosis y cantidad disponible: el mismo «max» de los campos de
+# las calculadoras (decisiones.html) y de calc-limites.js. Evita cifras sin sentido como 000000000 o 1e30.
+MAXIMO_INGRESO = Decimal('999999.999')
+
+
+def numero_positivo(valor, etiqueta, permitir_cero=False, maximo=None):
     """Convierte ``valor`` en ``Decimal`` y exige que sea mayor que 0 (o 0 o mayor con ``permitir_cero``).
 
     Rechaza textos, infinitos, NaN y números absurdamente grandes. ``etiqueta`` es el nombre del dato en el mensaje
-    de error, por ejemplo «La superficie».
+    de error, por ejemplo «La superficie». Con ``maximo`` también rechaza lo que lo supere.
     """
     try:
         numero = Decimal(str(valor))
@@ -117,6 +122,8 @@ def numero_positivo(valor, etiqueta, permitir_cero=False):
     if not numero.is_finite() or numero > Decimal('1e18') or numero < 0 or (not permitir_cero and numero == 0):
         condicion = '0 o mayor' if permitir_cero else 'mayor a 0'
         raise ErrorCalculo(f'{etiqueta} debe ser {condicion}.')
+    if maximo is not None and numero > maximo:
+        raise ErrorCalculo(f'{etiqueta} no puede superar 999.999,999.')
     return numero
 
 
@@ -265,7 +272,7 @@ def _dosis_y_unidad(datos, producto, cultivo, nombre_cultivo):
         if not unidad:
             raise ErrorCalculo('El producto fitosanitario no tiene una unidad de dosis verificada.')
     else:
-        dosis = numero_positivo(datos.get('dose'), 'La dosis')
+        dosis = numero_positivo(datos.get('dose'), 'La dosis', maximo=MAXIMO_INGRESO)
         unidad = str(datos.get('unit') or '').strip()
     if producto and producto.unidad_dosis and unidad and convertir(dosis, unidad, producto.unidad_dosis) is None:
         raise ErrorCalculo(
@@ -399,7 +406,9 @@ def _calcular_dosis_o_cobertura(datos, operacion, tipo, potrero, superficie):
     unidad_cantidad = unidad.replace('/ha', '')
 
     if operacion == 'coverage':
-        ingresado = numero_positivo(datos.get('stock'), 'La cantidad disponible', permitir_cero=True)
+        ingresado = numero_positivo(
+            datos.get('stock'), 'La cantidad disponible', permitir_cero=True, maximo=MAXIMO_INGRESO
+        )
         unidad_stock = str(datos.get('stock_unit') or '').strip() or unidad_cantidad
         disponible = convertir(ingresado, unidad_stock, unidad) if unidad else ingresado
         if disponible is None:
@@ -565,7 +574,7 @@ def ejecutar_calculo(usuario, datos):
     tipo = datos.get('calculation_type')
     if tipo is not None and (not isinstance(tipo, str) or tipo not in TIPOS_DE_CALCULO):
         raise ErrorCalculo('La categoría del cálculo no está disponible.')
-    superficie = numero_positivo(datos.get('area'), 'La superficie')
+    superficie = numero_positivo(datos.get('area'), 'La superficie', maximo=MAXIMO_INGRESO)
     potrero = _potrero_del_usuario(usuario, datos.get('plot_id'))
     if superficie > potrero.superficie_ha:
         raise ErrorCalculo(f'La superficie no puede superar {formato_superficie(potrero.superficie_ha)} ha registradas.')
