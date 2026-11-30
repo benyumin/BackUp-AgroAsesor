@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ product.nombre }} · Ficha técnica · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/productos.css' %}?v=6">
+    <link rel="stylesheet" href="{% static 'css/productos.css' %}?v=7">
 {% endblock %}
 {% block content %}
     <div class="page-hero no-print">
@@ -14,17 +14,14 @@
         </div>
         <div class="toolbar">
             <a class="button secondary" href="{% url 'producto_pdf' product.pk %}">Descargar ficha PDF</a>
-            {% if product.calculable %}<a class="button" href="{{ calc_url }}">Calcular cantidad</a>{% elif manual_calc %}<a class="button secondary" href="{{ calc_url }}">Calcular con mi dosis</a>{% endif %}
+            {% if product.calculable %}<a class="button" href="{{ calc_url }}">Calcular cantidad</a>{% elif manual_calc %}<a class="button secondary" href="{{ calc_url }}" title="Escribes tu propia dosis y queda como simulación">Calcular con mi dosis</a>{% endif %}
         </div>
     </div>
     <div class="sheet-layout">
         <article class="card sheet">
+            {# El nombre y la categoría ya están arriba; en papel no hay encabezado de página, por eso se repiten solo al imprimir. #}
             <header class="sheet-head">
-                <div>
-                    <p class="print-only">AgroAsesor · Ficha técnica de insumo</p>
-                    <h2>{{ product.nombre }}</h2>
-                    <p class="muted">{{ ficha.subtitulo }}</p>
-                </div>
+                <p class="print-only sheet-print-title"><strong>{{ product.nombre }}</strong> · AgroAsesor · Ficha técnica de insumo · {{ ficha.subtitulo }}</p>
                 {% if status_chips %}
                     <ul class="estado-lista sheet-estados" aria-label="Estado del producto">
                         {% for chip in status_chips %}<li class="estado-dato estado-dato--{{ chip.tono }}"><i data-lucide="{% if chip.tono == 'ok' %}check-circle{% elif chip.tono == 'aviso' %}alert-circle{% else %}x-circle{% endif %}" aria-hidden="true"></i>{{ chip.texto }}</li>{% endfor %}
@@ -41,79 +38,66 @@
             {% for seccion in ficha.secciones %}
                 <section class="sheet-section" id="seccion-{{ seccion.clave }}">
                     <h3>{{ seccion.titulo }}</h3>
-                    {% if seccion.campos %}
-                        <dl class="sheet-grid">
-                            {% for campo in seccion.campos %}
-                                <div{% if campo.ancho %} class="span-all"{% endif %}>
-                                    <dt>{{ campo.etiqueta }}</dt>
-                                    <dd{% if campo.tono %} class="dato-tono dato-tono--{{ campo.tono }}"{% endif %}>{% if campo.lineas %}<ul class="dato-lista">{% for linea in campo.lineas %}<li>{{ linea }}</li>{% endfor %}</ul>{% elif campo.url %}<a href="{{ campo.url }}" target="_blank" rel="noopener noreferrer">{{ campo.valor }}</a>{% else %}{{ campo.valor }}{% endif %}</dd>
-                                    {% if campo.nota %}<small class="campo-nota">{{ campo.nota }}</small>{% endif %}
-                                </div>
-                            {% endfor %}
-                        </dl>
-                    {% endif %}
-                    {% if seccion.faltantes %}
-                        <ul class="faltantes">
-                            {% for falta in seccion.faltantes %}
-                                <li class="faltante faltante--{{ falta.estado }}">
-                                    <i data-lucide="{% if falta.estado == 'no_aplica' %}minus-circle{% else %}info{% endif %}" aria-hidden="true"></i>
-                                    <p><strong>{{ falta.mensaje }}:</strong> {{ falta.datos }}{% if falta.nota %} <span class="campo-nota">{{ falta.nota }}</span>{% endif %}{% if falta.enlace %} <a class="campo-nota" href="{{ falta.enlace.url }}" target="_blank" rel="noopener noreferrer">{{ falta.enlace.texto }}</a>{% endif %}</p>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
-                    {% if seccion.procedencia %}
-                        <dl class="sheet-grid sheet-grid--detalle">
-                            <div class="span-all">
-                                <dt>Procedencia de los datos</dt>
-                                <dd>
-                                    <ul class="procedencia">
-                                        {% for fuente in seccion.procedencia %}
-                                            <li>
-                                                <strong>{% if fuente.url %}<a href="{{ fuente.url }}" target="_blank" rel="noopener noreferrer">{{ fuente.titulo }}</a>{% else %}{{ fuente.titulo }}{% endif %}</strong>
-                                                <small>{{ fuente.detalle }}</small>
-                                                <span>Datos: {{ fuente.datos }}</span>
-                                            </li>
-                                        {% endfor %}
-                                    </ul>
-                                </dd>
-                            </div>
-                        </dl>
-                    {% endif %}
-                    {% if seccion.nota %}<p class="muted small section-note">{{ seccion.nota }}</p>{% endif %}
-                    {% if seccion.nota_seguridad %}<p class="safety-note">{{ seccion.nota_seguridad }}</p>{% endif %}
+                    <div class="sheet-body">
+                        {% if seccion.visibles %}
+                            <dl class="sheet-grid">
+                                {% for campo in seccion.campos %}
+                                    {% if not campo.solo_pdf %}
+                                        <div{% if campo.ancho %} class="span-all"{% endif %}>
+                                            <dt>{{ campo.etiqueta }}</dt>
+                                            <dd{% if campo.tono %} class="dato-tono dato-tono--{{ campo.tono }}"{% endif %}>{% if campo.lineas %}<ul class="dato-lista">{% for linea in campo.lineas %}<li>{{ linea }}</li>{% endfor %}</ul>{% elif campo.url %}<a href="{{ campo.url }}" target="_blank" rel="noopener noreferrer">{{ campo.valor }}</a>{% else %}{{ campo.valor }}{% endif %}</dd>
+                                            {% if campo.nota %}<small class="campo-nota">{{ campo.nota }}</small>{% endif %}
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </dl>
+                        {% endif %}
+                        {% if seccion.faltantes %}
+                            <ul class="faltantes">
+                                {% for falta in seccion.faltantes %}
+                                    <li class="faltante faltante--{{ falta.estado }}">
+                                        <i data-lucide="{% if falta.estado == 'no_aplica' %}minus-circle{% else %}info{% endif %}" aria-hidden="true"></i>
+                                        <p><strong>{{ falta.mensaje }}:</strong> {{ falta.datos }}{% if falta.nota %} <span class="campo-nota">{{ falta.nota }}</span>{% endif %}{% if falta.enlace %} <a class="campo-nota" href="{{ falta.enlace.url }}" target="_blank" rel="noopener noreferrer">{{ falta.enlace.texto }}</a>{% endif %}</p>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                        {% if seccion.nota %}<p class="muted small section-note">{{ seccion.nota }}</p>{% endif %}
+                        {% if seccion.nota_seguridad %}<p class="safety-note">{{ seccion.nota_seguridad }}</p>{% endif %}
+                        {% if seccion.procedencia %}
+                            <details class="fuentes">
+                                <summary>De dónde salen los datos</summary>
+                                <ul class="procedencia">
+                                    {% for fuente in seccion.procedencia %}
+                                        <li>
+                                            <strong>{% if fuente.url %}<a href="{{ fuente.url }}" target="_blank" rel="noopener noreferrer">{{ fuente.titulo }}</a>{% else %}{{ fuente.titulo }}{% endif %}</strong>
+                                            <small>{{ fuente.detalle }}</small>
+                                            <span>Datos: {{ fuente.datos }}</span>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </details>
+                        {% endif %}
+                    </div>
                 </section>
             {% endfor %}
-            <details class="state-legend no-print">
-                <summary>¿Qué significa cada mensaje cuando falta un dato?</summary>
-                <dl>
-                    {% for item in ficha.leyenda %}<div><dt>{{ item.titulo }}</dt><dd>{{ item.texto }}</dd></div>{% endfor %}
-                </dl>
-            </details>
-            <p class="muted small sheet-foot">Ficha generada por AgroAsesor el {{ ficha.generada }}. {{ ficha.pie }}</p>
+            <p class="muted small sheet-foot">Ficha generada el {{ ficha.generada }}. {{ ficha.pie }}</p>
         </article>
         <aside class="sheet-aside no-print">
             <section class="card">
                 <h2>Acciones</h2>
                 <div class="action-list">
-                    {% if product.calculable %}
-                        <a class="action-item" href="{{ calc_url }}"><i data-lucide="calculator" aria-hidden="true"></i><span><strong>Calcular cantidad</strong><small>Cuánto llevar para un potrero</small></span></a>
-                    {% elif manual_calc %}
-                        <a class="action-item" href="{{ calc_url }}"><i data-lucide="calculator" aria-hidden="true"></i><span><strong>Calcular con mi dosis</strong><small>Sin dosis documentada: escribes la tuya y queda como simulación</small></span></a>
-                    {% elif calc_note %}
-                        <p class="muted small calc-note">Un fitosanitario solo se calcula cuando su dosis, etiqueta, cultivo autorizado y objetivo de control están verificados; por eso aquí no hay botón de cálculo.</p>
-                    {% endif %}
-                    <a class="action-item" href="{{ availability_url }}"><i data-lucide="warehouse" aria-hidden="true"></i><span><strong>Consultar disponibilidad</strong><small>¿Me alcanza lo que tengo?</small></span></a>
-                    <a class="action-item" href="{{ plan_url }}"><i data-lucide="calendar-plus" aria-hidden="true"></i><span><strong>Planificar aplicación</strong><small>Registrar en el cuaderno de campo</small></span></a>
-                    <a class="action-item" href="{% url 'producto_pdf' product.pk %}"><i data-lucide="file-down" aria-hidden="true"></i><span><strong>Descargar ficha PDF</strong><small>Informe con el diseño de AgroAsesor</small></span></a>
+                    <a class="action-item" href="{{ availability_url }}"><i data-lucide="warehouse" aria-hidden="true"></i><strong>Consultar disponibilidad</strong></a>
+                    <a class="action-item" href="{{ plan_url }}"><i data-lucide="calendar-plus" aria-hidden="true"></i><strong>Planificar aplicación</strong></a>
                 </div>
+                {% if calc_note %}<p class="muted small calc-note">Sin botón de cálculo: la dosis de etiqueta aún no está verificada.</p>{% endif %}
             </section>
             {% if related_products %}
                 <section class="card">
                     <h2>Productos relacionados</h2>
                     <ul class="related-list">
                         {% for item in related_products %}
-                            <li><a href="{% url 'producto_detail' item.pk %}">{{ item.nombre }}</a><small>{{ item.category_label }} · {{ item.status_label }}</small></li>
+                            <li><a href="{% url 'producto_detail' item.pk %}">{{ item.nombre }}</a></li>
                         {% endfor %}
                     </ul>
                 </section>

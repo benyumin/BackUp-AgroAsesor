@@ -380,7 +380,7 @@ def producto_detail(request, pk):
         _decorate_product(item)
         for item in _product_queryset()
         .exclude(pk=product.pk)
-        .filter(Q(cultivo=product.cultivo) if product.cultivo_id else Q(tipo=product.tipo))[:6]
+        .filter(Q(cultivo=product.cultivo) if product.cultivo_id else Q(tipo=product.tipo))[:4]
     ]
     ficha = ficha_producto(product, hoy=timezone.localdate())
     # Sin dosis documentada igual se puede calcular escribiendo la dosis propia (queda marcado como simulación);

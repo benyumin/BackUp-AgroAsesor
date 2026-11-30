@@ -51,11 +51,11 @@ AYUDAS = {
         ],
     },
     'calendario': {
-        'titulo': 'Cómo organizar la siembra',
-        'resumen': '¿Cómo uso el calendario de siembra?',
+        'titulo': 'Cómo usar el calendario',
+        'resumen': '¿Cómo uso el calendario?',
         'pasos': [
-            'Elige un potrero en «Mis predios y potreros» para registrar su siembra y cosecha.',
-            '«Mis fechas en el año» muestra tus siembras y cosechas mes a mes.',
+            'Toca un día para ver sus siembras, cosechas y labores. Verde es siembra, café cosecha, azul labor pendiente y rojo atrasada.',
+            'En «Mis potreros» completa lo que falte: el cultivo y las fechas de siembra y cosecha.',
         ],
     },
     'reportes': {
