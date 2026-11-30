@@ -76,9 +76,6 @@
   function dimension(unit) {
     return UNIT_DIMENSION[String(unit || '').replace('/ha', '').toLowerCase()] || '';
   }
-  function farmOf(plot) {
-    return (farm.predios || []).find((item) => String(item.id) === String(plot.predio)) || null;
-  }
   function isPhyto(item) {
     return PHYTO.has(item.category);
   }

@@ -203,16 +203,6 @@ dialog::backdrop {
     font-size: .9rem;
 }
 
-.map-badge {
-    flex: 0 0 auto;
-    padding: 5px 9px;
-    border-radius: 999px;
-    background: var(--green-soft);
-    color: var(--green-dark);
-    font-size: .78rem;
-    font-weight: var(--fw-semibold);
-}
-
 .map-actions {
     display: flex;
     flex-wrap: wrap;
@@ -334,11 +324,6 @@ dialog::backdrop {
     color: #9f3028;
 }
 
-.map-attribution-note {
-    margin-bottom: 0;
-    font-size: .78rem;
-}
-
 .map-form-summary {
     grid-column: 1 / -1;
     padding: 12px 14px;
@@ -429,23 +414,6 @@ dialog::backdrop {
 .terrain-eyebrow svg {
     width: 16px;
     height: 16px;
-}
-
-.terrain-parent {
-    flex-wrap: wrap;
-    margin: 10px 0 0;
-    color: var(--green-dark);
-    font-size: .92rem;
-}
-
-.terrain-parent svg {
-    width: 16px;
-    height: 16px;
-}
-
-.terrain-parent span {
-    margin-left: 5px;
-    color: var(--muted);
 }
 
 /* Guía "¿Cómo funciona?" del registro de predios y potreros. */
@@ -691,91 +659,6 @@ dialog::backdrop {
     color: var(--green);
 }
 
-.vertex-details {
-    margin-top: 12px;
-    padding: 11px 13px;
-    border: 1px solid var(--line);
-    border-radius: 11px;
-}
-
-.vertex-details summary {
-    color: var(--green-dark);
-    font-weight: var(--fw-semibold);
-    cursor: pointer;
-}
-
-.vertex-list {
-    max-height: 220px;
-    overflow: auto;
-    padding-left: 26px;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-}
-
-.history-list {
-    position: relative;
-    display: grid;
-    gap: 0;
-    margin: 18px 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.history-item {
-    position: relative;
-    display: grid;
-    grid-template-columns: 16px minmax(0, 1fr);
-    gap: 10px;
-    padding-bottom: 18px;
-}
-
-.history-item:not(:last-child)::before {
-    position: absolute;
-    top: 12px;
-    bottom: -2px;
-    left: 5px;
-    width: 2px;
-    background: #dce8d7;
-    content: "";
-}
-
-.history-marker {
-    z-index: 1;
-    width: 12px;
-    height: 12px;
-    margin-top: 4px;
-    border: 3px solid #fff;
-    border-radius: 50%;
-    background: var(--green);
-    box-shadow: 0 0 0 1px #a7c39d;
-}
-
-.history-entry {
-    min-width: 0;
-    padding: 11px;
-    border: 1px solid #e4eae1;
-    border-radius: 11px;
-    background: #fff;
-}
-
-.history-heading {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    color: var(--green-dark);
-}
-
-.history-heading time,
-.history-entry small {
-    color: var(--muted);
-    font-size: .76rem;
-}
-
-.history-entry p {
-    margin: 7px 0;
-    line-height: 1.4;
-}
-
 .terrain-layout .map-card,
 .terrain-layout .terrain-form-card {
     border-color: #e0e7dd;
@@ -784,26 +667,6 @@ dialog::backdrop {
 
 .terrain-layout .map-card {
     padding: 18px;
-}
-
-.terrain-card-kicker {
-    display: block;
-    margin: 1px 0 4px;
-    color: var(--green);
-    font-size: .68rem;
-    font-weight: var(--fw-semibold);
-    letter-spacing: .09em;
-}
-
-.map-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.map-badge svg {
-    width: 14px;
-    height: 14px;
 }
 
 .map-status-panel {
@@ -1695,22 +1558,6 @@ dialog::backdrop {
     text-align: center;
 }
 
-/* Siguiente paso después de crear un predio. */
-.next-step-icon {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    background: #dcefd4;
-    color: var(--green-dark);
-}
-
-.next-step-icon svg {
-    width: 22px;
-    height: 22px;
-}
-
 /* ¿Cómo deseas organizar tu predio? · un solo bloque compacto: texto a la izquierda, dos opciones a la derecha */
 .use-card {
     display: grid;
@@ -2019,11 +1866,6 @@ dialog::backdrop {
     font-size: .74rem;
 }
 
-.form-submit-row .privacy-note {
-    color: #8a9890;
-    font-size: .7rem;
-}
-
 .form-submit-row .save-note svg,
 .form-submit-row .privacy-note svg {
     flex: 0 0 12px;
@@ -2278,30 +2120,6 @@ dialog::backdrop {
 
 .terrain-page-heading .detail-head-actions {
     align-self: flex-start;
-}
-
-.next-step-line {
-    display: grid;
-    gap: 2px;
-    margin: 14px 0;
-    padding: 10px 14px;
-    border-left: 3px solid var(--green);
-    border-radius: 0 10px 10px 0;
-    background: #f4faf1;
-}
-
-.next-step-link {
-    color: var(--green-dark);
-    font-weight: var(--fw-semibold);
-    text-decoration: none;
-}
-
-.next-step-link:hover {
-    text-decoration: underline;
-}
-
-.next-step-line small {
-    color: var(--muted);
 }
 
 .detail-plot {
@@ -2863,22 +2681,6 @@ dialog::backdrop {
     font-size: 1.1rem;
 }
 
-.legal-note {
-    color: var(--muted);
-    font-size: .85rem;
-}
-
-.legal-note>summary {
-    min-height: 36px;
-    display: inline-flex;
-    align-items: center;
-    cursor: pointer;
-}
-
-.legal-note .privacy-note {
-    margin: 4px 0 0;
-}
-
 @media (max-width: 560px) {
     .confirm-big {
         font-size: 2rem;
@@ -2902,16 +2704,6 @@ dialog::backdrop {
     color: var(--muted);
     font-size: .85rem;
     font-weight: var(--fw-semibold);
-}
-
-.terrain-page-heading.is-simple .terrain-parent {
-    margin: 8px 0 0;
-    color: var(--muted);
-    font-size: .98rem;
-}
-
-.terrain-page-heading.is-simple .terrain-parent strong {
-    color: var(--green-dark);
 }
 
 .potrero-fields {
@@ -2939,23 +2731,7 @@ dialog::backdrop {
     margin: 0 0 12px;
 }
 
-.field-pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-}
-
-@media (max-width: 560px) {
-    .field-pair {
-        grid-template-columns: 1fr;
-    }
-}
-
 .more-details>.field {
-    margin-top: 10px;
-}
-
-.more-details>.field-pair .field {
     margin-top: 10px;
 }
 
@@ -2975,10 +2751,6 @@ dialog::backdrop {
 
 .potrero-fields .more-details {
     margin: 0 0 4px;
-}
-
-.terrain-page-heading.is-simple .terrain-parent {
-    display: block;
 }
 
 /* Predio sin hectáreas libres: un solo aviso claro con los dos caminos posibles */
@@ -4167,23 +3939,6 @@ dialog::backdrop {
 .is-predio-layout .form-submit-row .save-note {
     justify-content: center;
     font-size: .8rem;
-}
-
-.is-predio-layout .legal-note {
-    align-self: center;
-    font-size: .8rem;
-    text-align: center;
-}
-
-.is-predio-layout .legal-note>summary {
-    justify-content: center;
-    min-height: 32px;
-}
-
-.is-predio-layout .form-submit-row .privacy-note {
-    justify-content: center;
-    font-size: .78rem;
-    text-align: center;
 }
 
 /* En la pantalla de datos «Corregir contorno» siempre está a mano (antes, al abrir «Editar predio», el botón «Listo»

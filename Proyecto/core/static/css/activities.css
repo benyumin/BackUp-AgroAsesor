@@ -1,27 +1,3 @@
-.activity-form-card form {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 18px;
-}
-
-.activity-form-card .field:has(textarea),
-.activity-form-card .alert,
-.activity-form-card .toolbar {
-    grid-column: 1 / -1;
-}
-
-.activity-form-card textarea {
-    min-height: 100px;
-    resize: vertical;
-}
-
-.activity-form-card input:focus-visible,
-.activity-form-card select:focus-visible,
-.activity-form-card textarea:focus-visible {
-    outline: 3px solid rgba(61, 122, 74, 0.3);
-    border-color: var(--green);
-}
-
 .activity-row {
     display: flex;
     justify-content: space-between;
@@ -97,16 +73,6 @@
 }
 
 @media (max-width: 700px) {
-    .activity-form-card form {
-        grid-template-columns: 1fr;
-    }
-
-    .activity-form-card .field:has(textarea),
-    .activity-form-card .alert,
-    .activity-form-card .toolbar {
-        grid-column: auto;
-    }
-
     .activity-row {
         align-items: flex-start;
         flex-direction: column;

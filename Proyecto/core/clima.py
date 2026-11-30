@@ -196,10 +196,6 @@ def redondear(valor, decimales=DECIMALES_COORDENADA):
     return round(float(valor), decimales)
 
 
-def clave_cache(latitud, longitud, decimales=DECIMALES_COORDENADA):
-    return f'clima:v1:{redondear(latitud, decimales):.{decimales}f}:{redondear(longitud, decimales):.{decimales}f}'
-
-
 def construir_url(latitud, longitud, decimales=DECIMALES_COORDENADA, clave_api=None):
     consulta = {
         'latitude': f'{redondear(latitud, decimales):.{decimales}f}',

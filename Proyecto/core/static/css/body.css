@@ -608,15 +608,6 @@ main {
     background: #fff;
 }
 
-.grid-2 {
-    display: grid;
-    gap: 14px;
-}
-
-.grid-2 {
-    grid-template-columns: repeat(2, 1fr);
-}
-
 .badge {
     display: inline-flex;
     padding: 4px 8px;
@@ -738,10 +729,6 @@ html.menu-abierto .pwa-actualizacion {
 @media (max-width: 768px) {
     .profile-info {
         display: none;
-    }
-
-    .grid-2 {
-        grid-template-columns: 1fr;
     }
 
     main {

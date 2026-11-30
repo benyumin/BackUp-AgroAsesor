@@ -656,91 +656,6 @@
     line-height: 1.5;
 }
 
-.pf-geo-bar {
-    position: relative;
-    border: 1px solid var(--pf-line);
-    border-radius: 14px;
-    background: #fff;
-    font-size: .86rem;
-}
-
-.pf-geo-status {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 46px;
-    margin: 0;
-    padding: 0 18px;
-    color: var(--pf-muted);
-    font-weight: var(--fw-light);
-}
-
-.pf-geo-status strong {
-    color: var(--pf-ink);
-    font-weight: var(--fw-medium);
-}
-
-.pf-geo-bar .vertex-details~.pf-geo-status,
-.pf-geo-bar:has(.vertex-details) .pf-geo-status {
-    position: absolute;
-    top: 0;
-    left: 0;
-    max-width: 60%;
-}
-
-.pf-dot {
-    flex: 0 0 auto;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #f59e0b;
-}
-
-.pf-dot.is-ok {
-    background: #10b981;
-}
-
-.pf .vertex-details {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-}
-
-.pf .vertex-details summary {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-    min-height: 46px;
-    padding: 0 18px;
-    color: var(--pf-green-ink);
-    font-weight: var(--fw-medium);
-    cursor: pointer;
-    list-style: none;
-}
-
-.pf .vertex-details summary::-webkit-details-marker {
-    display: none;
-}
-
-.pf .vertex-details summary svg {
-    width: 15px;
-    height: 15px;
-    transition: transform .15s;
-}
-
-.pf .vertex-details[open] summary svg {
-    transform: rotate(180deg);
-}
-
-.pf .vertex-list {
-    margin: 0;
-    padding: 14px 18px 16px;
-    border-top: 1px solid var(--pf-line-soft);
-    color: var(--pf-text);
-}
-
 /* Panel lateral */
 .pf .detail-summary-card {
     grid-column: 2;
@@ -850,18 +765,6 @@
     line-height: 1.5;
 }
 
-.pf .next-step-line {
-    margin: 20px 0 0;
-    padding: 12px 16px;
-    border: 1px solid #d3efe1;
-    border-radius: 14px;
-    background: var(--pf-mint-soft);
-}
-
-.pf .next-step-link {
-    color: var(--pf-green);
-}
-
 .pf .detail-plot {
     gap: 6px;
     margin-top: 8px;
@@ -928,10 +831,6 @@
 .pf-foot-note {
     margin: 14px 0 0;
     font-size: .88rem;
-}
-
-.pf .history-heading strong {
-    color: var(--pf-ink);
 }
 
 @media (max-width: 1100px) {
@@ -1026,16 +925,6 @@
     .pf .map-view-switch button {
         min-height: 36px;
         padding: 0 16px;
-    }
-
-    .pf-geo-bar:has(.vertex-details) .pf-geo-status {
-        position: static;
-        max-width: none;
-        border-bottom: 1px solid var(--pf-line-soft);
-    }
-
-    .pf .vertex-details summary {
-        justify-content: space-between;
     }
 
     .pf .detail-tab-panel {

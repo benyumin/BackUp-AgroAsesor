@@ -1,35 +1,15 @@
 // Aplicación instalable (PWA): registra el service worker y muestra el aviso de versión nueva. Ver core/pwa.py.
 // Ya no se ofrece instalar desde la página (sin botón en el menú de perfil ni aviso inferior en el celular):
 // la app se sigue pudiendo instalar desde el menú del navegador.
-// No guarda datos de la cuenta: solo la fecha en que se cerró el aviso (localStorage).
+// No guarda datos de la cuenta.
 (function () {
   const script = document.currentScript;
   const urlServiceWorker = script?.dataset.sw;
-  const urlIcono = script?.dataset.icono;
-  const CLAVE_AVISO = 'agro-pwa-aviso-cerrado';
-  const DIAS_SIN_AVISO = 30;
 
   const instalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   const esIphone = /iphone|ipad|ipod/i.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let eventoInstalar = null;
-
-  function avisoCerradoHacePoco() {
-    try {
-      const fecha = Number(localStorage.getItem(CLAVE_AVISO));
-      return Boolean(fecha) && Date.now() - fecha < DIAS_SIN_AVISO * 86400000;
-    } catch (error) {
-      return false;
-    }
-  }
-
-  function recordarAvisoCerrado() {
-    try {
-      localStorage.setItem(CLAVE_AVISO, String(Date.now()));
-    } catch (error) {
-      // Sin almacenamiento (modo privado): el aviso vuelve a aparecer en la próxima visita.
-    }
-  }
 
   function crear(html) {
     const plantilla = document.createElement('template');
@@ -87,39 +67,9 @@
       await eventoInstalar.userChoice.catch(() => null);
       eventoInstalar = null;
       mostrarBotonesInstalar(false);
-      ocultarAviso();
     } else if (esIphone) {
       abrirHojaIphone();
     }
-  }
-
-  // ── Aviso inferior (solo en pantallas chicas; el CSS lo oculta en escritorio). ──
-  let aviso = null;
-
-  function mostrarAviso() {
-    if (instalada || avisoCerradoHacePoco() || aviso) return;
-    const icono = urlIcono ? `<img src="${urlIcono}" alt="" width="40" height="40">` : '';
-    aviso = crear(`
-      <div class="pwa-aviso" role="region" aria-label="Instalar AgroAsesor">
-        <span class="pwa-aviso-icono" aria-hidden="true">${icono}</span>
-        <div class="pwa-aviso-texto">
-          <strong>Instala AgroAsesor</strong>
-          <span>Ábrela desde tu pantalla de inicio.</span>
-        </div>
-        <button class="pwa-boton" type="button" data-pwa-aviso-instalar>Instalar</button>
-        <button class="pwa-cerrar" type="button" aria-label="Cerrar aviso" data-pwa-aviso-cerrar>&times;</button>
-      </div>`);
-    document.body.appendChild(aviso);
-    aviso.querySelector('[data-pwa-aviso-instalar]').addEventListener('click', instalar);
-    aviso.querySelector('[data-pwa-aviso-cerrar]').addEventListener('click', () => {
-      recordarAvisoCerrado();
-      ocultarAviso();
-    });
-  }
-
-  function ocultarAviso() {
-    aviso?.remove();
-    aviso = null;
   }
 
   // ── Aviso de versión nueva: el service worker nuevo toma el control y basta con recargar. ──
@@ -153,7 +103,6 @@
   window.addEventListener('appinstalled', () => {
     eventoInstalar = null;
     mostrarBotonesInstalar(false);
-    ocultarAviso();
   });
 
   if ('serviceWorker' in navigator && urlServiceWorker) {

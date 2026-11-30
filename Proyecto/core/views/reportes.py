@@ -4,11 +4,13 @@
 lo usan el inicio y los reportes.
 """
 
+import csv
 from datetime import date
 from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
+from django.http import HttpResponse
 from django.utils import timezone
 
 from ..models import (
@@ -29,6 +31,52 @@ REPORT_TYPES = [
     ('cultivos', 'Historial de cultivos', 'Temporadas por potrero: cultivo, variedad, fechas y estado.'),
     ('calculos', 'Cálculos guardados', 'Semillas, insumos y disponibilidad.'),
 ]
+REPORT_TITLES = {key: label for key, label, _help in REPORT_TYPES}
+
+# Encabezados de la tabla de cada reporte (son también los de la exportación a CSV y PDF).
+REPORT_COLUMNS = {
+    'resumen': ['Predio', 'Potrero', 'Superficie (ha)', 'Cultivo', 'Variedad', 'Siembra', 'Cosecha prevista', 'Estado'],
+    'cuaderno': [
+        'Fecha',
+        'Predio',
+        'Potrero',
+        'Cultivo',
+        'Labor',
+        'Producto',
+        'Objetivo',
+        'Dosis',
+        'Unidad',
+        'Superficie (ha)',
+        'Cantidad total',
+        'Responsable',
+        'Condiciones',
+        'Fin de carencia',
+        'Estado',
+    ],
+    'cultivos': [
+        'Predio',
+        'Potrero',
+        'Temporada',
+        'Cultivo',
+        'Variedad',
+        'Siembra',
+        'Cosecha',
+        'Días',
+        'Estado',
+        'Observaciones',
+    ],
+    'calculos': [
+        'Fecha',
+        'Predio',
+        'Potrero',
+        'Operación',
+        'Cultivo',
+        'Producto',
+        'Resultado',
+        'Detalle',
+        'Origen del dato',
+    ],
+}
 
 
 def _fmt_number(value, digits=2):
@@ -130,11 +178,228 @@ def _pdf_del_reporte(context, columns, rows, plots_all, farms, autor):
     )
 
 
+def _fecha(value):
+    """Fecha como día/mes/año; vacía si no hay."""
+    return value.strftime('%d/%m/%Y') if value else ''
+
+
+def _leer_fecha(filters, clave):
+    """Fecha del filtro; si está mal escrita se borra del filtro y no se usa."""
+    try:
+        return date.fromisoformat(filters[clave]) if filters[clave] else None
+    except ValueError:
+        filters[clave] = ''
+        return None
+
+
+def _filas_resumen(request, context, plots, plot_ids, selected_farms, today):
+    """Un renglón por potrero. En el contexto deja los predios con su superficie usada y los indicadores."""
+    rows, farm_rows = [], []
+    for farm in selected_farms:
+        farm_plots = [plot for plot in plots if plot.predio_id == farm.pk]
+        used = sum((plot.superficie_ha for plot in farm_plots), Decimal('0'))
+        plot_rows = []
+        for plot in farm_plots:
+            summary = plot_season_summary(plot)
+            plot_rows.append({'plot': plot, 'status': summary['status'], 'season': summary['season']})
+            rows.append(
+                [
+                    farm.nombre,
+                    plot.nombre,
+                    _fmt_number(plot.superficie_ha, 4),
+                    plot.cultivo.nombre if plot.cultivo_id else 'Sin cultivo',
+                    plot.variedad,
+                    _fecha(plot.fecha_siembra),
+                    _fecha(plot.fecha_cosecha),
+                    summary['status'],
+                ]
+            )
+        farm_rows.append(
+            {
+                'farm': farm,
+                'plots': plot_rows,
+                'used': used,
+                'free': max(Decimal('0'), farm.superficie_ha - used),
+                'use_pct': (used / farm.superficie_ha * 100) if farm.superficie_ha else 0,
+            }
+        )
+    activities = ActividadAgricola.objects.filter(usuario=request.user, potrero_id__in=plot_ids)
+    pending = ActividadAgricola.Estado.PENDIENTE
+    context.update(
+        {
+            'farm_rows': farm_rows,
+            'summary_kpis': {
+                'predios': len(farm_rows),
+                'superficie': sum((row['farm'].superficie_ha for row in farm_rows), Decimal('0')),
+                'potreros': len(plot_ids),
+                'con_cultivo': plots.exclude(cultivo=None).count(),
+                'pendientes': activities.filter(estado=pending).count(),
+                'vencidas': activities.filter(estado=pending, fecha_programada__lt=today).count(),
+                'completadas': activities.filter(estado=ActividadAgricola.Estado.COMPLETADA).count(),
+            },
+            'recent_calculations': [
+                describe_calculation(item)
+                for item in CalculoAgricola.objects.filter(usuario=request.user, potrero_id__in=plot_ids)
+                .select_related('potrero__predio')
+                .order_by('-creado', '-pk')[:5]
+            ],
+        }
+    )
+    return rows
+
+
+def _filas_cuaderno(request, context, plot_ids, filters, start, end):
+    """Labores del cuaderno de campo: las realizadas o, si se pide, también las pendientes."""
+    activities = ActividadAgricola.objects.filter(usuario=request.user, potrero_id__in=plot_ids).select_related(
+        'potrero__predio', 'insumo__tipo', 'temporada__cultivo', 'potrero__cultivo'
+    )
+    if filters['incluir_pendientes']:
+        activities = activities.exclude(estado=ActividadAgricola.Estado.CANCELADA)
+        date_field = 'fecha_programada'
+    else:
+        activities = activities.filter(estado=ActividadAgricola.Estado.COMPLETADA)
+        date_field = 'fecha_realizada'
+    if start:
+        activities = activities.filter(**{f'{date_field}__gte': start})
+    if end:
+        activities = activities.filter(**{f'{date_field}__lte': end})
+    activities = list(activities.order_by(date_field, 'pk'))
+    context['field_log'] = activities
+    context['field_log_phyto'] = sum(
+        1 for item in activities if item.tipo == ActividadAgricola.Tipo.CONTROL_FITOSANITARIO
+    )
+    context['field_log_conflicts'] = sum(1 for item in activities if item.conflicto_carencia)
+    rows = []
+    for item in activities:
+        if item.temporada_id:
+            crop = item.temporada.cultivo.nombre
+        elif item.potrero.cultivo_id:
+            crop = item.potrero.cultivo.nombre
+        else:
+            crop = ''
+        rows.append(
+            [
+                _fecha(item.fecha_realizada or item.fecha_programada),
+                item.potrero.predio.nombre,
+                item.potrero.nombre,
+                crop,
+                item.get_tipo_display(),
+                item.producto_nombre,
+                item.objetivo,
+                _fmt_number(item.dosis, 3) if item.dosis else '',
+                item.unidad_dosis,
+                _fmt_number(item.superficie_ha, 4) if item.superficie_ha else '',
+                f'{_fmt_number(item.cantidad_total)} {item.unidad_total}' if item.cantidad_total else '',
+                item.responsable,
+                item.condiciones_clima,
+                _fecha(item.fecha_fin_carencia),
+                item.get_estado_display(),
+            ]
+        )
+    return rows
+
+
+def _filas_cultivos(context, plot_ids, start, end):
+    """Temporadas de cultivo de los potreros elegidos, con los días entre siembra y cosecha."""
+    seasons = TemporadaCultivo.objects.filter(potrero_id__in=plot_ids).select_related('potrero__predio', 'cultivo')
+    if start:
+        seasons = seasons.filter(Q(fecha_siembra__gte=start) | Q(fecha_siembra__isnull=True, creado__date__gte=start))
+    if end:
+        seasons = seasons.filter(Q(fecha_siembra__lte=end) | Q(fecha_siembra__isnull=True, creado__date__lte=end))
+    seasons = list(seasons.order_by('potrero__predio__nombre', 'potrero__nombre', '-creado'))
+    rows = []
+    for season in seasons:
+        has_dates = season.fecha_siembra and season.fecha_cosecha
+        season.duration = (season.fecha_cosecha - season.fecha_siembra).days if has_dates else None
+        rows.append(
+            [
+                season.potrero.predio.nombre,
+                season.potrero.nombre,
+                season.temporada_agricola,
+                season.cultivo.nombre,
+                season.variedad,
+                _fecha(season.fecha_siembra),
+                _fecha(season.fecha_cosecha),
+                season.duration if season.duration is not None else '',
+                season.get_estado_display(),
+                season.observaciones,
+            ]
+        )
+    context['seasons'] = seasons
+    return rows
+
+
+def _filas_calculos(request, context, plot_ids, start, end):
+    """Cálculos guardados (hasta 300), del más nuevo al más antiguo."""
+    calculations = (
+        CalculoAgricola.objects.filter(usuario=request.user, potrero_id__in=plot_ids)
+        .select_related('potrero__predio')
+        .order_by('-creado', '-pk')
+    )
+    if start:
+        calculations = calculations.filter(creado__date__gte=start)
+    if end:
+        calculations = calculations.filter(creado__date__lte=end)
+    described = [describe_calculation(item) for item in calculations[:300]]
+    context['calculations'] = described
+    return [
+        [
+            item['date'].strftime('%d/%m/%Y %H:%M'),
+            item['farm'],
+            item['plot'],
+            item['operation'],
+            item['crop'],
+            item['product'],
+            item['value'],
+            item['detail'],
+            item['origin'],
+        ]
+        for item in described
+    ]
+
+
+def _respuesta_csv(report_type, today, columns, rows):
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="agroasesor-{report_type}-{today:%Y%m%d}.csv"'
+    response.write('\ufeff')  # marca de orden de bytes: así Excel abre bien las tildes
+    writer = csv.writer(response, delimiter=';')
+    writer.writerow(columns)
+    writer.writerows(rows)
+    return response
+
+
+def _registros_de_calculos(user):
+    """Historial de cálculos del usuario (hasta 100) para la exportación anterior."""
+    calculations = (
+        CalculoAgricola.objects.filter(
+            EN_POTREROS_VIGENTES,
+            usuario=user,
+            potrero__predio__propietario=user,
+        )
+        .select_related('potrero', 'potrero__predio')
+        .order_by('-creado', '-pk')[:100]
+    )
+    return [
+        {
+            'id': calculation.pk,
+            'operation': calculation.operacion,
+            'operationLabel': calculation.get_operacion_display(),
+            'category': calculation.entrada.get('calculation_type', calculation.operacion),
+            'created': timezone.localtime(calculation.creado).strftime('%d/%m/%Y %H:%M'),
+            'plot': calculation.potrero.nombre,
+            'farm': calculation.potrero.predio.nombre,
+            'input': calculation.entrada,
+            'result': calculation.resultado,
+        }
+        for calculation in calculations
+    ]
+
+
 @login_required
 def reportes(request):
     today = timezone.localdate()
     report_type = request.GET.get('tipo', 'resumen')
-    if report_type not in {key for key, _label, _help in REPORT_TYPES}:
+    if report_type not in REPORT_TITLES:
         report_type = 'resumen'
     farms = Predio.objects.filter(propietario=request.user).order_by('nombre')
     plots_all = (
@@ -149,15 +414,8 @@ def reportes(request):
         'hasta': request.GET.get('hasta', ''),
         'incluir_pendientes': request.GET.get('incluir_pendientes') == '1',
     }
-    start = end = None
-    try:
-        start = date.fromisoformat(filters['desde']) if filters['desde'] else None
-    except ValueError:
-        filters['desde'] = ''
-    try:
-        end = date.fromisoformat(filters['hasta']) if filters['hasta'] else None
-    except ValueError:
-        filters['hasta'] = ''
+    start = _leer_fecha(filters, 'desde')
+    end = _leer_fecha(filters, 'hasta')
 
     plots = plots_all.select_related('cultivo').prefetch_related('temporadas__cultivo')
     if filters['predio'].isdigit():
@@ -172,7 +430,7 @@ def reportes(request):
     context = {
         'report_types': REPORT_TYPES,
         'report_type': report_type,
-        'report_title': dict((key, label) for key, label, _help in REPORT_TYPES)[report_type],
+        'report_title': REPORT_TITLES[report_type],
         'report_filters': filters,
         'report_farms': farms,
         'report_plots': plots_all,
@@ -180,269 +438,25 @@ def reportes(request):
         'owner_name': request.user.get_full_name() or request.user.username,
     }
 
-    columns, rows = [], []
     if report_type == 'resumen':
-        farm_rows = []
-        for farm in selected_farms:
-            farm_plots = [plot for plot in plots if plot.predio_id == farm.pk]
-            used = sum((plot.superficie_ha for plot in farm_plots), Decimal('0'))
-            plot_rows = []
-            for plot in farm_plots:
-                summary = plot_season_summary(plot)
-                plot_rows.append(
-                    {
-                        'plot': plot,
-                        'status': summary['status'],
-                        'season': summary['season'],
-                    }
-                )
-                rows.append(
-                    [
-                        farm.nombre,
-                        plot.nombre,
-                        _fmt_number(plot.superficie_ha, 4),
-                        plot.cultivo.nombre if plot.cultivo_id else 'Sin cultivo',
-                        plot.variedad,
-                        plot.fecha_siembra.strftime('%d/%m/%Y') if plot.fecha_siembra else '',
-                        plot.fecha_cosecha.strftime('%d/%m/%Y') if plot.fecha_cosecha else '',
-                        summary['status'],
-                    ]
-                )
-            farm_rows.append(
-                {
-                    'farm': farm,
-                    'plots': plot_rows,
-                    'used': used,
-                    'free': max(Decimal('0'), farm.superficie_ha - used),
-                    'use_pct': (used / farm.superficie_ha * 100) if farm.superficie_ha else 0,
-                }
-            )
-        activities = ActividadAgricola.objects.filter(usuario=request.user, potrero_id__in=plot_ids)
-        context.update(
-            {
-                'farm_rows': farm_rows,
-                'summary_kpis': {
-                    'predios': len(farm_rows),
-                    'superficie': sum((row['farm'].superficie_ha for row in farm_rows), Decimal('0')),
-                    'potreros': len(plot_ids),
-                    'con_cultivo': plots.exclude(cultivo=None).count(),
-                    'pendientes': activities.filter(estado=ActividadAgricola.Estado.PENDIENTE).count(),
-                    'vencidas': activities.filter(
-                        estado=ActividadAgricola.Estado.PENDIENTE, fecha_programada__lt=today
-                    ).count(),
-                    'completadas': activities.filter(estado=ActividadAgricola.Estado.COMPLETADA).count(),
-                },
-                'recent_calculations': [
-                    describe_calculation(item)
-                    for item in CalculoAgricola.objects.filter(
-                        usuario=request.user,
-                        potrero_id__in=plot_ids,
-                    )
-                    .select_related('potrero__predio')
-                    .order_by('-creado', '-pk')[:5]
-                ],
-            }
-        )
-        columns = [
-            'Predio',
-            'Potrero',
-            'Superficie (ha)',
-            'Cultivo',
-            'Variedad',
-            'Siembra',
-            'Cosecha prevista',
-            'Estado',
-        ]
+        rows = _filas_resumen(request, context, plots, plot_ids, selected_farms, today)
     elif report_type == 'cuaderno':
-        activities = ActividadAgricola.objects.filter(
-            usuario=request.user,
-            potrero_id__in=plot_ids,
-        ).select_related('potrero__predio', 'insumo__tipo', 'temporada__cultivo', 'potrero__cultivo')
-        if not filters['incluir_pendientes']:
-            activities = activities.filter(estado=ActividadAgricola.Estado.COMPLETADA)
-        else:
-            activities = activities.exclude(estado=ActividadAgricola.Estado.CANCELADA)
-        date_field = 'fecha_realizada' if not filters['incluir_pendientes'] else 'fecha_programada'
-        if start:
-            activities = activities.filter(**{f'{date_field}__gte': start})
-        if end:
-            activities = activities.filter(**{f'{date_field}__lte': end})
-        activities = list(activities.order_by(date_field, 'pk'))
-        context['field_log'] = activities
-        context['field_log_phyto'] = sum(
-            1 for item in activities if item.tipo == ActividadAgricola.Tipo.CONTROL_FITOSANITARIO
-        )
-        context['field_log_conflicts'] = sum(1 for item in activities if item.conflicto_carencia)
-        columns = [
-            'Fecha',
-            'Predio',
-            'Potrero',
-            'Cultivo',
-            'Labor',
-            'Producto',
-            'Objetivo',
-            'Dosis',
-            'Unidad',
-            'Superficie (ha)',
-            'Cantidad total',
-            'Responsable',
-            'Condiciones',
-            'Fin de carencia',
-            'Estado',
-        ]
-        for item in activities:
-            when = item.fecha_realizada or item.fecha_programada
-            crop = (
-                item.temporada.cultivo.nombre
-                if item.temporada_id
-                else (item.potrero.cultivo.nombre if item.potrero.cultivo_id else '')
-            )
-            rows.append(
-                [
-                    when.strftime('%d/%m/%Y'),
-                    item.potrero.predio.nombre,
-                    item.potrero.nombre,
-                    crop,
-                    item.get_tipo_display(),
-                    item.producto_nombre,
-                    item.objetivo,
-                    _fmt_number(item.dosis, 3) if item.dosis else '',
-                    item.unidad_dosis,
-                    _fmt_number(item.superficie_ha, 4) if item.superficie_ha else '',
-                    f'{_fmt_number(item.cantidad_total)} {item.unidad_total}' if item.cantidad_total else '',
-                    item.responsable,
-                    item.condiciones_clima,
-                    item.fecha_fin_carencia.strftime('%d/%m/%Y') if item.fecha_fin_carencia else '',
-                    item.get_estado_display(),
-                ]
-            )
+        rows = _filas_cuaderno(request, context, plot_ids, filters, start, end)
     elif report_type == 'cultivos':
-        seasons = TemporadaCultivo.objects.filter(potrero_id__in=plot_ids).select_related('potrero__predio', 'cultivo')
-        if start:
-            seasons = seasons.filter(
-                Q(fecha_siembra__gte=start) | Q(fecha_siembra__isnull=True, creado__date__gte=start)
-            )
-        if end:
-            seasons = seasons.filter(Q(fecha_siembra__lte=end) | Q(fecha_siembra__isnull=True, creado__date__lte=end))
-        seasons = list(seasons.order_by('potrero__predio__nombre', 'potrero__nombre', '-creado'))
-        for season in seasons:
-            season.duration = (
-                (season.fecha_cosecha - season.fecha_siembra).days
-                if season.fecha_siembra and season.fecha_cosecha
-                else None
-            )
-        context['seasons'] = seasons
-        columns = [
-            'Predio',
-            'Potrero',
-            'Temporada',
-            'Cultivo',
-            'Variedad',
-            'Siembra',
-            'Cosecha',
-            'Días',
-            'Estado',
-            'Observaciones',
-        ]
-        for season in seasons:
-            rows.append(
-                [
-                    season.potrero.predio.nombre,
-                    season.potrero.nombre,
-                    season.temporada_agricola,
-                    season.cultivo.nombre,
-                    season.variedad,
-                    season.fecha_siembra.strftime('%d/%m/%Y') if season.fecha_siembra else '',
-                    season.fecha_cosecha.strftime('%d/%m/%Y') if season.fecha_cosecha else '',
-                    season.duration if season.duration is not None else '',
-                    season.get_estado_display(),
-                    season.observaciones,
-                ]
-            )
+        rows = _filas_cultivos(context, plot_ids, start, end)
     else:
-        calculations = (
-            CalculoAgricola.objects.filter(
-                usuario=request.user,
-                potrero_id__in=plot_ids,
-            )
-            .select_related('potrero__predio')
-            .order_by('-creado', '-pk')
-        )
-        if start:
-            calculations = calculations.filter(creado__date__gte=start)
-        if end:
-            calculations = calculations.filter(creado__date__lte=end)
-        described = [describe_calculation(item) for item in calculations[:300]]
-        context['calculations'] = described
-        columns = [
-            'Fecha',
-            'Predio',
-            'Potrero',
-            'Operación',
-            'Cultivo',
-            'Producto',
-            'Resultado',
-            'Detalle',
-            'Origen del dato',
-        ]
-        for item in described:
-            rows.append(
-                [
-                    item['date'].strftime('%d/%m/%Y %H:%M'),
-                    item['farm'],
-                    item['plot'],
-                    item['operation'],
-                    item['crop'],
-                    item['product'],
-                    item['value'],
-                    item['detail'],
-                    item['origin'],
-                ]
-            )
+        rows = _filas_calculos(request, context, plot_ids, start, end)
+    columns = list(REPORT_COLUMNS[report_type])
 
     if request.GET.get('formato') == 'pdf':
         return respuesta_pdf(
             _pdf_del_reporte(context, columns, rows, plots_all, farms, request.user.get_full_name()),
             f'agroasesor-{report_type}-{today:%Y%m%d}.pdf',
         )
-
     if request.GET.get('formato') == 'csv':
-        import csv
+        return _respuesta_csv(report_type, today, columns, rows)
 
-        from django.http import HttpResponse
-
-        response = HttpResponse(content_type='text/csv; charset=utf-8')
-        response['Content-Disposition'] = f'attachment; filename="agroasesor-{report_type}-{today:%Y%m%d}.csv"'
-        response.write('﻿')
-        writer = csv.writer(response, delimiter=';')
-        writer.writerow(columns)
-        writer.writerows(rows)
-        return response
-
-    # Compatibilidad: historial de cálculos del usuario para la exportación anterior.
-    calculations = (
-        CalculoAgricola.objects.filter(
-            EN_POTREROS_VIGENTES,
-            usuario=request.user,
-            potrero__predio__propietario=request.user,
-        )
-        .select_related('potrero', 'potrero__predio')
-        .order_by('-creado', '-pk')[:100]
-    )
-    context['report_records'] = [
-        {
-            'id': calculation.pk,
-            'operation': calculation.operacion,
-            'operationLabel': calculation.get_operacion_display(),
-            'category': calculation.entrada.get('calculation_type', calculation.operacion),
-            'created': timezone.localtime(calculation.creado).strftime('%d/%m/%Y %H:%M'),
-            'plot': calculation.potrero.nombre,
-            'farm': calculation.potrero.predio.nombre,
-            'input': calculation.entrada,
-            'result': calculation.resultado,
-        }
-        for calculation in calculations
-    ]
+    context['report_records'] = _registros_de_calculos(request.user)
     query = request.GET.copy()
     query['formato'] = 'csv'
     context['csv_query'] = query.urlencode()

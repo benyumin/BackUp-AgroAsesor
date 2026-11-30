@@ -320,14 +320,6 @@
     text-decoration: underline;
 }
 
-.product-sub {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.88rem;
-    line-height: 1.35;
-    min-height: 1.3em;
-}
-
 .product-card dl {
     display: grid;
     gap: 6px;
@@ -373,33 +365,6 @@
     padding: 7px 14px;
     min-height: 36px;
     font-size: 0.88rem;
-}
-
-.calc-ok,
-.calc-no {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 9px 3px 7px;
-    border-radius: 999px;
-    font-size: 0.8rem;
-    font-weight: var(--fw-semibold);
-}
-
-.calc-ok {
-    color: var(--green);
-    background: var(--green-soft);
-}
-
-.calc-no {
-    color: #7a5f0d;
-    background: var(--amber-soft);
-}
-
-.calc-ok svg,
-.calc-no svg {
-    width: 15px;
-    height: 15px;
 }
 
 .cat-seed {
@@ -540,13 +505,6 @@ a.pager-page:focus-visible,
 
 .sheet-print-title {
     margin: 0;
-}
-
-.sheet-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    justify-content: flex-end;
 }
 
 .sheet-alert {
@@ -781,27 +739,6 @@ a.pager-page:focus-visible,
     --cat: #4f8a6b;
 }
 
-/* Producto de la lista SAG de fertilizantes y bioestimulantes para agricultura orgánica. */
-.product-sag {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-    color: var(--green);
-    font-size: 0.8rem;
-    font-weight: var(--fw-semibold);
-}
-
-.product-sag svg {
-    width: 14px;
-    height: 14px;
-    flex: none;
-}
-
-.product-sag.is-out {
-    color: var(--amber);
-}
-
 /* ---------- Catálogo más limpio (28-nov) ----------
    Las tarjetas ya no muestran dosis, carencia ni envase (están en la ficha); los filtros secundarios
    van en un pliegue que en el celular llega cerrado y las categorías son una sola fila deslizable. */
@@ -835,13 +772,6 @@ a.pager-page:focus-visible,
     height: 16px;
     margin-top: 1px;
     color: var(--green);
-}
-
-.product-sub {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
 }
 
 @media (max-width: 1100px) {
