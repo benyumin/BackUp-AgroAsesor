@@ -31,6 +31,7 @@ from ..forms import (
     PotreroForm,
     PredioForm,
     TemporadaCultivoForm,
+    sowing_date_label,
 )
 from ..geometry import coordinates_from_geojson
 from ..models import (
@@ -555,6 +556,8 @@ def temporada_form(request, predio_pk, potrero_pk, pk=None):
         messages.success(request, text)
         return redirect('predio_detail', pk=predio.pk)
     latest = vigente_season(potrero)
+    # Columna lateral: las 5 temporadas más recientes del potrero (la lista completa está en la ficha del predio).
+    recent = list(potrero.temporadas.select_related('cultivo')[:6])
     return render_page(
         request,
         'temporada_form.html',
@@ -567,6 +570,15 @@ def temporada_form(request, predio_pk, potrero_pk, pk=None):
             'heading': _season_heading(potrero, instance if pk else None, latest),
             # Variedades conocidas por cultivo, para sugerirlas en el campo «Variedad».
             'variedades_por_cultivo': crop_varieties(),
+            # Nombre de la primera fecha según el cultivo (siembra, plantación o siembra o trasplante): el formulario
+            # lo actualiza al cambiar el cultivo, con la misma regla que ya usa el servidor.
+            'etiquetas_siembra': {
+                str(crop_id): sowing_date_label(name)
+                for crop_id, name in Cultivo.objects.filter(activo=True).values_list('pk', 'nombre')
+            },
+            'seasons': recent[:5],
+            'seasons_more': len(recent) > 5,
+            'editing_season': instance if pk else None,
             # Editar una temporada anterior no cambia los datos vigentes del potrero: se avisa en el formulario.
             'is_past_season': bool(pk and latest is not None and latest.pk != instance.pk),
         },
