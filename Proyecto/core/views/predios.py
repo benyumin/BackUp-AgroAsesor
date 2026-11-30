@@ -26,6 +26,7 @@ from django.utils.cache import add_never_cache_headers
 from django.views.decorators.http import require_POST
 
 from ..auth import es_administrador
+from ..catalog import crop_varieties
 from ..forms import (
     PotreroForm,
     PredioForm,
@@ -564,6 +565,8 @@ def temporada_form(request, predio_pk, potrero_pk, pk=None):
             'predio': predio,
             'potrero': potrero,
             'heading': _season_heading(potrero, instance if pk else None, latest),
+            # Variedades conocidas por cultivo, para sugerirlas en el campo «Variedad».
+            'variedades_por_cultivo': crop_varieties(),
             # Editar una temporada anterior no cambia los datos vigentes del potrero: se avisa en el formulario.
             'is_past_season': bool(pk and latest is not None and latest.pk != instance.pk),
         },

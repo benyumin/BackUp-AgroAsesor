@@ -66,6 +66,18 @@
       });
     }
   })();
+  // Cultivo de la lista o escrito a mano: se usa uno a la vez (el servidor da prioridad al escrito).
+  (function () {
+    const select = document.getElementById('id_cultivo');
+    const typed = document.getElementById('id_cultivo_otro');
+    if (!select || !typed) return;
+    typed.addEventListener('input', () => {
+      if (typed.value.trim()) select.value = '';
+    });
+    select.addEventListener('change', () => {
+      if (select.value) typed.value = '';
+    });
+  })();
   let map;
   let currentLayer = null;
   let marker = null;

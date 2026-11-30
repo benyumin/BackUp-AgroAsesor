@@ -3,7 +3,7 @@
 {% block title %}{{ heading }} · AgroAsesor{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/activities.css' %}?v=12">
-    <link rel="stylesheet" href="{% static 'css/temporada-form.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'css/temporada-form.css' %}?v=2">
 {% endblock %}
 {% block content %}
     <div class="season-page">
@@ -33,6 +33,11 @@
                     <div class="season-grid">
                         {% include "partials/field.html" with field=form.cultivo %}
                         {% include "partials/field.html" with field=form.variedad %}
+                        <div class="season-varieties span-2" data-variety-chips hidden>
+                            <span class="season-varieties-title">Variedades registradas para este cultivo:</span>
+                            <div class="season-varieties-list"></div>
+                        </div>
+                        <datalist id="variedad-opciones"></datalist>
                     </div>
                 </section>
                 <section class="season-group" aria-labelledby="season-fechas">
@@ -66,4 +71,48 @@
             </form>
         </section>
     </div>
+{% endblock %}
+{% block extra_js %}
+    {{ variedades_por_cultivo|json_script:'variedades-por-cultivo' }}
+    <script>
+        // «Variedad»: muestra como botones las variedades conocidas del cultivo elegido (máximo 8) y deja el resto en
+        // la lista desplegable del campo. Siempre se puede escribir una variedad que no esté.
+        (function () {
+            var data = JSON.parse(document.getElementById('variedades-por-cultivo').textContent || '{}');
+            var crop = document.getElementById('id_cultivo');
+            var input = document.getElementById('id_variedad');
+            var list = document.getElementById('variedad-opciones');
+            var box = document.querySelector('[data-variety-chips]');
+            if (!crop || !input || !list || !box) return;
+            var chips = box.querySelector('.season-varieties-list');
+            function pintar() {
+                var variedades = data[crop.value] || [];
+                list.replaceChildren();
+                chips.replaceChildren();
+                variedades.forEach(function (nombre, i) {
+                    list.append(new Option(nombre, nombre));
+                    if (i >= 8) return;
+                    var boton = document.createElement('button');
+                    boton.type = 'button';
+                    boton.className = 'season-variety-chip';
+                    boton.textContent = nombre;
+                    boton.setAttribute('aria-pressed', String(input.value === nombre));
+                    boton.addEventListener('click', function () {
+                        input.value = nombre;
+                        pintar();
+                    });
+                    chips.append(boton);
+                });
+                if (variedades.length > 8) {
+                    var mas = document.createElement('small');
+                    mas.textContent = 'y ' + (variedades.length - 8) + ' más al escribir en el campo';
+                    chips.append(mas);
+                }
+                box.hidden = variedades.length === 0;
+            }
+            crop.addEventListener('change', pintar);
+            input.addEventListener('input', pintar);
+            pintar();
+        })();
+    </script>
 {% endblock %}

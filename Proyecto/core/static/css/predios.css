@@ -3304,84 +3304,49 @@ dialog::backdrop {
     white-space: nowrap;
 }
 
-/* «Opciones avanzadas»: una línea discreta; dentro, «Usar lo que queda» y las coordenadas */
-.potrero-form .more-details {
-    margin: 0;
+/* «Usar lo que queda»: enlace corto al lado de las hectáreas disponibles */
+.potrero-form .potrero-area-available .link-btn {
+    margin-left: 4px;
+    padding: 0;
     border: 0;
-    border-radius: 12px;
     background: none;
+    color: var(--green);
+    font: inherit;
+    font-weight: var(--fw-semibold);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
 }
 
-.potrero-form .more-details>summary {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    padding: 0 2px;
+/* Con un contorno dibujado la superficie sale del mapa: el atajo de «lo que queda» no aplica */
+.potrero-form:has(#id_superficie_ha[readonly]) .potrero-area-available .link-btn {
+    display: none;
+}
+
+/* Cultivo que no está en la lista: una línea discreta que abre el campo para escribirlo */
+.potrero-form .potrero-crop-other {
+    margin: -4px 0 0;
+}
+
+.potrero-form .potrero-crop-other>summary {
+    width: fit-content;
     color: var(--green);
-    font-size: .9rem;
+    font-size: .86rem;
     font-weight: var(--fw-semibold);
     list-style: none;
     cursor: pointer;
 }
 
-.potrero-form .more-details>summary::-webkit-details-marker {
+.potrero-form .potrero-crop-other>summary::-webkit-details-marker {
     display: none;
 }
 
-.potrero-form .more-details>summary::before {
-    content: "+";
-    display: inline-grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    border: 1px solid currentColor;
-    border-radius: 50%;
-    font-size: .8rem;
-    line-height: 1;
+.potrero-form .potrero-crop-other[open]>summary {
+    margin-bottom: 8px;
 }
 
-.potrero-form .more-details[open]>summary::before {
-    content: "−";
-}
-
-.potrero-form .more-details[open] {
-    padding: 0 12px 12px;
-    border: 1px solid var(--line);
-    background: #fafcf8;
-}
-
-.potrero-form .more-details .link-btn {
-    justify-self: start;
-    margin: 4px 0 12px;
-    padding: 6px 12px;
-    border: 1px solid #b6d1b0;
-    border-radius: 999px;
-    background: #fff;
-    color: var(--green-dark);
-    font-size: .86rem;
-    text-decoration: none;
-}
-
-.potrero-form .more-details .link-btn:hover {
-    background: #edf5e9;
-}
-
-/* Con un contorno dibujado la superficie sale del mapa: el atajo de «lo que queda» no aplica */
-.potrero-form:has(#id_superficie_ha[readonly]) .more-details .link-btn {
-    display: none;
-}
-
-#terrain-form.potrero-form .more-details .field-pair {
-    gap: 10px;
-}
-
-#terrain-form.potrero-form .more-details .field-pair .field {
-    margin-bottom: 0;
-}
-
-#terrain-form.potrero-form .more-details .field input {
-    min-height: 42px;
+.potrero-form .potrero-crop-other .field {
+    margin: 0;
 }
 
 .potrero-form .potrero-footer .form-submit-row {
