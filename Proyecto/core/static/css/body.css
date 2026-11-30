@@ -674,6 +674,20 @@ main {
     display: block;
 }
 
+/* Capas de la página. El menú lateral (z-index 40) y su fondo oscuro (30) tienen que quedar por encima de todo el contenido.
+   Los mapas (Leaflet) traen capas internas con prioridad de hasta 1000: los polígonos, los nombres, los botones
+   Normal/Satélite y + / −. Sin «isolation» esas capas se colaban por encima del menú abierto en el celular.
+   Con «isolation» cada mapa queda encerrado en su propio recuadro y ya no compite con el resto de la página. */
+.leaflet-container {
+    isolation: isolate;
+}
+
+/* Con el menú abierto no se deja ningún aviso flotante (instalar la app, nueva versión) por encima de él. */
+html.menu-abierto .pwa-aviso,
+html.menu-abierto .pwa-actualizacion {
+    display: none;
+}
+
 @media (max-width: 1024px) {
     .split-layout {
         grid-template-columns: 1fr;
