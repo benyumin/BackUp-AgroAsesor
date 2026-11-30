@@ -74,6 +74,12 @@ def limpiar(texto):
     return ' '.join(str(texto or '').split())
 
 
+def limpiar_lineas(texto):
+    """Texto con una línea por elemento (p. ej. un ingrediente por línea): espacios colapsados dentro de cada línea."""
+    lineas = (' '.join(parte.split()) for parte in str(texto or '').replace('\r', '\n').split('\n'))
+    return '\n'.join(linea for linea in lineas if linea)
+
+
 def huella(nombre, fabricante, sustancia):
     base = '|'.join(normalizar(valor) for valor in (nombre, fabricante, sustancia))
     return hashlib.sha256(base.encode()).hexdigest()
@@ -109,7 +115,8 @@ def clasificar(funcion):
     bio = bool(re.search(r'bi?oe?stimul|biestimul', texto))
     biofertilizante = 'biofertiliz' in texto or 'inoculante' in texto
     fertilizante = bool(re.search(r'(?<!bio)fe?r?t?i?lizante|micronutri|corrector de carencia', texto))
-    enmienda = bool(re.search(r'enmienda|acondicionador|mejorador|mejoramiento de suelo|sustrato', texto))
+    # Un «sustrato» solo (medio de cultivo) no declara ser enmienda ni fertilizante: queda en «Otros».
+    enmienda = bool(re.search(r'enmienda|acondicionador|mejorador|mejoramiento de suelo', texto))
     Clasificacion = RegistroListaSAG.Clasificacion
     if biofertilizante:
         return Clasificacion.BIOFERTILIZANTE
@@ -235,7 +242,8 @@ def leer_lista_sag(ruta):
             {
                 'numero_lista': int(float(numero_lista)) if re.fullmatch(r'\d+(\.0)?', numero_lista) else None,
                 'nombre_comercial': limpiar(datos['nombre_comercial']),
-                'sustancia_activa': limpiar(datos.get('sustancia_activa')),
+                # Un ingrediente por línea, como lo escribe el SAG: la ficha los muestra como lista.
+                'sustancia_activa': limpiar_lineas(datos.get('sustancia_activa')),
                 'fabricante': limpiar(datos.get('fabricante')),
                 'funcion': limpiar(datos.get('funcion')),
                 'fecha_autorizacion': fecha_excel(datos.get('fecha_autorizacion')),
@@ -254,15 +262,21 @@ def fuente_lista(fecha_lista):
     return f'{NOMBRE_LISTA_SAG} (actualización {fecha_lista:%d-%m-%Y})'
 
 
+def _corto(texto, largo):
+    """Recorta al largo del campo marcando el corte con «…» (el texto completo queda en el registro SAG)."""
+    return texto if len(texto) <= largo else texto[: largo - 1] + '…'
+
+
 def campos_insumo(registro, fecha_lista):
     """Datos del ``Insumo`` que salen de un registro de la lista (nunca dosis ni verificación)."""
     descripcion = f'Función declarada en la lista SAG: {registro["funcion"] or "no indicada"}.'
     if registro['observaciones']:
         descripcion += f'\nObservaciones del SAG: {registro["observaciones"]}'
     return {
-        'nombre': registro['nombre_comercial'][:150],
-        'fabricante': registro['fabricante'][:150],
-        'composicion_nutricional': registro['sustancia_activa'][:255],
+        'nombre': _corto(registro['nombre_comercial'], 150),
+        'fabricante': _corto(registro['fabricante'], 150),
+        # En el producto los ingredientes van separados por «; »; en el registro SAG quedan uno por línea.
+        'composicion_nutricional': _corto('; '.join(limpiar_lineas(registro['sustancia_activa']).split('\n')), 255),
         'descripcion': descripcion,
         'fuente_nombre': fuente_lista(fecha_lista)[:255],
         'fuente_url': URL_LISTA_SAG,

@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ product.nombre }} · Ficha técnica · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/productos.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/productos.css' %}?v=6">
 {% endblock %}
 {% block content %}
     <div class="page-hero no-print">
@@ -10,7 +10,7 @@
             <a class="back-link" href="{% url 'productos' %}">← Catálogo de productos</a>
             <span class="eyebrow">{{ product.category_label }}</span>
             <h1 class="page-title">{{ product.nombre }}</h1>
-            <p class="page-sub">{{ product.fabricante|default:"Fabricante no registrado" }}{% if product.cultivo %} · {{ product.cultivo.nombre }}{% endif %}</p>
+            {% if ficha.resumen %}<p class="page-sub">{{ ficha.resumen }}</p>{% endif %}
         </div>
         <div class="toolbar">
             <a class="button secondary" href="{% url 'producto_pdf' product.pk %}">Descargar ficha PDF</a>
@@ -23,272 +23,74 @@
                 <div>
                     <p class="print-only">AgroAsesor · Ficha técnica de insumo</p>
                     <h2>{{ product.nombre }}</h2>
-                    <p class="muted">{{ product.category_label }}{% if product.formulacion %} · {{ product.formulacion }}{% endif %}{% if product.concentracion %} · {{ product.concentracion }}{% endif %}</p>
+                    <p class="muted">{{ ficha.subtitulo }}</p>
                 </div>
-                <div class="sheet-badges">
-                    <span class="badge {% if product.estado_verificacion == 'verified' %}{% elif product.estado_verificacion == 'unverified' %}amber{% else %}red{% endif %}">{{ product.status_label }}</span>
-                    <span class="badge {% if product.is_current %}{% else %}red{% endif %}">{% if product.is_current %}Vigente{% else %}No vigente{% endif %}</span>
-                    {% if product.calculable %}<span class="badge">Dosis verificada</span>{% else %}<span class="badge amber">Dosis no verificada</span>{% endif %}
-                    {% if product.sag %}<span class="badge{% if not product.sag.en_lista_vigente %} amber{% endif %}">{% if product.sag.en_lista_vigente %}En lista SAG orgánica{% else %}Fuera de la lista SAG{% endif %}</span>{% endif %}
-                </div>
+                {% if status_chips %}
+                    <ul class="estado-lista sheet-estados" aria-label="Estado del producto">
+                        {% for chip in status_chips %}<li class="estado-dato estado-dato--{{ chip.tono }}"><i data-lucide="{% if chip.tono == 'ok' %}check-circle{% elif chip.tono == 'aviso' %}alert-circle{% else %}x-circle{% endif %}" aria-hidden="true"></i>{{ chip.texto }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
             </header>
-            {% if missing_data %}
-                <div class="sheet-alert" role="note">
-                    <strong>Información incompleta para recomendar una aplicación.</strong>
-                    <p>Falta: {{ missing_data|join:", " }}. No se habilitan cálculos con dosis no confirmadas.</p>
+            {# Un solo aviso: rojo si el producto no se puede usar, amarillo si falta un dato real. #}
+            {% if ficha.aviso %}
+                <div class="sheet-alert{% if ficha.aviso.nivel == 'alerta' %} sheet-alert--alerta{% endif %}" role="note">
+                    <strong>{{ ficha.aviso.titulo }}</strong>
+                    <p>{{ ficha.aviso.mensaje }}</p>
                 </div>
             {% endif %}
-            <section class="sheet-section">
-                <h3>Identificación</h3>
-                <dl class="sheet-grid">
-                    <div>
-                        <dt>Nombre comercial</dt>
-                        <dd>
-                            {{ product.nombre }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>Categoría</dt>
-                        <dd>
-                            {{ product.tipo.nombre }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>Fabricante</dt>
-                        <dd>
-                            {{ product.fabricante|default:"—" }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>Ingrediente activo / composición</dt>
-                        <dd>
-                            {{ product.ingrediente_activo|default:product.composicion_nutricional|default:"—" }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>Concentración</dt>
-                        <dd>
-                            {{ product.concentracion|default:"—" }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>Formulación</dt>
-                        <dd>
-                            {{ product.formulacion|default:"—" }}
-                        </dd>
-                    </div>
-                    {% if product.is_phyto %}<div><dt>Autorización SAG</dt><dd>{{ product.numero_autorizacion_sag|default:"No registrada" }}</dd></div>{% endif %}
-                    <div><dt>Presentación</dt><dd>{% if product.presentacion_cantidad %}{{ product.presentacion_cantidad|floatformat:"-3" }} {{ product.presentacion_unidad }}{% else %}—{% endif %}</dd></div>
-                </dl>
-                {% if product.descripcion %}<p>{{ product.descripcion|linebreaksbr }}</p>{% endif %}
-            </section>
-            <section class="sheet-section">
-                <h3>Uso documentado</h3>
-                <dl class="sheet-grid">
-                    <div>
-                        <dt>Cultivo asociado</dt>
-                        <dd>
-                            {{ product.cultivo.nombre|default:"General" }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>Zona</dt>
-                        <dd>
-                            {{ product.zona.nombre|default:"Sin restricción registrada" }}
-                        </dd>
-                    </div>
-                    {% if product.is_phyto %}
-                        <div>
-                            <dt>Cultivos autorizados</dt>
-                            <dd>
-                                {{ product.cultivos_autorizados|join:", "|default:"No registrados" }}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Objetivos de control</dt>
-                            <dd>
-                                {{ product.objetivos_control|join:", "|default:"No registrados" }}
-                            </dd>
-                        </div>
+            {% for seccion in ficha.secciones %}
+                <section class="sheet-section" id="seccion-{{ seccion.clave }}">
+                    <h3>{{ seccion.titulo }}</h3>
+                    {% if seccion.campos %}
+                        <dl class="sheet-grid">
+                            {% for campo in seccion.campos %}
+                                <div{% if campo.ancho %} class="span-all"{% endif %}>
+                                    <dt>{{ campo.etiqueta }}</dt>
+                                    <dd{% if campo.tono %} class="dato-tono dato-tono--{{ campo.tono }}"{% endif %}>{% if campo.lineas %}<ul class="dato-lista">{% for linea in campo.lineas %}<li>{{ linea }}</li>{% endfor %}</ul>{% elif campo.url %}<a href="{{ campo.url }}" target="_blank" rel="noopener noreferrer">{{ campo.valor }}</a>{% else %}{{ campo.valor }}{% endif %}</dd>
+                                    {% if campo.nota %}<small class="campo-nota">{{ campo.nota }}</small>{% endif %}
+                                </div>
+                            {% endfor %}
+                        </dl>
                     {% endif %}
-                </dl>
-            </section>
-            {% if product.sag %}
-                <section class="sheet-section">
-                    <h3>Lista SAG de fertilizantes y bioestimulantes (agricultura orgánica)</h3>
-                    <dl class="sheet-grid">
-                        <div>
-                            <dt>Estado de inclusión</dt>
-                            <dd>
-                                {% if product.sag.en_lista_vigente %}Incluido en la lista actualizada al {{ product.sag.fecha_lista|date:"d/m/Y" }}{% else %}No figura en la última lista importada (última vez: lista del {{ product.sag.fecha_lista|date:"d/m/Y" }}){% endif %}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Función declarada</dt>
-                            <dd>
-                                {{ product.sag.funcion|default:"No indicada" }}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Clasificación en AgroAsesor</dt>
-                            <dd>
-                                {{ product.sag.get_clasificacion_display }}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Sustancia activa (según SAG)</dt>
-                            <dd>
-                                {{ product.sag.sustancia_activa|default:"No indicada" }}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Fabricante / distribuidor (según SAG)</dt>
-                            <dd>
-                                {{ product.sag.fabricante|default:"No indicado" }}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Fecha de autorización</dt>
-                            <dd>
-                                {{ product.sag.fecha_autorizacion|date:"d/m/Y"|default:"No indicada en la lista" }}
-                            </dd>
-                        </div>
-                        {% if product.sag.observaciones %}
+                    {% if seccion.faltantes %}
+                        <ul class="faltantes">
+                            {% for falta in seccion.faltantes %}
+                                <li class="faltante faltante--{{ falta.estado }}">
+                                    <i data-lucide="{% if falta.estado == 'no_aplica' %}minus-circle{% else %}info{% endif %}" aria-hidden="true"></i>
+                                    <p><strong>{{ falta.mensaje }}:</strong> {{ falta.datos }}{% if falta.nota %} <span class="campo-nota">{{ falta.nota }}</span>{% endif %}{% if falta.enlace %} <a class="campo-nota" href="{{ falta.enlace.url }}" target="_blank" rel="noopener noreferrer">{{ falta.enlace.texto }}</a>{% endif %}</p>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if seccion.procedencia %}
+                        <dl class="sheet-grid sheet-grid--detalle">
                             <div class="span-all">
-                                <dt>Observaciones del SAG</dt>
+                                <dt>Procedencia de los datos</dt>
                                 <dd>
-                                    {{ product.sag.observaciones }}
+                                    <ul class="procedencia">
+                                        {% for fuente in seccion.procedencia %}
+                                            <li>
+                                                <strong>{% if fuente.url %}<a href="{{ fuente.url }}" target="_blank" rel="noopener noreferrer">{{ fuente.titulo }}</a>{% else %}{{ fuente.titulo }}{% endif %}</strong>
+                                                <small>{{ fuente.detalle }}</small>
+                                                <span>Datos: {{ fuente.datos }}</span>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
                                 </dd>
                             </div>
-                        {% endif %}
-                        <div class="span-all">
-                            <dt>Fuente oficial</dt>
-                            <dd>
-                                <a href="{{ product.sag.url_fuente }}" target="_blank" rel="noopener noreferrer">Servicio Agrícola y Ganadero · {{ product.sag.archivo_fuente }}</a>
-                            </dd>
-                        </div>
-                    </dl>
-                    <p class="muted small">La lista SAG autoriza el uso del producto en agricultura orgánica; no informa dosis. Por eso AgroAsesor no considera verificada ninguna dosis de este producto por estar en la lista.</p>
-                </section>
-            {% endif %}
-            <section class="sheet-section">
-                <h3>Dosis y aplicación</h3>
-                <dl class="sheet-grid">
-                    <div><dt>Dosis{% if product.is_phyto %} de etiqueta{% endif %}</dt><dd>{% if product.dosis_hectarea %}{{ product.dosis_hectarea|floatformat:"-3" }} {{ product.unidad_dosis }} {% if product.dosis_con_fuente %}<small class="ok">verificada</small>{% else %}<small class="warn">sin verificar</small>{% endif %}{% else %}No documentada{% endif %}</dd></div>
-                    <div><dt>Dosis máxima</dt><dd>{% if product.dosis_maxima_hectarea %}{{ product.dosis_maxima_hectarea|floatformat:"-3" }} {{ product.unidad_dosis_maxima }}{% else %}—{% endif %}</dd></div>
-                    <div>
-                        <dt>Estado de verificación de la dosis</dt>
-                        <dd>
-                            {% if product.dosis_con_fuente %}Verificada con fuente{% elif product.dosis_hectarea %}Registrada sin verificar{% else %}Sin dosis documentada{% endif %}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>Fuente de la dosis</dt>
-                        <dd>
-                            {{ product.dosis_fuente|default:"—" }}
-                        </dd>
-                    </div>
-                    <div class="span-all">
-                        <dt>Modo de aplicación (etiqueta)</dt>
-                        <dd>
-                            {{ product.modo_aplicacion|default:"No registrado"|linebreaksbr }}
-                        </dd>
-                    </div>
-                    {% if product.show_npk %}
-                        <div><dt>N</dt><dd>{{ product.nitrogeno_pct|default_if_none:"—" }}{% if product.nitrogeno_pct is not None %} %{% endif %}</dd></div>
-                        <div><dt>P₂O₅</dt><dd>{{ product.fosforo_p2o5_pct|default_if_none:"—" }}{% if product.fosforo_p2o5_pct is not None %} %{% endif %}</dd></div>
-                        <div><dt>K₂O</dt><dd>{{ product.potasio_k2o_pct|default_if_none:"—" }}{% if product.potasio_k2o_pct is not None %} %{% endif %}</dd></div>
+                        </dl>
                     {% endif %}
-                    {% if product.category == "seed" %}
-                        <div>
-                            <dt>Variedad</dt>
-                            <dd>
-                                {{ product.variedad_semilla|default:"—" }}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Tipo de semilla</dt>
-                            <dd>
-                                {{ product.tipo_semilla|default:"—" }}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Plantas objetivo / m²</dt>
-                            <dd>
-                                {{ product.plantas_objetivo_m2|default_if_none:"—" }}
-                            </dd>
-                        </div>
-                        <div><dt>Peso de mil semillas</dt><dd>{% if product.peso_mil_semillas_g %}{{ product.peso_mil_semillas_g|floatformat:"-2" }} g{% else %}—{% endif %}</dd></div>
-                        <div><dt>Germinación</dt><dd>{% if product.germinacion_pct %}{{ product.germinacion_pct|floatformat:"-1" }} %{% else %}—{% endif %}</dd></div>
-                        <div><dt>Pureza</dt><dd>{% if product.pureza_pct %}{{ product.pureza_pct|floatformat:"-1" }} %{% else %}—{% endif %}</dd></div>
-                    {% endif %}
-                </dl>
-            </section>
-            {% if product.is_phyto or product.restricciones or product.precauciones_ambientales %}
-                <section class="sheet-section">
-                    <h3>Seguridad y medio ambiente</h3>
-                    <dl class="sheet-grid">
-                        <div>
-                            <dt>Período de carencia</dt>
-                            <dd>
-                                {{ product.periodo_carencia|default:"No registrado" }}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Tiempo de reingreso</dt>
-                            <dd>
-                                {{ product.tiempo_reingreso|default:"No registrado" }}
-                            </dd>
-                        </div>
-                        <div class="span-all">
-                            <dt>Restricciones</dt>
-                            <dd>
-                                {{ product.restricciones|default:"No registradas"|linebreaksbr }}
-                            </dd>
-                        </div>
-                        <div class="span-all">
-                            <dt>Precauciones ambientales</dt>
-                            <dd>
-                                {{ product.precauciones_ambientales|default:"No registradas"|linebreaksbr }}
-                            </dd>
-                        </div>
-                        <div class="span-all">
-                            <dt>Polinizadores</dt>
-                            <dd>
-                                {{ product.advertencia_polinizadores|default:"No registrado"|linebreaksbr }}
-                            </dd>
-                        </div>
-                    </dl>
-                    {% if product.is_phyto %}<p class="safety-note">Usa el equipo de protección indicado en la etiqueta, respeta carencia y reingreso, y realiza triple lavado de envases. Este resumen no reemplaza la etiqueta autorizada.</p>{% endif %}
+                    {% if seccion.nota %}<p class="muted small section-note">{{ seccion.nota }}</p>{% endif %}
+                    {% if seccion.nota_seguridad %}<p class="safety-note">{{ seccion.nota_seguridad }}</p>{% endif %}
                 </section>
-            {% endif %}
-            <section class="sheet-section">
-                <h3>Fuentes y vigencia</h3>
-                <dl class="sheet-grid">
-                    <div><dt>Fuente técnica</dt><dd>{% if product.fuente_url %}<a href="{{ product.fuente_url }}"
-   target="_blank"
-   rel="noopener noreferrer">{{ product.fuente_nombre|default:"Ver documento" }}</a>{% else %}{{ product.fuente_nombre|default:"No registrada" }}{% endif %}</dd></div>
-                    <div>
-                        <dt>Fecha de verificación</dt>
-                        <dd>
-                            {{ product.fecha_verificacion|date:"d/m/Y"|default:"—" }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>Vigencia</dt>
-                        <dd>
-                            {{ product.vigencia_desde|date:"d/m/Y"|default:"Sin inicio" }} – {{ product.vigencia_hasta|date:"d/m/Y"|default:"sin término" }}
-                        </dd>
-                    </div>
-                    <div><dt>Etiqueta</dt><dd>{% if product.etiqueta_url %}<a href="{{ product.etiqueta_url }}"
-   target="_blank"
-   rel="noopener noreferrer">Abrir etiqueta</a>{% else %}No vinculada{% endif %}</dd></div>
-                    <div><dt>Hoja de seguridad</dt><dd>{% if product.hoja_seguridad_url %}<a href="{{ product.hoja_seguridad_url }}"
-   target="_blank"
-   rel="noopener noreferrer">Abrir HDS</a>{% else %}No vinculada{% endif %}</dd></div>
+            {% endfor %}
+            <details class="state-legend no-print">
+                <summary>¿Qué significa cada mensaje cuando falta un dato?</summary>
+                <dl>
+                    {% for item in ficha.leyenda %}<div><dt>{{ item.titulo }}</dt><dd>{{ item.texto }}</dd></div>{% endfor %}
                 </dl>
-            </section>
-            <p class="muted small sheet-foot">Ficha generada por AgroAsesor el {% now "d/m/Y" %}. Información orientativa; verifica la etiqueta vigente y consulta a un profesional.</p>
+            </details>
+            <p class="muted small sheet-foot">Ficha generada por AgroAsesor el {{ ficha.generada }}. {{ ficha.pie }}</p>
         </article>
         <aside class="sheet-aside no-print">
             <section class="card">
@@ -298,6 +100,8 @@
                         <a class="action-item" href="{{ calc_url }}"><i data-lucide="calculator" aria-hidden="true"></i><span><strong>Calcular cantidad</strong><small>Cuánto llevar para un potrero</small></span></a>
                     {% elif manual_calc %}
                         <a class="action-item" href="{{ calc_url }}"><i data-lucide="calculator" aria-hidden="true"></i><span><strong>Calcular con mi dosis</strong><small>Sin dosis documentada: escribes la tuya y queda como simulación</small></span></a>
+                    {% elif calc_note %}
+                        <p class="muted small calc-note">Un fitosanitario solo se calcula cuando su dosis, etiqueta, cultivo autorizado y objetivo de control están verificados; por eso aquí no hay botón de cálculo.</p>
                     {% endif %}
                     <a class="action-item" href="{{ availability_url }}"><i data-lucide="warehouse" aria-hidden="true"></i><span><strong>Consultar disponibilidad</strong><small>¿Me alcanza lo que tengo?</small></span></a>
                     <a class="action-item" href="{{ plan_url }}"><i data-lucide="calendar-plus" aria-hidden="true"></i><span><strong>Planificar aplicación</strong><small>Registrar en el cuaderno de campo</small></span></a>

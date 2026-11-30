@@ -634,154 +634,73 @@ def informe_calendario(referencia, anio, autor=''):
 # ---------------------------------------------------------------------------------------------------------------
 
 
-def _dosis(valor, unidad):
-    return f'{numero(valor, 3)} {unidad}' if valor else None
+def _valor_de_campo(campo):
+    """Texto de un dato de la ficha para el PDF (el enlace se imprime, porque en papel no se puede tocar)."""
+    valor, url, nota = campo['valor'], campo.get('url') or '', campo.get('nota') or ''
+    if url:
+        valor = url if valor == 'Ver documento' else f'{valor} · {url}'
+    return f'{valor} ({nota})' if nota else valor
 
 
-def informe_producto(producto, faltantes, autor=''):
-    """PDF de la ficha de un insumo del catálogo (misma información que la ficha web)."""
+def informe_producto(producto, ficha, autor=''):
+    """PDF de la ficha de un insumo del catálogo: las mismas cinco secciones, avisos y estados que la ficha web.
+
+    ``ficha`` sale de ``core.catalogo_ficha.ficha_producto``: allí se decide qué se dice de cada dato y, cuando no hay
+    dato, por qué (no informado por el SAG, no disponible en la fuente, no aplica o pendiente de verificación), para
+    que la página y el PDF cuenten lo mismo. Un dato que falta se explica; nunca se rellena.
+    """
     informe = InformePDF(
         f'Ficha técnica · {producto.nombre}',
-        f'{producto.category_label} · {producto.tipo.nombre}',
+        ficha['subtitulo'],
         referencia=f'Producto N.º {producto.pk} del catálogo de AgroAsesor',
         autor=autor,
     )
-    if producto.estado_verificacion == 'verified' and producto.is_current:
-        informe.estado(producto.status_label, 'ok')
-    elif producto.estado_verificacion in {'restricted', 'cancelled'} or not producto.is_current:
-        informe.estado(
-            producto.status_label if producto.is_current else 'Producto fuera de vigencia',
-            'alerta',
-            'No se puede usar en los cálculos de AgroAsesor.',
-        )
-    else:
-        informe.estado(producto.status_label, 'aviso')
+    aviso = ficha['aviso']
+    if aviso:
+        informe.estado(aviso['titulo'], aviso['nivel'], aviso['mensaje'])
+    elif ficha['estados']:
+        informe.estado(' · '.join(estado['texto'] for estado in ficha['estados']), 'ok')
 
-    identificacion = [
-        ('Nombre comercial', producto.nombre),
-        ('Categoría', producto.tipo.nombre),
-        ('Fabricante', producto.fabricante),
-        ('Ingrediente activo / composición', producto.ingrediente_activo or producto.composicion_nutricional),
-        ('Concentración', producto.concentracion),
-        ('Formulación', producto.formulacion),
-        (
-            'Presentación',
-            f'{numero(producto.presentacion_cantidad, 3)} {producto.presentacion_unidad}'
-            if producto.presentacion_cantidad
-            else '',
-        ),
-    ]
-    if producto.is_phyto:
-        identificacion.append(('Autorización SAG', producto.numero_autorizacion_sag or 'No registrada'))
-    informe.seccion(
-        'Identificación',
-        informe.datos(identificacion),
-        informe.parrafo(producto.descripcion) if producto.descripcion else None,
-        numero_seccion=1,
-    )
-    uso = [
-        ('Cultivo asociado', producto.cultivo.nombre if producto.cultivo_id else 'General'),
-        ('Zona', producto.zona.nombre if producto.zona_id else 'Sin restricción registrada'),
-    ]
-    if producto.is_phyto:
-        uso += [
-            ('Cultivos autorizados', ', '.join(producto.cultivos_autorizados or []) or 'No registrados'),
-            ('Objetivos de control', ', '.join(producto.objetivos_control or []) or 'No registrados'),
-        ]
-    sag = getattr(producto, 'sag', None)
-    if sag:
-        uso += [
-            (
-                'Lista SAG orgánica',
-                f'Incluido (lista del {sag.fecha_lista:%d/%m/%Y})'
-                if sag.en_lista_vigente
-                else f'No figura en la última lista importada (lista del {sag.fecha_lista:%d/%m/%Y})',
-            ),
-            ('Función declarada (SAG)', sag.funcion or 'No indicada'),
-            ('Fecha de autorización (SAG)', f'{sag.fecha_autorizacion:%d/%m/%Y}' if sag.fecha_autorizacion else 'No indicada'),
-            ('Fuente oficial', sag.url_fuente),
-        ]
-    informe.seccion('Uso documentado', informe.datos(uso), numero_seccion=2)
-    dosis = [
-        ('Dosis de etiqueta' if producto.is_phyto else 'Dosis', _dosis(producto.dosis_hectarea, producto.unidad_dosis)
-         or '—'),
-        ('Dosis máxima', _dosis(producto.dosis_maxima_hectarea, producto.unidad_dosis_maxima) or '—'),
-        ('Fuente de la dosis', producto.dosis_fuente),
-        ('Dosis con fuente verificada', 'Sí' if producto.dosis_con_fuente else 'No'),
-    ]
-    if getattr(producto, 'show_npk', producto.category == 'fertilizer'):
-        dosis += [
-            ('Nitrógeno (N)', f'{numero(producto.nitrogeno_pct, 2)} %' if producto.nitrogeno_pct is not None else '—'),
-            ('Fósforo (P2O5)', f'{numero(producto.fosforo_p2o5_pct, 2)} %' if producto.fosforo_p2o5_pct is not None else '—'),
-            ('Potasio (K2O)', f'{numero(producto.potasio_k2o_pct, 2)} %' if producto.potasio_k2o_pct is not None else '—'),
-        ]
-    if producto.category == 'seed':
-        dosis += [
-            ('Variedad', producto.variedad_semilla),
-            ('Tipo de semilla', producto.tipo_semilla),
-            ('Plantas objetivo por m²', numero(producto.plantas_objetivo_m2, 2) if producto.plantas_objetivo_m2 else '—'),
-            ('Peso de mil semillas', f'{numero(producto.peso_mil_semillas_g, 2)} g' if producto.peso_mil_semillas_g else '—'),
-            ('Germinación', f'{numero(producto.germinacion_pct, 1)} %' if producto.germinacion_pct else '—'),
-            ('Pureza', f'{numero(producto.pureza_pct, 1)} %' if producto.pureza_pct else '—'),
-        ]
-    informe.seccion(
-        'Dosis y aplicación',
-        informe.datos(dosis),
-        Paragraph('<b>Modo de aplicación (etiqueta)</b>', ESTILOS['subseccion']),
-        informe.parrafo(producto.modo_aplicacion or 'No registrado'),
-        numero_seccion=3,
-    )
-    seccion = 4
-    if producto.is_phyto or producto.restricciones or producto.precauciones_ambientales:
-        informe.seccion(
-            'Seguridad y medio ambiente',
+    for numero_seccion, seccion in enumerate(ficha['secciones'], start=1):
+        contenido = [
             informe.datos(
-                [
-                    ('Período de carencia', producto.periodo_carencia or 'No registrado'),
-                    ('Tiempo de reingreso', producto.tiempo_reingreso or 'No registrado'),
-                    ('Restricciones', producto.restricciones or 'No registradas'),
-                    ('Precauciones ambientales', producto.precauciones_ambientales or 'No registradas'),
-                    ('Polinizadores', producto.advertencia_polinizadores or 'No registrado'),
-                ],
-                columnas=1,
-            ),
-            informe.parrafo(
-                'Usa el equipo de protección indicado en la etiqueta, respeta carencia y reingreso, y realiza triple '
-                'lavado de envases. Este resumen no reemplaza la etiqueta autorizada.',
-                'chico',
+                [(campo['etiqueta'], _valor_de_campo(campo)) for campo in seccion['campos']],
+                columnas=1 if seccion['clave'] in {'seguridad', 'fuentes'} else 2,
             )
-            if producto.is_phyto
-            else None,
-            numero_seccion=seccion,
-        )
-        seccion += 1
-    informe.seccion(
-        'Fuentes y vigencia',
-        informe.datos(
-            [
-                ('Fuente técnica', producto.fuente_nombre or 'No registrada'),
-                ('Enlace de la fuente', producto.fuente_url or None),
-                ('Fecha de verificación', fecha(producto.fecha_verificacion)),
-                (
-                    'Vigencia',
-                    f'{fecha(producto.vigencia_desde) if producto.vigencia_desde else "Sin inicio"} – '
-                    f'{fecha(producto.vigencia_hasta) if producto.vigencia_hasta else "sin término"}',
-                ),
-                ('Etiqueta', producto.etiqueta_url or 'No vinculada'),
-                ('Hoja de seguridad', producto.hoja_seguridad_url or 'No vinculada'),
-            ],
-            columnas=1,
-        ),
-        numero_seccion=seccion,
-    )
-    if faltantes:
-        informe.seccion(
-            'Datos pendientes de verificación',
-            informe.observaciones(
-                [('Falta registrar o verificar', '\n'.join(f'• {dato.capitalize()}' for dato in faltantes), 'aviso')]
-            ),
-            numero_seccion=seccion + 1,
-        )
+        ]
+        if seccion['faltantes']:
+            contenido.append(
+                informe.observaciones(
+                    [
+                        (
+                            falta['mensaje'],
+                            f"{falta['datos']} {falta['nota']}".strip(),
+                            'aviso' if falta['estado'] == 'pendiente' else 'neutro',
+                        )
+                        for falta in seccion['faltantes']
+                    ]
+                )
+            )
+        if seccion['procedencia']:
+            contenido.append(Paragraph('<b>Procedencia de los datos</b>', ESTILOS['subseccion']))
+            contenido.append(
+                informe.observaciones(
+                    [
+                        (
+                            fuente['titulo'],
+                            '\n'.join(
+                                parte for parte in (fuente['detalle'], f"Datos: {fuente['datos']}", fuente['url']) if parte
+                            ),
+                            'neutro',
+                        )
+                        for fuente in seccion['procedencia']
+                    ]
+                )
+            )
+        for nota in (seccion['nota'], seccion['nota_seguridad']):
+            if nota:
+                contenido.append(informe.parrafo(nota, 'chico'))
+        informe.seccion(seccion['titulo'], *contenido, numero_seccion=numero_seccion)
     return informe.generar()
 
 
