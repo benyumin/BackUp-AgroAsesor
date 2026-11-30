@@ -15,6 +15,14 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from ..calculos import productos_vigentes
+from ..catalogo_ficha import (
+    GRUPOS,
+    SUBTIPOS,
+    ficha_producto,
+    normalizar_categoria,
+    paginador,
+    tarjeta_producto,
+)
 from ..catalog import (
     CATEGORY_LABELS,
     catalog_payload,
@@ -96,11 +104,28 @@ SAG_FILTERS = {
     'no_incluidos': 'Sin registro en la lista SAG',
 }
 SAG_CLASSIFICATIONS = dict(RegistroListaSAG.Clasificacion.choices)
-PRODUCTS_PER_PAGE = 18
+# Cinco productos por página y, como máximo, seis páginas por lista (30 fichas). Los demás no se borran: se encuentran
+# buscando por nombre o fabricante o filtrando.
+PRODUCTS_PER_PAGE = 5
+MAX_PRODUCT_PAGES = 6
+MAX_VISIBLE_PRODUCTS = PRODUCTS_PER_PAGE * MAX_PRODUCT_PAGES
 
 
 def _product_queryset():
-    return Insumo.objects.select_related('tipo', 'cultivo', 'zona', 'registro_sag').order_by('nombre', 'pk')
+    return Insumo.objects.select_related(
+        'tipo', 'cultivo', 'zona', 'registro_sag', 'registro_plaguicida'
+    ).order_by('nombre', 'pk')
+
+
+def _url_catalogo(params, **cambios):
+    """Enlace al catálogo con los filtros de ``params``; ``cambios`` pone o quita (con ``None``) solo lo indicado."""
+    query = params.copy()
+    for clave, valor in cambios.items():
+        query.pop(clave, None)
+        if valor not in (None, ''):
+            query[clave] = valor
+    texto = query.urlencode()
+    return reverse('productos') + (f'?{texto}' if texto else '')
 
 
 def _decorate_product(product):
@@ -118,11 +143,6 @@ def _decorate_product(product):
         product.sag = product.registro_sag
     except ObjectDoesNotExist:
         product.sag = None
-    # La lista SAG no trae N-P-K: en sus productos no se muestran filas vacías de N, P₂O₅ y K₂O.
-    npk = (product.nitrogeno_pct, product.fosforo_p2o5_pct, product.potasio_k2o_pct)
-    product.show_npk = product.category == 'fertilizer' and not (
-        product.sag and all(value is None for value in npk)
-    )
     return product
 
 
@@ -155,9 +175,17 @@ def _calculable_candidates():
 def productos(request):
     """Catálogo paginado. Filtra, ordena y cuenta en la base de datos: con la lista SAG son cientos de productos y
     solo se cargan y decoran los de la página visible."""
+    # Las cinco categorías del catálogo (fitosanitarios agrupa herbicidas, fungicidas e insecticidas). Los enlaces
+    # antiguos (?categoria=herbicide, seed…) siguen funcionando.
+    grupo, subtipo = normalizar_categoria(request.GET.get('categoria', ''))
+    if grupo != 'fitosanitarios':
+        subtipo = ''
+    elif request.GET.get('subtipo') in SUBTIPOS:
+        subtipo = request.GET['subtipo']
     filters = {
         'q': request.GET.get('q', '').strip(),
-        'categoria': request.GET.get('categoria', ''),
+        'categoria': grupo,
+        'subtipo': subtipo,
         'cultivo': request.GET.get('cultivo', ''),
         'estado': request.GET.get('estado', ''),
         'sag': request.GET.get('sag', ''),
@@ -181,10 +209,13 @@ def productos(request):
             | Q(composicion_nutricional__icontains=needle)
             | Q(variedad_semilla__icontains=needle)
             | Q(numero_autorizacion_sag__icontains=needle)
-            | Q(descripcion__icontains=needle)
+            # La descripción de un producto importado del SAG la arma el importador (no la escribió nadie): no
+            # cuenta para la búsqueda, o «lista» o «función declarada» encontrarían cientos de productos.
+            | Q(descripcion__icontains=needle, registro_sag__isnull=True, registro_plaguicida__isnull=True)
         )
-    if filters['categoria'] in CATEGORY_LABELS:
-        result = result.filter(tipo__nombre__in=types[filters['categoria']])
+    if grupo:
+        claves = (subtipo,) if subtipo else next(g['categorias'] for g in GRUPOS if g['clave'] == grupo)
+        result = result.filter(tipo__nombre__in=[nombre for clave in claves for nombre in types[clave]])
     if filters['cultivo'].isdigit():
         result = result.filter(Q(cultivo__isnull=True) | Q(cultivo_id=filters['cultivo']))
     if filters['estado'] in PRODUCT_STATUS_LABELS:
@@ -206,15 +237,62 @@ def productos(request):
         ).order_by('verified_last', Lower('nombre'), 'pk')
     else:
         result = result.order_by(Lower('nombre'), 'pk')
-    result = result.select_related('tipo', 'cultivo', 'zona', 'registro_sag')
+    result = result.select_related('tipo', 'cultivo', 'zona', 'registro_sag', 'registro_plaguicida')
     if filters['solo_calculables']:
         # Pocos productos cumplen la condición; el uso verificado de fitosanitarios se confirma aquí.
         result = [
             item for item in map(_decorate_product, result.filter(_calculable_candidates())) if item.calculable
         ]
-    page = Paginator(result, PRODUCTS_PER_PAGE).get_page(request.GET.get('pagina'))
+        total = len(result)
+    else:
+        total = result.count()
+    # Solo se alcanzan los primeros 30 resultados (6 páginas de 5); ``total`` sigue siendo el número real.
+    page = Paginator(result[:MAX_VISIBLE_PRODUCTS], PRODUCTS_PER_PAGE).get_page(request.GET.get('pagina'))
     if not filters['solo_calculables']:
         page.object_list = [_decorate_product(item) for item in page.object_list]
+    for item in page.object_list:
+        item.card = tarjeta_producto(item)
+    pager = paginador(
+        total, page.number, PRODUCTS_PER_PAGE, MAX_PRODUCT_PAGES,
+        lambda numero: _url_catalogo(request.GET, pagina=numero if numero > 1 else None),
+    )
+    category_cards = []
+    for g in GRUPOS:
+        activa = g['clave'] == grupo
+        category_cards.append(
+            {
+                'clave': g['clave'],
+                'etiqueta': g['nombre'],
+                'nombre': g['nombre'],
+                'icono': g['icono'],
+                'nota': g['nota'],
+                'total': sum(counts[key] for key in g['categorias']),
+                'activa': activa,
+                # Tocar la tarjeta activa quita el filtro; al cambiar de categoría se vuelve a la página 1.
+                'url': _url_catalogo(request.GET, categoria=None if activa else g['clave'], subtipo=None, pagina=None),
+            }
+        )
+    subtype_pills = []
+    if grupo == 'fitosanitarios':
+        subtype_pills.append(
+            {
+                'clave': '',
+                'etiqueta': 'Todos',
+                'total': sum(counts[key] for key in SUBTIPOS),
+                'activa': not subtipo,
+                'url': _url_catalogo(request.GET, categoria='fitosanitarios', subtipo=None, pagina=None),
+            }
+        )
+        subtype_pills += [
+            {
+                'clave': key,
+                'etiqueta': CATEGORY_LABELS[key],
+                'total': counts[key],
+                'activa': subtipo == key,
+                'url': _url_catalogo(request.GET, categoria='fitosanitarios', subtipo=key, pagina=None),
+            }
+            for key in SUBTIPOS
+        ]
     query = request.GET.copy()
     query.pop('pagina', None)
     return render_page(
@@ -224,8 +302,10 @@ def productos(request):
         {
             'products_page': page,
             'product_total': product_total,
-            'product_count': page.paginator.count,
-            'product_counts': [(key, CATEGORY_LABELS[key], counts[key]) for key in CATEGORY_LABELS],
+            'product_count': total,
+            'category_cards': category_cards,
+            'subtype_pills': subtype_pills,
+            'pager': pager,
             'product_filters': filters,
             'product_query': query.urlencode(),
             'product_crops': Cultivo.objects.filter(activo=True).order_by('nombre'),
@@ -283,31 +363,12 @@ def productos_buscar(request):
     )
 
 
-def _datos_faltantes(product):
-    """Datos que le faltan al producto para considerarse verificado (se muestran en la ficha y en el PDF)."""
-    missing = []
-    if product.estado_verificacion != 'verified':
-        missing.append('verificación del producto con fuente, URL y fecha')
-    if not product.dosis_con_fuente:
-        missing.append('dosis por hectárea verificada con fuente')
-    if product.is_phyto:
-        if not product.numero_autorizacion_sag:
-            missing.append('número de autorización SAG')
-        if not product.etiqueta_url:
-            missing.append('enlace a la etiqueta autorizada')
-        if not product.cultivos_autorizados:
-            missing.append('cultivos autorizados en etiqueta')
-        if not product.objetivos_control:
-            missing.append('objetivos de control')
-    return missing
-
-
 @login_required
 def producto_pdf(request, pk):
     """Ficha técnica del producto en PDF."""
     product = _decorate_product(get_object_or_404(_product_queryset(), pk=pk))
     contenido = informe_producto(
-        product, _datos_faltantes(product), autor=request.user.get_full_name()
+        product, ficha_producto(product, hoy=timezone.localdate()), autor=request.user.get_full_name()
     )
     return respuesta_pdf(contenido, f'agroasesor-ficha-{slugify(product.nombre)}.pdf')
 
@@ -321,12 +382,19 @@ def producto_detail(request, pk):
         .exclude(pk=product.pk)
         .filter(Q(cultivo=product.cultivo) if product.cultivo_id else Q(tipo=product.tipo))[:6]
     ]
-    missing = _datos_faltantes(product)
+    ficha = ficha_producto(product, hoy=timezone.localdate())
     # Sin dosis documentada igual se puede calcular escribiendo la dosis propia (queda marcado como simulación);
     # los fitosanitarios no, porque solo se calculan con la dosis de su etiqueta verificada.
     manual_calc = (
         not product.calculable
         and not product.is_phyto
+        and product.is_current
+        and product.estado_verificacion not in {'restricted', 'cancelled'}
+    )
+    # Un fitosanitario vigente sin uso verificado no tiene botón de cálculo: se le explica por qué.
+    calc_note = (
+        product.is_phyto
+        and not product.calculable
         and product.is_current
         and product.estado_verificacion not in {'restricted', 'cancelled'}
     )
@@ -343,9 +411,10 @@ def producto_detail(request, pk):
         {
             'product': product,
             'related_products': related,
-            'missing_data': missing,
+            'ficha': ficha,
+            'status_chips': ficha['estados'],
             'manual_calc': manual_calc,
-            'sag_classifications': SAG_CLASSIFICATIONS,
+            'calc_note': calc_note,
             'calc_url': reverse('decisiones')
             + '?'
             + urlencode(

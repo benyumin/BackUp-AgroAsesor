@@ -1,8 +1,8 @@
 {% extends "body.html" %}
-{% load static %}
+{% load static agro_assets %}
 {% block title %}Catálogo de productos · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/productos.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'css/productos.css' %}?v=6">
 {% endblock %}
 {% block content %}
     <div class="page-hero">
@@ -16,14 +16,18 @@
    href="{% url 'admin:core_insumo_add' %}">Registrar producto</a>{% endif %}
         </div>
     </div>
-    <nav class="category-strip" aria-label="Categorías">
-        <a href="?"
-           class="category-chip{% if not product_filters.categoria %} is-active{% endif %}"><i data-lucide="layers" aria-hidden="true"></i><span>Todos</span><strong>{{ product_total }}</strong></a>
-        {# Las categorías con más productos primero: las que tienen pocos (p. ej. Semillas) quedan al final. #}
-        {% for key, label, count in product_counts|dictsortreversed:2 %}
-            <a href="?categoria={{ key }}"
-               class="category-chip cat-{{ key }}{% if product_filters.categoria == key %} is-active{% endif %}"><i data-lucide="{% if key == 'seed' %}sprout{% elif key == 'fertilizer' %}flask-conical{% elif key == 'biostimulant' %}sparkles{% elif key == 'herbicide' %}leaf{% elif key == 'fungicide' %}microscope{% elif key == 'insecticide' %}bug{% else %}package{% endif %}"
-   aria-hidden="true"></i><span>{{ label }}</span><strong>{{ count }}</strong></a>
+    {# Cinco categorías con el total real de la base de datos; al tocar una se filtra el catálogo. #}
+    <nav class="category-strip" aria-label="Categorías de productos">
+        {% for card in category_cards %}
+            <a href="{{ card.url }}"
+               class="category-card{% if card.activa %} is-active{% endif %}"
+               aria-label="{{ card.nombre }}: {{ card.total|cifra:0 }} producto{{ card.total|pluralize }}"
+               {% if card.activa %}aria-current="true"{% endif %}>
+                <span class="category-icon" aria-hidden="true"><i data-lucide="{{ card.icono }}"></i></span>
+                <strong>{{ card.total|cifra:0 }}</strong>
+                <span class="category-name">{{ card.etiqueta }}</span>
+                {% if card.nota %}<small>{{ card.nota }}</small>{% endif %}
+            </a>
         {% endfor %}
     </nav>
     <div class="catalog-layout">
@@ -31,6 +35,7 @@
               method="get"
               aria-label="Filtros del catálogo">
             <h2>Filtrar</h2>
+            {% if product_filters.subtipo %}<input type="hidden" name="subtipo" value="{{ product_filters.subtipo }}">{% endif %}
             <label class="field">
                 <span>Buscar</span><input type="search"
        name="q"
@@ -43,8 +48,8 @@
                      data-filtros-movil{% if product_filters.categoria or product_filters.cultivo or product_filters.estado or product_filters.sag or product_filters.funcion_sag or product_filters.solo_calculables %} data-activos{% endif %}>
                 <summary>Más filtros y orden</summary>
                 <div class="filters-body">
-            <label class="field"><span>Categoría</span><select name="categoria"><option value="">Todas</option>{% for key, label, count in product_counts %}<option value="{{ key }}"
-        {% if product_filters.categoria == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+            <label class="field"><span>Categoría</span><select name="categoria"><option value="">Todas</option>{% for card in category_cards %}<option value="{{ card.clave }}"
+        {% if product_filters.categoria == card.clave %} selected{% endif %}>{{ card.etiqueta }}</option>{% endfor %}</select></label>
             <label class="field"><span>Cultivo</span><select name="cultivo"><option value="">Todos</option>{% for crop in product_crops %}<option value="{{ crop.pk }}"
         {% if product_filters.cultivo == crop.pk|stringformat:'s' %} selected{% endif %}>{{ crop.nombre }}</option>{% endfor %}</select></label>
             <label class="field"><span>Estado de verificación</span><select name="estado"><option value="">Todos</option>{% for value, label in product_statuses %}<option value="{{ value }}"
@@ -74,36 +79,51 @@
             <p class="muted small">El estado refleja lo registrado por el administrador del catálogo; no es una consulta en línea al SAG. Estar en la lista SAG orgánica no verifica una dosis: esa lista no informa dosis. Revisa siempre la etiqueta vigente.</p>
         </form>
         <section class="catalog-results" aria-live="polite">
-            <div class="results-bar"><p><strong>{{ product_count }}</strong> producto{{ product_count|pluralize }}{% if product_count != product_total %} de {{ product_total }}{% endif %}</p></div>
-            {% if product_filters.categoria == 'seed' %}<p class="catalog-note"><i data-lucide="info" aria-hidden="true"></i> Por ahora el catálogo tiene pocas semillas registradas. Las variedades del registro SAG se eligen al asignar un cultivo a un potrero.</p>{% endif %}
+            {% if subtype_pills %}
+                <div class="subtype-row" role="group" aria-label="Tipo de fitosanitario">
+                    <span class="subtype-label">Tipo</span>
+                    {% for pill in subtype_pills %}<a class="subtype-pill{% if pill.activa %} is-active{% endif %}" href="{{ pill.url }}"{% if pill.activa %} aria-current="true"{% endif %}>{{ pill.etiqueta }} <strong>{{ pill.total|cifra:0 }}</strong></a>{% endfor %}
+                </div>
+            {% endif %}
+            <div class="results-bar">
+                <p><strong>{{ product_count|cifra:0 }}</strong> producto{{ product_count|pluralize }}{% if product_count != product_total %} de {{ product_total|cifra:0 }} en el catálogo{% endif %}</p>
+            </div>
+            {% if product_filters.categoria == 'semillas' %}<p class="catalog-note"><i data-lucide="info" aria-hidden="true"></i> Por ahora el catálogo tiene pocas semillas registradas. Las variedades del registro SAG se eligen al asignar un cultivo a un potrero.</p>{% endif %}
+            {% if pager.recortado %}<p class="catalog-note" role="note"><i data-lucide="info" aria-hidden="true"></i> Se muestran los primeros {{ pager.visibles }} de {{ pager.total|cifra:0 }} productos. Para ver los demás, busca por nombre o fabricante o usa los filtros.</p>{% endif %}
             {% if products_page.object_list %}
                 <div class="product-grid">
                     {% for product in products_page %}
                         <article class="product-card cat-{{ product.category }}">
                             <header>
-                                <span class="product-category">{{ product.category_label }}</span>
-                                <span class="badge {% if product.estado_verificacion == 'verified' %}{% elif product.estado_verificacion == 'unverified' %}amber{% else %}red{% endif %}">{{ product.status_label }}</span>
+                                <span class="product-category">{{ product.card.categoria }}</span>
                             </header>
                             <h3><a href="{% url 'producto_detail' product.pk %}">{{ product.nombre }}</a></h3>
-                            {% if product.sag %}<p class="product-sag{% if not product.sag.en_lista_vigente %} is-out{% endif %}"><i data-lucide="badge-check" aria-hidden="true"></i> {% if product.sag.en_lista_vigente %}Lista SAG orgánica{% else %}Ya no figura en la lista SAG{% endif %} · {{ product.sag.get_clasificacion_display }}</p>{% endif %}
-                            <p class="product-sub">{{ product.ingrediente_activo|default:product.composicion_nutricional|default:product.variedad_semilla|default:"Sin composición registrada" }}{% if product.fabricante %} · {{ product.fabricante }}{% endif %}</p>
-                            {# Dosis, carencia y envase solo en la ficha del producto («Ver ficha»), no en la lista. #}
+                            {% if product.card.datos %}
+                                <dl class="product-meta">
+                                    {% for etiqueta, valor in product.card.datos %}<div><dt>{{ etiqueta }}</dt><dd class="product-clamp" title="{{ valor }}">{{ valor }}</dd></div>{% endfor %}
+                                </dl>
+                            {% endif %}
+                            <ul class="estado-lista" aria-label="Estado del producto">
+                                {% for estado in product.card.estados %}<li class="estado-dato estado-dato--{{ estado.tono }}"><i data-lucide="{% if estado.tono == 'ok' %}check-circle{% elif estado.tono == 'aviso' %}alert-circle{% else %}x-circle{% endif %}" aria-hidden="true"></i>{{ estado.texto }}</li>{% endfor %}
+                            </ul>
                             <footer>
-                                {% if product.calculable %}<span class="calc-ok"><i data-lucide="check-circle" aria-hidden="true"></i> Calculable</span>{% else %}<span class="calc-no"><i data-lucide="alert-circle" aria-hidden="true"></i> Sin dosis verificada</span>{% endif %}
-                                {% if not product.is_current %}<span class="calc-no">No vigente</span>{% endif %}
                                 <a class="button secondary"
-                                   href="{% url 'producto_detail' product.pk %}">Ver ficha</a>
+                                   href="{% url 'producto_detail' product.pk %}"
+                                   aria-label="Ver ficha de {{ product.nombre }}">Ver ficha</a>
                             </footer>
                         </article>
                     {% endfor %}
                 </div>
-                {% if products_page.paginator.num_pages > 1 %}
+                {% if pager.paginas > 1 %}
                     <nav class="pager" aria-label="Paginación">
-                        {% if products_page.has_previous %}<a class="button secondary"
-   href="?{{ product_query }}&amp;pagina={{ products_page.previous_page_number }}">Anterior</a>{% endif %}
-                        <span>Página {{ products_page.number }} de {{ products_page.paginator.num_pages }}</span>
-                        {% if products_page.has_next %}<a class="button secondary"
-   href="?{{ product_query }}&amp;pagina={{ products_page.next_page_number }}">Siguiente</a>{% endif %}
+                        {% if pager.anterior %}<a class="button secondary pager-step" rel="prev" href="{{ pager.anterior }}">Anterior</a>{% endif %}
+                        <ol class="pager-pages">
+                            {% for enlace in pager.enlaces %}
+                                <li>{% if enlace.actual %}<span class="pager-page is-current" aria-current="page">{{ enlace.numero }}</span>{% else %}<a class="pager-page" href="{{ enlace.url }}" aria-label="Ir a la página {{ enlace.numero }}">{{ enlace.numero }}</a>{% endif %}</li>
+                            {% endfor %}
+                        </ol>
+                        {% if pager.siguiente %}<a class="button secondary pager-step" rel="next" href="{{ pager.siguiente }}">Siguiente</a>{% endif %}
+                        <p class="pager-status">Página {{ pager.pagina }} de {{ pager.paginas }} · productos {{ pager.desde }} a {{ pager.hasta }}</p>
                     </nav>
                 {% endif %}
             {% else %}

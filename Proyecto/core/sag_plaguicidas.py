@@ -6,7 +6,8 @@ Usa dos archivos del SAG porque ninguno trae todo:
   nombre, titular, sustancias activas, concentración y años de autorización. No trae la aptitud.
 - «Planilla resumida de plaguicidas autorizados»: trae la APTITUD (insecticida, herbicida…) y la formulación.
 
-Se cruzan por N° SAG. Solo se importan los vigentes cuya aptitud incluye insecticida, herbicida o fungicida; los
+Se cruzan por N° SAG. Solo se importan los vigentes cuya aptitud incluye insecticida, acaricida, herbicida o
+fungicida (los acaricidas se cuentan con los insecticidas en el catálogo); los
 vigentes que no aparecen en la planilla resumida (autorizaciones más nuevas) se omiten y se informan.
 
 Reglas (las mismas que la lista SAG orgánica, ver ``core/sag.py``):
@@ -23,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from .models import Insumo, RegistroPlaguicidaSAG, TipoInsumo
-from .sag import ErrorListaSAG, leer_hojas, limpiar, normalizar
+from .sag import ErrorListaSAG, leer_hojas, limpiar, limpiar_lineas, normalizar
 
 URL_PLAGUICIDAS_SAG = (
     'https://www.sag.gob.cl/ambitos-de-accion/'
@@ -53,6 +54,8 @@ COLUMNAS_RESUMEN = {
 TIPO_POR_APTITUD = {
     'insecticida': 'Insecticida',
     'insecticida biologico': 'Insecticida',
+    'acaricida': 'Acaricida',
+    'acaricida biologico': 'Acaricida',
     'herbicida': 'Herbicida',
     'fungicida': 'Fungicida',
     'fungicida biologico': 'Fungicida',
@@ -143,7 +146,7 @@ def leer_planillas(ruta_vigentes, ruta_resumen, fecha=None):
                 'numero_sag': numero,
                 'nombre_comercial': nombre,
                 'titular': limpiar(fila['titular']),
-                'sustancias_activas': limpiar(fila['sustancias_activas']),
+                'sustancias_activas': limpiar_lineas(fila['sustancias_activas']),
                 'concentracion': limpiar(fila['concentracion']),
                 'aptitud': aptitud,
                 'formulacion': limpiar(datos_resumen.get('formulacion')),
@@ -172,7 +175,7 @@ def campos_insumo(registro, fecha):
     return {
         'nombre': _corto(registro['nombre_comercial'], 150),
         'fabricante': _corto(registro['titular'], 150),
-        'ingrediente_activo': _corto(registro['sustancias_activas'], 255),
+        'ingrediente_activo': _corto('; '.join(limpiar_lineas(registro['sustancias_activas']).split('\n')), 255),
         'concentracion': _corto(registro['concentracion'], 100),
         'formulacion': _corto(registro['formulacion'], 100),
         'numero_autorizacion_sag': registro['numero_sag'][:100],
