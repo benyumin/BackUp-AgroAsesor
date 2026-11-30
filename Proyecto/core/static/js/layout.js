@@ -11,6 +11,8 @@
   function setMenuOpen(open) {
     sidebar?.classList.toggle('open', open);
     scrim?.classList.toggle('show', open);
+    // Con el menú abierto la página de fondo no se desplaza: el dedo solo mueve el menú (y un toque fuera lo cierra).
+    document.documentElement.classList.toggle('menu-abierto', open);
     menuBtn?.setAttribute('aria-expanded', String(open));
   }
 

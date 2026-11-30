@@ -1,5 +1,6 @@
 import hashlib
 import json
+import unicodedata
 from decimal import Decimal
 from django import forms
 from django.contrib.auth import get_user_model
@@ -338,7 +339,22 @@ class PredioForm(forms.ModelForm):
         return data
 
 
+def _sin_tildes(texto):
+    """Clave para comparar nombres: sin tildes, sin mayúsculas y con un solo espacio entre palabras."""
+    texto = unicodedata.normalize('NFKD', ' '.join(str(texto or '').split()))
+    return ''.join(c for c in texto if not unicodedata.combining(c)).casefold()
+
+
 class PotreroForm(forms.ModelForm):
+    # Cultivo escrito a mano cuando no está en la lista. Si ya existe (aunque cambien tildes o mayúsculas) se usa ese;
+    # si no, se agrega al catálogo al guardar, sin dosis ni densidad hasta que el administrador las complete.
+    cultivo_otro = forms.CharField(
+        required=False,
+        max_length=150,
+        label='Escribe el cultivo',
+        widget=forms.TextInput(attrs={'placeholder': 'Ej.: Quinoa', 'autocomplete': 'off'}),
+    )
+
     class Meta:
         model = Potrero
         fields = [
@@ -372,9 +388,26 @@ class PotreroForm(forms.ModelForm):
         self.fields['cultivo'].label = 'Cultivo'
         self.fields['cultivo'].help_text = 'Opcional. Puedes dejarlo vacío y asignarlo después.'
         self.fields['superficie_ha'].required = False
+        self._cultivo_nuevo = ''
+
+    def clean_cultivo_otro(self):
+        nombre = ' '.join((self.cleaned_data.get('cultivo_otro') or '').split())
+        if nombre and len(nombre) < 2:
+            raise ValidationError('Escribe el nombre completo del cultivo.')
+        return nombre[:1].upper() + nombre[1:]
 
     def clean(self):
         data = super().clean()
+        escrito = data.get('cultivo_otro')
+        if escrito:
+            # Lo escrito a mano manda sobre lo elegido en la lista.
+            clave = _sin_tildes(escrito)
+            existente = next((c for c in Cultivo.objects.all() if _sin_tildes(c.nombre) == clave), None)
+            if existente is not None:
+                data['cultivo'] = existente
+            else:
+                data['cultivo'] = None
+                self._cultivo_nuevo = escrito
         perimeter = data.get('perimetro') or []
         data['perimetro'] = perimeter
         if perimeter:
@@ -385,6 +418,12 @@ class PotreroForm(forms.ModelForm):
         elif data.get('superficie_ha') is None:
             self.add_error('superficie_ha', 'Ingresa la superficie o dibuja el perímetro.')
         return data
+
+    def save(self, commit=True):
+        if self._cultivo_nuevo:
+            cultivo, _ = Cultivo.objects.get_or_create(nombre=self._cultivo_nuevo)
+            self.instance.cultivo = cultivo
+        return super().save(commit=commit)
 
 
 def sowing_date_label(crop_name):
@@ -432,6 +471,12 @@ class TemporadaCultivoForm(forms.ModelForm):
         self.fields['temporada_agricola'].widget.attrs.update(
             {'placeholder': '2026-2027', 'pattern': '[0-9]{4}-[0-9]{4}'}
         )
+        # Variedad: sugerencias del catálogo (registro SAG, referencias e insumos) en temporada_form.html; también se
+        # puede escribir una que no esté.
+        self.fields['variedad'].widget.attrs.update(
+            {'list': 'variedad-opciones', 'autocomplete': 'off', 'placeholder': 'Elige una sugerida o escríbela'}
+        )
+        self.fields['variedad'].help_text = 'Opcional. Por ejemplo, la que indica el saco o el vivero.'
         self.fields['fecha_siembra'].required = False
         self.fields['fecha_cosecha'].required = False
         # El nombre de la primera fecha depende del cultivo: un frutal se planta, una hortaliza se siembra o trasplanta.

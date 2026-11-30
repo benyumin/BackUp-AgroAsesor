@@ -2,7 +2,7 @@
 {% load static agro_assets %}
 {% block title %}{{ heading }} · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/predios.css' %}?v=41">
+    <link rel="stylesheet" href="{% static 'css/predios.css' %}?v=42">
     <link rel="stylesheet" href="{% static 'css/mapa-google.css' %}?v=2">
 {% endblock %}
 {% block content %}
@@ -46,6 +46,10 @@
                 <div class="potrero-fields">
                     <label class="field" for="{{ form.nombre.id_for_label }}"><span>Nombre del potrero <b class="req" aria-hidden="true">*</b></span>{{ form.nombre }}{{ form.nombre.errors }}</label>
                     <label class="field" for="{{ form.cultivo.id_for_label }}"><span>Cultivo <small class="optional-tag">(opcional)</small></span>{{ form.cultivo }}{{ form.cultivo.errors }}</label>
+                    <details class="potrero-crop-other"{% if form.cultivo_otro.value or form.cultivo_otro.errors %} open{% endif %}>
+                        <summary>¿No está en la lista? Escríbelo</summary>
+                        <label class="field" for="{{ form.cultivo_otro.id_for_label }}"><span>{{ form.cultivo_otro.label }}</span>{{ form.cultivo_otro }}{{ form.cultivo_otro.errors }}</label>
+                    </details>
                     {% if not form.fields.cultivo.queryset.exists %}<div class="alert" role="status"><strong>Aún no hay cultivos para elegir.</strong><p>Puedes guardar el potrero sin cultivo y asignarlo después. {% if request.user.is_staff %}Para cargar la lista base, ve a <a href="{% url 'admin_panel' %}">Administración</a> y usa «Cargar cultivos base».{% else %}Pide al administrador que cargue los cultivos del catálogo.{% endif %}</p></div>{% endif %}
                 </div>
             </section>
@@ -98,24 +102,15 @@
                 <div class="potrero-area">
                     <label class="potrero-area-label" for="{{ form.superficie_ha.id_for_label }}">Superficie (ha)</label>
                     <span class="area-input">{{ form.superficie_ha }}<em aria-hidden="true">ha</em></span>
-                    {% if form.superficie_ha.field.widget.attrs.max %}<p class="potrero-area-available">Disponible en el predio: <strong>{{ potrero_superficie_disponible|floatformat:2 }} ha</strong></p>{% endif %}
+                    {% if form.superficie_ha.field.widget.attrs.max %}<p class="potrero-area-available">Disponible en el predio: <strong>{{ potrero_superficie_disponible|floatformat:2 }} ha</strong> <button type="button" class="link-btn" data-fill-available>Usar lo que queda</button></p>{% endif %}
                     {{ form.superficie_ha.errors }}
                 </div>
                 <div class="measurement-readout" aria-live="polite">
                     <p id="live-perimeter" class="map-measure"></p>
                     <p id="live-area" class="map-measure"></p>
                 </div>
-                <details class="more-details is-advanced"
-                         {% if form.latitud.errors or form.longitud.errors %} open{% endif %}>
-                    <summary>Opciones avanzadas</summary>
-                    {% if form.superficie_ha.field.widget.attrs.max %}<button type="button" class="link-btn" data-fill-available>Usar lo que queda ({{ potrero_superficie_disponible|floatformat:2 }} ha)</button>{% endif %}
-                    <div class="field-pair">
-                        <label class="field"
-                               for="{{ form.latitud.id_for_label }}"><span>Latitud</span>{{ form.latitud }}{{ form.latitud.errors }}</label>
-                        <label class="field"
-                               for="{{ form.longitud.id_for_label }}"><span>Longitud</span>{{ form.longitud }}{{ form.longitud.errors }}</label>
-                    </div>
-                </details>
+                {# Ubicación: el mapa la completa sola al dibujar el potrero; no se pide a mano. #}
+                {{ form.latitud.as_hidden }}{{ form.longitud.as_hidden }}{{ form.latitud.errors }}{{ form.longitud.errors }}
                 <div class="form-submit-row is-stacked"><button class="btn-primary-agro terrain-submit" type="submit"><i data-lucide="save"></i> Guardar potrero</button></div>
             </div>
         </form>
@@ -270,4 +265,4 @@
 </div>
 {% endif %}
 {% endblock %}
-{% block extra_js %}{% if potrero_sin_espacio %}{% elif is_potrero or is_predio %}{{ maps_config|json_script:'maps-config' }}<script src="{% vendor 'leaflet/leaflet.js' 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' %}"></script><script src="{% vendor 'leaflet/leaflet-geoman.min.js' 'https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.0/dist/leaflet-geoman.min.js' %}"></script><script src="{% static 'js/agro-basemap.js' %}?v=4"></script><script src="{% static 'js/predios-map.js' %}?v=35"></script>{% if is_potrero and not form.instance.pk %}<script src="{% static 'js/potrero-volver.js' %}?v=1"></script>{% endif %}{% endif %}{% endblock %}
+{% block extra_js %}{% if potrero_sin_espacio %}{% elif is_potrero or is_predio %}{{ maps_config|json_script:'maps-config' }}<script src="{% vendor 'leaflet/leaflet.js' 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' %}"></script><script src="{% vendor 'leaflet/leaflet-geoman.min.js' 'https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.0/dist/leaflet-geoman.min.js' %}"></script><script src="{% static 'js/agro-basemap.js' %}?v=4"></script><script src="{% static 'js/predios-map.js' %}?v=36"></script>{% if is_potrero and not form.instance.pk %}<script src="{% static 'js/potrero-volver.js' %}?v=1"></script>{% endif %}{% endif %}{% endblock %}

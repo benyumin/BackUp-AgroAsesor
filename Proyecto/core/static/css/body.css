@@ -704,6 +704,17 @@ main {
         transform: none;
     }
 
+    /* Menú abierto en celular: la página de fondo queda quieta (layout.js pone la clase en <html>). */
+    html.menu-abierto,
+    html.menu-abierto body {
+        overflow: hidden;
+        overscroll-behavior: none;
+    }
+
+    html.menu-abierto .scrim {
+        touch-action: none;
+    }
+
     .hamburger {
         display: inline-grid;
         place-items: center;
