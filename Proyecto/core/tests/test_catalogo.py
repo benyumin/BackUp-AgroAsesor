@@ -24,7 +24,7 @@ from django.test import TestCase
 from django.utils.text import slugify
 
 from core import sag, sag_plaguicidas
-from core.catalogo_ficha import formato_cl
+from core.catalogo_ficha import ficha_producto, formato_cl
 from core.models import Cultivo, Insumo, RegistroListaSAG, RegistroPlaguicidaSAG, TipoInsumo
 from core.templatetags.agro_assets import cifra
 
@@ -644,7 +644,7 @@ class FichaTecnicaTests(CatalogoBase):
         self.assertEqual(avisos_de(html), [('aviso', 'Información pendiente de verificar', AVISO_PLAGUICIDA_SIN_DATOS)])
         # Un fitosanitario sin su etiqueta verificada no se calcula: se explica en vez de dejar un botón apagado.
         texto = texto_visible(html)
-        self.assertIn('por eso aquí no hay botón de cálculo', texto)
+        self.assertIn('Sin botón de cálculo', texto)
         self.assertNotIn('Calcular cantidad', texto)
         self.assertNotIn('Calcular con mi dosis', texto)
 
@@ -726,11 +726,60 @@ class FichaTecnicaTests(CatalogoBase):
         self.assertIn('SAG · Planilla general de plaguicidas vigentes', texto)
         self.assertIn('SAG · Planilla resumida de plaguicidas autorizados', texto)
 
-    def test_la_ficha_explica_que_significa_cada_mensaje_de_dato_faltante(self):
-        texto = texto_visible(self.ficha(self.humus).content.decode())
-        self.assertIn('¿Qué significa cada mensaje cuando falta un dato?', texto)
-        for mensaje in MENSAJES_DE_DATOS_FALTANTES.values():
-            self.assertIn(mensaje, texto)
+    def test_cada_mensaje_de_dato_faltante_se_dice_con_sus_propias_palabras(self):
+        # Ya no hay una leyenda aparte que los explique: cada mensaje se entiende solo, en la sección que corresponde.
+        vistos = set()
+        for producto in (self.humus, self.herbimax, self.alga, self.urea):
+            vistos |= {grupo['mensaje'] for grupo in faltantes_de(self.ficha(producto).content.decode())}
+        self.assertEqual(vistos, set(MENSAJES_DE_DATOS_FALTANTES.values()))
+        self.assertNotIn('¿Qué significa cada mensaje', texto_visible(self.ficha(self.humus).content.decode()))
+
+    def test_la_ficha_no_repite_lo_que_ya_dice_el_encabezado_ni_lleva_textos_de_relleno(self):
+        for producto in (self.humus, self.herbimax, self.alga, self.urea, self.semilla):
+            with self.subTest(producto=producto.nombre):
+                html = self.ficha(producto).content.decode()
+                texto = texto_visible(html)
+                articulo = texto_de_la_ficha(html)
+                # El nombre está una vez como título de la página; no vuelve a ser título dentro de la ficha.
+                self.assertEqual(len(re.findall(r'<h1[^>]*>\s*%s\s*</h1>' % re.escape(producto.nombre), html)), 1)
+                self.assertNotRegex(html, r'<h2[^>]*>\s*%s\s*</h2>' % re.escape(producto.nombre))
+                # Nombre, categoría y titular: solo en el encabezado (y en el PDF). Tampoco el número SAG dos veces.
+                for etiqueta in ('Nombre comercial', 'Categoría', 'Titular de la autorización'):
+                    self.assertNotIn(etiqueta, articulo)
+                # Un solo botón para el PDF y un solo botón de cálculo.
+                self.assertEqual(html.count('/pdf/'), 1)
+                # Los avisos que se quitaron por redundantes.
+                for retirado in ('No fija una dosis ni autoriza', 'esos datos están en la etiqueta autorizada',
+                                 'no ha verificado datos técnicos adicionales', 'Aún no hay un enlace registrado',
+                                 'Informe con el diseño de AgroAsesor', 'Un fitosanitario solo se calcula'):
+                    self.assertNotIn(retirado, texto)
+
+    def test_el_pdf_si_conserva_nombre_categoria_y_titular(self):
+        # Lo que la página no repite sigue en los datos de la ficha, marcado «solo_pdf», para que el PDF lo imprima.
+        for producto, esperado in ((self.herbimax, {'Nombre comercial', 'Categoría', 'Titular de la autorización',
+                                                    'Autorización SAG (N°)'}),
+                                   (self.humus, {'Nombre comercial', 'Categoría', 'Fabricante / distribuidor'})):
+            with self.subTest(producto=producto.nombre):
+                campos = ficha_producto(producto)['secciones'][0]['campos']
+                solo_pdf = {campo['etiqueta'] for campo in campos if campo['solo_pdf']}
+                self.assertEqual(solo_pdf, esperado)
+                self.assertTrue(all(not campo['solo_pdf'] for campo in campos if campo['etiqueta'] not in esperado))
+
+    def test_las_fuentes_estan_plegadas_y_el_resumen_de_vigencia_sigue_a_la_vista(self):
+        html = self.ficha(self.herbimax).content.decode()
+        self.assertRegex(html, r'<details class="fuentes">')  # sin «open»: cerrado hasta que se toca
+        self.assertIn('Vigente: figura en la planilla SAG de plaguicidas', texto_visible(html))
+        self.assertIn('Estado de verificación del producto', texto_visible(html))
+
+    def test_los_productos_relacionados_son_pocos_y_solo_llevan_el_nombre(self):
+        for producto in (self.herbimax, self.urea):
+            with self.subTest(producto=producto.nombre):
+                respuesta = self.ficha(producto)
+                self.assertLessEqual(len(respuesta.context['related_products']), 4)
+                bloque = re.search(r'<ul class="related-list">(.*?)</ul>', respuesta.content.decode(), flags=re.S)
+                if bloque:
+                    self.assertNotIn('Información no verificada', bloque.group(1))
+                    self.assertNotIn('<small>', bloque.group(1))
 
     def test_ficha_de_un_producto_que_no_existe(self):
         self.assertEqual(self.client.get('/productos/999999/').status_code, 404)

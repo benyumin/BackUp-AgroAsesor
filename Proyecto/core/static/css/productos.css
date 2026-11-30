@@ -526,20 +526,19 @@ a.pager-page:focus-visible,
 }
 
 .sheet {
-    padding: 28px 32px;
+    padding: 16px 22px 14px;
 }
 
 .sheet-head {
     display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    align-items: flex-start;
-    padding-bottom: 14px;
-    border-bottom: 2px solid var(--green-dark);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
 }
 
-.sheet-head h2 {
-    font-size: 1.5rem;
+.sheet-print-title {
     margin: 0;
 }
 
@@ -551,54 +550,53 @@ a.pager-page:focus-visible,
 }
 
 .sheet-alert {
-    margin: 16px 0 0;
-    padding: 12px 14px;
-    border-radius: 12px;
+    margin: 12px 0 0;
+    padding: 9px 12px;
+    border-radius: 10px;
     border-left: 4px solid var(--amber);
     background: var(--amber-soft);
     color: #5f4f12;
+    font-size: 0.9rem;
+    line-height: 1.4;
 }
 
 .sheet-alert p {
-    margin: 4px 0 0;
+    margin: 2px 0 0;
 }
 
+/* Cada sección: el título a la izquierda y los datos a la derecha, para que la ficha ocupe poco alto. */
 .sheet-section {
-    padding: 16px 0;
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 4px 18px;
+    padding: 11px 0;
     border-bottom: 1px solid var(--line);
 }
 
 .sheet-section h3 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 12px;
-    font-size: 0.86rem;
+    margin: 2px 0 0;
+    font-size: 0.74rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
+    line-height: 1.3;
     color: var(--green);
 }
 
-.sheet-section h3::before {
-    content: "";
-    flex: 0 0 4px;
-    height: 14px;
-    border-radius: 2px;
-    background: var(--green-light);
+.sheet-body {
+    display: grid;
+    gap: 7px;
+    min-width: 0;
 }
 
 .sheet-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    gap: 7px 18px;
     margin: 0;
 }
 
 .sheet-grid > div {
-    padding: 10px 12px;
-    border: 1px solid #e9efe6;
-    border-radius: 12px;
-    background: #f7faf6;
+    min-width: 0;
 }
 
 .sheet-grid .span-all {
@@ -607,12 +605,13 @@ a.pager-page:focus-visible,
 
 .sheet-grid dt {
     color: var(--muted);
-    font-size: 0.84rem;
+    font-size: 0.76rem;
     font-weight: var(--fw-semibold);
 }
 
 .sheet-grid dd {
-    margin: 3px 0 0;
+    margin: 1px 0 0;
+    font-size: 0.92rem;
     font-weight: var(--fw-semibold);
     overflow-wrap: anywhere;
 }
@@ -630,16 +629,17 @@ a.pager-page:focus-visible,
 }
 
 .safety-note {
-    margin: 12px 0 0;
-    padding: 10px 12px;
-    border-left: 4px solid var(--red);
+    margin: 0;
+    padding: 6px 10px;
+    border-left: 3px solid var(--red);
     background: #fdf3f1;
     border-radius: 8px;
-    font-size: 0.9rem;
+    font-size: 0.84rem;
 }
 
 .sheet-foot {
-    margin: 14px 0 0;
+    margin: 10px 0 0;
+    font-size: 0.78rem;
 }
 
 .sheet-aside {
@@ -651,17 +651,17 @@ a.pager-page:focus-visible,
 
 .action-list {
     display: grid;
-    gap: 8px;
+    gap: 6px;
 }
 
 .action-item {
     display: flex;
-    gap: 12px;
+    gap: 10px;
     align-items: center;
     width: 100%;
-    padding: 12px;
+    padding: 9px 11px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 10px;
     background: #fff;
     text-decoration: none;
     color: inherit;
@@ -676,22 +676,15 @@ a.pager-page:focus-visible,
 }
 
 .action-item svg {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     color: var(--green);
-    flex: 0 0 22px;
-}
-
-.action-item span {
-    display: grid;
+    flex: 0 0 18px;
 }
 
 .action-item strong {
     color: var(--green-dark);
-}
-
-.action-item small {
-    color: var(--muted);
+    font-size: 0.92rem;
 }
 
 .related-list {
@@ -699,20 +692,13 @@ a.pager-page:focus-visible,
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 8px;
-}
-
-.related-list li {
-    display: grid;
+    gap: 6px;
 }
 
 .related-list a {
     color: var(--green-dark);
+    font-size: 0.92rem;
     font-weight: var(--fw-semibold);
-}
-
-.related-list small {
-    color: var(--muted);
 }
 
 .print-only {
@@ -763,17 +749,20 @@ a.pager-page:focus-visible,
 }
 
 @media (max-width: 700px) {
-    .catalog-filters,
-    .sheet-grid {
+    .catalog-filters {
         grid-template-columns: 1fr;
     }
 
-    .sheet {
-        padding: 20px;
+    .sheet-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .sheet-head {
-        flex-direction: column;
+    .sheet {
+        padding: 14px 16px 12px;
+    }
+
+    .sheet-section {
+        grid-template-columns: 1fr;
     }
 
     .product-card footer .button {
@@ -783,13 +772,7 @@ a.pager-page:focus-visible,
 
 /* Ficha impresa: sin recuadros ni adornos, solo texto. */
 @media print {
-    .sheet-grid > div {
-        padding: 0;
-        border: 0;
-        background: none;
-    }
-
-    .sheet-section h3::before {
+    .fuentes > summary {
         display: none;
     }
 }
@@ -1116,8 +1099,7 @@ a.pager-page:focus-visible,
 }
 
 .sheet-estados {
-    justify-content: flex-end;
-    max-width: 46%;
+    justify-content: flex-start;
 }
 
 /* Ficha: avisos y datos que faltan. */
@@ -1131,16 +1113,11 @@ a.pager-page:focus-visible,
     color: #6b2a22;
 }
 
-.sheet-grid + .sheet-grid,
-.faltantes + .sheet-grid {
-    margin-top: 10px;
-}
-
 /* Datos que faltan: una línea por motivo («No informado por el SAG: A · B»), no un cuadro por campo. */
 .faltantes {
     display: grid;
-    gap: 6px;
-    margin: 10px 0 0;
+    gap: 4px;
+    margin: 0;
     padding: 0;
     list-style: none;
 }
@@ -1148,14 +1125,14 @@ a.pager-page:focus-visible,
 .faltante {
     display: flex;
     align-items: flex-start;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: 7px;
+    padding: 5px 10px;
     border: 1px dashed #d3dfd0;
-    border-radius: 10px;
+    border-radius: 8px;
     background: #fafcf9;
     color: var(--muted);
-    font-size: 0.9rem;
-    line-height: 1.45;
+    font-size: 0.84rem;
+    line-height: 1.4;
 }
 
 .faltante p {
@@ -1171,9 +1148,9 @@ a.pager-page:focus-visible,
 .faltante svg,
 .faltante i {
     flex: none;
-    width: 15px;
-    height: 15px;
-    margin-top: 3px;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
 }
 
 .faltante .campo-nota {
@@ -1223,13 +1200,26 @@ a.pager-page:focus-visible,
 }
 
 .section-note {
-    margin: 10px 0 0;
+    margin: 0;
+}
+
+/* «De dónde salen los datos»: cerrado por defecto; el resumen ya dice si el producto está vigente. */
+.fuentes {
+    color: var(--muted);
+    font-size: 0.84rem;
+}
+
+.fuentes > summary {
+    width: fit-content;
+    color: var(--green-dark);
+    font-weight: var(--fw-semibold);
+    cursor: pointer;
 }
 
 .procedencia {
     display: grid;
-    gap: 10px;
-    margin: 0;
+    gap: 8px;
+    margin: 8px 0 0;
     padding: 0;
     list-style: none;
 }
@@ -1242,55 +1232,20 @@ a.pager-page:focus-visible,
 .procedencia small,
 .procedencia span {
     color: var(--muted);
-    font-size: 0.84rem;
-    font-weight: 400;
-}
-
-.state-legend {
-    margin-top: 14px;
-    color: var(--muted);
-    font-size: 0.88rem;
-}
-
-.state-legend > summary {
-    width: fit-content;
-    color: var(--green-dark);
-    font-weight: var(--fw-semibold);
-    cursor: pointer;
-}
-
-.state-legend dl {
-    display: grid;
-    gap: 8px;
-    margin: 10px 0 0;
-}
-
-.state-legend dt {
-    font-weight: var(--fw-semibold);
-    color: var(--green-dark);
-}
-
-.state-legend dd {
-    margin: 0;
+    font-size: 0.82rem;
 }
 
 .calc-note {
-    margin: 0;
+    margin: 8px 0 0;
 }
 
 @media (max-width: 700px) {
-    .sheet-estados {
-        justify-content: flex-start;
-        max-width: none;
-    }
-
     .product-card footer .button {
         width: 100%;
     }
 }
 
 @media print {
-    .state-legend,
     .sheet-estados .estado-dato i {
         display: none;
     }

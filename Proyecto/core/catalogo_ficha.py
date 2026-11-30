@@ -71,15 +71,7 @@ SECCIONES = (
     ('seguridad', 'Seguridad y medio ambiente'),
     ('fuentes', 'Fuentes y vigencia'),
 )
-NOTA_LISTA = ('La lista SAG orgánica indica que el insumo figura entre los aceptados para producción orgánica. '
-              'No fija una dosis ni autoriza una aplicación en particular.')
-NOTA_PLANILLA = ('El registro SAG autoriza el producto, pero la planilla no informa cultivos, dosis ni carencia: '
-                 'esos datos están en la etiqueta autorizada.')
-NOTA_SEGURIDAD = ('Usa el equipo de protección indicado en la etiqueta, respeta carencia y reingreso, y realiza triple '
-                  'lavado de envases. Este resumen no reemplaza la etiqueta autorizada.')
-NOTA_VERIFICACION_SAG = ('Los datos vienen del registro oficial del SAG; AgroAsesor no ha verificado datos técnicos '
-                         'adicionales.')
-NOTA_VERIFICACION_PROPIA = 'AgroAsesor aún no ha verificado este producto con una fuente confiable.'
+NOTA_SEGURIDAD = 'Sigue siempre la etiqueta: equipo de protección, carencia, reingreso y triple lavado de envases.'
 PIE = 'Información orientativa; verifica la etiqueta vigente y consulta a un profesional.'
 URL_SAG_PLAGUICIDAS = 'https://www.sag.gob.cl/plaguicidas'
 ESTADOS_DE_VERIFICACION = {
@@ -250,13 +242,17 @@ class _Seccion:
         self.campos, self.nota, self.nota_seguridad = [], '', ''
         self._faltantes = {}  # motivo -> {'datos': [...], 'nota': '', 'enlace': None}
 
-    def campo(self, etiqueta, valor, ancho=False, tono='', nota='', url='', lineas=None):
-        """Agrega un dato solo si tiene contenido. ``lineas`` (varias líneas) se dibuja como lista."""
+    def campo(self, etiqueta, valor, ancho=False, tono='', nota='', url='', lineas=None, solo_pdf=False):
+        """Agrega un dato solo si tiene contenido. ``lineas`` (varias líneas) se dibuja como lista.
+
+        ``solo_pdf``: la página ya lo dice en su encabezado o en sus estados (nombre, categoría, titular, número SAG);
+        el PDF sí lo imprime, porque allí no hay encabezado de página.
+        """
         partes = [_texto(parte) for parte in (lineas or []) if _texto(parte)]
         valor = '; '.join(partes) if partes else _texto(valor)
         if valor:
             self.campos.append({'etiqueta': etiqueta, 'valor': valor, 'ancho': ancho, 'tono': tono, 'nota': nota,
-                                'url': url, 'lineas': partes if len(partes) > 1 else []})
+                                'url': url, 'lineas': partes if len(partes) > 1 else [], 'solo_pdf': solo_pdf})
         return bool(valor)
 
     def falta(self, *etiquetas, motivo=None, nota='', enlace=None):
@@ -276,6 +272,7 @@ class _Seccion:
             for motivo, grupo in self._faltantes.items()
         ]
         return {'clave': self.clave, 'titulo': self.titulo, 'campos': self.campos, 'faltantes': faltantes,
+                'visibles': sum(1 for campo in self.campos if not campo['solo_pdf']),
                 'nota': self.nota, 'nota_seguridad': self.nota_seguridad, 'procedencia': procedencia or []}
 
 
@@ -399,15 +396,16 @@ def _aviso(v):
 
 def _identificacion(v, s):
     p = v.p
-    s.campo('Nombre comercial', p.nombre)
-    s.campo('Categoría', p.tipo.nombre)
+    # Nombre, categoría y titular ya están en el encabezado de la página: ahí no se repiten (el PDF sí los imprime).
+    s.campo('Nombre comercial', p.nombre, solo_pdf=True)
+    s.campo('Categoría', p.tipo.nombre, solo_pdf=True)
     if v.plag:
         etiqueta, valor = 'Titular de la autorización', v.plag.titular or p.fabricante
     elif v.lista:
         etiqueta, valor = 'Fabricante / distribuidor', v.lista.fabricante or p.fabricante
     else:
         etiqueta, valor = 'Fabricante', p.fabricante
-    if not s.campo(etiqueta, valor) and not v.semilla:
+    if not s.campo(etiqueta, valor, solo_pdf=True) and not v.semilla:
         s.falta(etiqueta)
     if v.plag:
         s.campo('Ingrediente activo', '', ancho=True, lineas=_partes(v.plag.sustancias_activas or p.ingrediente_activo))
@@ -424,7 +422,9 @@ def _identificacion(v, s):
     if v.fito:
         s.campo('Concentración', (v.plag.concentracion if v.plag else '') or p.concentracion)
         s.campo('Formulación', (v.plag.formulacion if v.plag else '') or p.formulacion)
-        if not s.campo('Autorización SAG (N°)', (v.plag.numero_sag if v.plag else '') or p.numero_autorizacion_sag):
+        # Con registro de la planilla, el número ya está en el estado «Registro SAG vigente · N° …».
+        if not s.campo('Autorización SAG (N°)', (v.plag.numero_sag if v.plag else '') or p.numero_autorizacion_sag,
+                       solo_pdf=bool(v.plag)):
             s.falta('Autorización SAG (N°)')
     if v.semilla:
         s.campo('Variedad', p.variedad_semilla)
@@ -438,8 +438,7 @@ def _uso(v, s):
         s.campo('Función declarada (SAG)', v.lista.funcion)
         # La columna «Observaciones» de la lista es texto libre (a veces un nombre anterior, a veces una prohibición):
         # se muestra tal cual y con su nombre real, sin clasificarla como restricción.
-        s.campo('Observaciones del SAG', v.lista.observaciones, ancho=True, nota='Texto tal como figura en la lista SAG.')
-        s.nota = NOTA_LISTA
+        s.campo('Observaciones del SAG', v.lista.observaciones, ancho=True)
     if v.plag:
         s.campo('Aptitud declarada (SAG)', v.plag.aptitud)
     if v.semilla and p.cultivo_id:
@@ -451,8 +450,6 @@ def _uso(v, s):
             s.falta('Cultivos autorizados (etiqueta)')
         if not s.campo('Objetivos de control (plagas, malezas, enfermedades)', ', '.join(objetivos), ancho=True):
             s.falta('Objetivos de control (plagas, malezas, enfermedades)')
-        if v.plag and not (cultivos and objetivos and p.periodo_carencia and p.dosis_hectarea):
-            s.nota = NOTA_PLANILLA
     else:
         s.campo('Cultivos autorizados', ', '.join(cultivos), ancho=True)
     if not (v.lista or v.plag):
@@ -551,12 +548,8 @@ def _fuentes(v, s):
         s.falta('Vigencia')
     if v.lista and v.lista.fecha_autorizacion:
         s.campo('Fecha de autorización (SAG)', fecha_cl(v.lista.fecha_autorizacion))
-    nota = ''
-    if v.estado == 'unverified':
-        nota = NOTA_VERIFICACION_SAG if (v.lista or v.plag) else NOTA_VERIFICACION_PROPIA
     tono = {'verified': 'ok', 'unverified': 'aviso'}.get(v.estado, 'alerta')
-    s.campo('Estado de verificación del producto', ESTADOS_DE_VERIFICACION[v.estado], ancho=bool(nota), tono=tono,
-            nota=nota)
+    s.campo('Estado de verificación del producto', ESTADOS_DE_VERIFICACION[v.estado], ancho=True, tono=tono)
     s.campo('Fecha de verificación', fecha_cl(p.fecha_verificacion) if v.estado == 'verified' else '')
     if v.fito:
         pendientes = []
@@ -570,8 +563,7 @@ def _fuentes(v, s):
             if v.plag or v.lista:
                 enlace = {'texto': 'Ver fuente oficial del SAG',
                           'url': (v.plag.url_fuente if v.plag else '') or URL_SAG_PLAGUICIDAS}
-            s.falta(*pendientes, motivo='pendiente', nota='Aún no hay un enlace registrado para este producto.',
-                    enlace=enlace)
+            s.falta(*pendientes, motivo='pendiente', enlace=enlace)
     if not (v.lista or v.plag) and not (p.fuente_nombre or p.dosis_fuente):
         s.falta('Fuente externa del producto')
 

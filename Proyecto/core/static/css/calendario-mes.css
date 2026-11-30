@@ -1,0 +1,812 @@
+/* Calendario de mes: un calendario de verdad (con colores), «lo que sigue» al lado y la lista de potreros abajo.
+   Los colores nunca van solos: cada uno tiene su nombre en la leyenda y en el texto de cada fila. */
+
+/* Un color por tipo de cosa. Se usan en las etiquetas del día, en los puntos del celular, en las filas y en los estados. */
+.tono-siembra {
+    --t-bg: #e6f1e8;
+    --t-linea: #2f7a45;
+    --t-texto: #1e4d2c;
+}
+
+.tono-cosecha {
+    --t-bg: #f6ebdc;
+    --t-linea: #b57a3c;
+    --t-texto: #6b4519;
+}
+
+.tono-labor {
+    --t-bg: #e4eef4;
+    --t-linea: #3d6e8c;
+    --t-texto: #26485c;
+}
+
+.tono-atrasada {
+    --t-bg: #fbe4df;
+    --t-linea: #a43d30;
+    --t-texto: #7a2a20;
+}
+
+.tono-hecha {
+    --t-bg: #eef0ed;
+    --t-linea: #8f9a92;
+    --t-texto: #5d6b62;
+}
+
+.tono-ok {
+    --t-bg: #e7f1e6;
+    --t-linea: #356b40;
+    --t-texto: #1e3d28;
+}
+
+.tono-falta {
+    --t-bg: #f8efd4;
+    --t-linea: #c9a227;
+    --t-texto: #6b5410;
+}
+
+.cal-punto {
+    display: inline-block;
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--t-linea);
+}
+
+/* Página: calendario a la izquierda, «lo que sigue» a la derecha. */
+.cal-pagina {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 18px;
+    align-items: start;
+}
+
+.cal-card,
+.cal-tarjeta,
+.cal-potreros {
+    padding: 16px 18px;
+}
+
+.cal-lado {
+    display: grid;
+    gap: 16px;
+}
+
+.cal-encabezado,
+.cal-tarjeta-cab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.cal-tarjeta-cab {
+    margin-bottom: 10px;
+}
+
+.cal-tarjeta-cab h2 {
+    margin: 0;
+    font-size: 1.02rem;
+}
+
+.cal-titulo {
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.cal-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.cal-nav-btn {
+    display: inline-grid;
+    place-items: center;
+    min-width: 38px;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--green-dark);
+    font-size: 0.9rem;
+    font-weight: var(--fw-semibold);
+    text-decoration: none;
+}
+
+.cal-nav-btn:hover {
+    border-color: var(--green-light);
+    background: #f8fbf7;
+}
+
+.cal-nav-btn svg,
+.cal-nav-btn i {
+    width: 18px;
+    height: 18px;
+}
+
+/* Resumen del mes: lo que hay, dicho en una línea. */
+.cal-resumen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0 4px;
+    padding: 0;
+    list-style: none;
+}
+
+.cal-resumen li {
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: var(--t-bg);
+    color: var(--t-texto);
+    font-size: 0.82rem;
+    font-weight: var(--fw-semibold);
+}
+
+.cal-resumen-vacio {
+    margin: 10px 0 4px;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+/* El mes. */
+.cal-mes {
+    width: calc(100% + 8px);
+    margin: 6px -4px 0;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 4px;
+}
+
+.cal-mes th {
+    padding: 4px 0;
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: var(--fw-semibold);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.cal-mes td {
+    height: 1px;
+    padding: 0;
+    vertical-align: top;
+}
+
+.cal-dia {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    height: 100%;
+    min-height: 104px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+    overflow: hidden;
+}
+
+.cal-dia:hover {
+    border-color: var(--green-light);
+    background: #f8fbf7;
+}
+
+.cal-dia:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+}
+
+.cal-dia.es-otro {
+    background: #fafbf9;
+    color: #9aa59d;
+}
+
+.cal-dia.is-selected {
+    border-color: var(--green);
+    background: #f4fbf7;
+    box-shadow: 0 0 0 2px rgba(53, 107, 64, 0.22);
+}
+
+.cal-num {
+    display: inline-grid;
+    place-items: center;
+    align-self: flex-start;
+    min-width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    font-size: 0.88rem;
+    font-weight: var(--fw-semibold);
+}
+
+.es-hoy .cal-num {
+    background: var(--green);
+    color: #fff;
+}
+
+.cal-pill {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    padding: 1px 6px;
+    border-left: 3px solid var(--t-linea);
+    border-radius: 5px;
+    background: var(--t-bg);
+    color: var(--t-texto);
+    font-size: 0.72rem;
+    line-height: 1.35;
+    overflow: hidden;
+    overflow-wrap: break-word;
+}
+
+.cal-mas {
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: var(--fw-semibold);
+}
+
+.cal-puntos {
+    display: none;
+}
+
+.cal-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: var(--fw-semibold);
+}
+
+.cal-leyenda li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Lo del día elegido. */
+.cal-detalle {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 80px;
+}
+
+.cal-panel[hidden] {
+    display: none;
+}
+
+.cal-panel h3 {
+    margin: 0 0 10px;
+    font-size: 1.02rem;
+}
+
+.cal-vacio {
+    margin: 0 0 10px;
+    color: var(--muted);
+}
+
+.cal-lista {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.cal-evento {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-left: 4px solid var(--t-linea);
+    border-radius: 10px;
+    background: var(--t-bg);
+    color: var(--t-texto);
+    text-decoration: none;
+}
+
+.cal-evento:hover {
+    filter: brightness(0.97);
+}
+
+.cal-evento:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+}
+
+.cal-evento-ico {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.72);
+}
+
+.cal-evento-ico svg,
+.cal-evento-ico i {
+    width: 17px;
+    height: 17px;
+}
+
+.cal-evento-txt {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+.cal-evento-txt strong {
+    overflow-wrap: anywhere;
+}
+
+.cal-evento-txt small {
+    color: var(--t-texto);
+    opacity: 0.8;
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+}
+
+.cal-fecha {
+    white-space: nowrap;
+}
+
+.cal-evento-est {
+    flex: none;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    font-size: 0.74rem;
+    font-weight: var(--fw-semibold);
+    white-space: nowrap;
+}
+
+/* Columna de la derecha. */
+.cal-badge {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--t-bg);
+    color: var(--t-texto);
+    font-size: 0.76rem;
+    font-weight: var(--fw-semibold);
+    white-space: nowrap;
+}
+
+.cal-lista + .cal-mas-enlace,
+.cal-pendientes + .cal-mas-enlace {
+    margin-top: 14px;
+}
+
+.cal-mas-enlace {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--green-dark);
+    font-size: 0.9rem;
+    font-weight: var(--fw-semibold);
+    text-decoration: none;
+}
+
+.cal-mas-enlace:hover {
+    text-decoration: underline;
+}
+
+.cal-mas-enlace svg,
+.cal-mas-enlace i {
+    width: 15px;
+    height: 15px;
+}
+
+.cal-vacio-caja {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 0.92rem;
+}
+
+.cal-vacio-caja p {
+    margin: 0;
+}
+
+.cal-vacio-caja svg,
+.cal-vacio-caja i {
+    width: 24px;
+    height: 24px;
+    color: var(--green);
+}
+
+.cal-pendientes {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cal-pendientes li {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+}
+
+.cal-pendiente-txt {
+    display: grid;
+    min-width: 0;
+    font-size: 0.9rem;
+}
+
+.cal-pendiente-txt small {
+    color: var(--muted);
+}
+
+.cal-pendientes .btn-ghost-agro {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* Mis potreros. */
+.cal-potreros {
+    margin-top: 18px;
+}
+
+.cal-predio + .cal-predio {
+    margin-top: 16px;
+}
+
+.cal-predio h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 0 0 4px;
+    font-size: 0.98rem;
+}
+
+.cal-predio h3 a {
+    color: var(--green-dark);
+    text-decoration: none;
+}
+
+.cal-predio h3 a:hover {
+    text-decoration: underline;
+}
+
+.cal-predio h3 svg,
+.cal-predio h3 i {
+    width: 16px;
+    height: 16px;
+    color: var(--green);
+}
+
+.cal-predio h3 small {
+    color: var(--muted);
+    font-weight: normal;
+}
+
+.cal-pots {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cal-pot {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.3fr) 170px 190px;
+    gap: 8px 14px;
+    align-items: center;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+}
+
+.cal-pot:first-child {
+    border-top: 0;
+}
+
+.cal-pot-nombre,
+.cal-pot-cultivo {
+    display: grid;
+    min-width: 0;
+}
+
+.cal-pot-nombre a {
+    color: var(--green-dark);
+    font-weight: var(--fw-semibold);
+    text-decoration: none;
+}
+
+.cal-pot-nombre a:hover {
+    text-decoration: underline;
+}
+
+.cal-pot small {
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.cal-pot-accion .btn-primary-agro,
+.cal-pot-accion .btn-secondary-agro {
+    justify-content: center;
+    width: 100%;
+}
+
+.cal-epoca {
+    width: fit-content;
+    color: var(--green);
+    font-size: 0.78rem;
+}
+
+.cal-pot-fechas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 0;
+}
+
+.cal-pot-fechas dt {
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: var(--fw-semibold);
+}
+
+.cal-pot-fechas dd {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: var(--fw-semibold);
+}
+
+.cal-pot-fechas em {
+    color: var(--muted);
+    font-style: normal;
+    font-weight: normal;
+}
+
+.cal-estado {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--t-bg);
+    color: var(--t-texto);
+    font-size: 0.78rem;
+    font-weight: var(--fw-semibold);
+}
+
+/* Lo que se puede plegar: el año completo y «cuándo sembrar». */
+.cal-plegable {
+    margin-top: 18px;
+    padding: 0;
+}
+
+.cal-plegable > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    list-style: none;
+}
+
+.cal-plegable > summary::-webkit-details-marker {
+    display: none;
+}
+
+.cal-plegable > summary:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: -2px;
+}
+
+.cal-plegable-ico {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--green-soft);
+    color: var(--green);
+}
+
+.cal-plegable-ico svg,
+.cal-plegable-ico i {
+    width: 19px;
+    height: 19px;
+}
+
+.cal-plegable-txt {
+    display: grid;
+    min-width: 0;
+}
+
+.cal-plegable-txt strong {
+    color: var(--green-dark);
+}
+
+.cal-plegable-txt small {
+    color: var(--muted);
+}
+
+.cal-plegable-flecha {
+    margin-left: auto;
+    color: var(--muted);
+    transition: transform 0.15s ease;
+}
+
+.cal-plegable[open] > summary .cal-plegable-flecha {
+    transform: rotate(180deg);
+}
+
+.cal-plegable-cuerpo {
+    padding: 0 18px 18px;
+}
+
+.cal-anio-nav {
+    justify-content: flex-end;
+    margin-bottom: 10px;
+}
+
+.cal-nota {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cal-plegable-flecha {
+        transition: none;
+    }
+}
+
+/* Tablet y compu angosto: «lo que sigue» pasa debajo del calendario y cada potrero se ordena en dos filas. */
+@media (max-width: 1100px) {
+    .cal-pagina {
+        grid-template-columns: 1fr;
+    }
+
+    .cal-lado {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+
+    .cal-pot {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 190px;
+        grid-template-areas:
+            "nombre cultivo estado"
+            "fechas fechas accion";
+    }
+
+    .cal-pot-nombre {
+        grid-area: nombre;
+    }
+
+    .cal-pot-cultivo {
+        grid-area: cultivo;
+    }
+
+    .cal-pot-fechas {
+        grid-area: fechas;
+    }
+
+    .cal-pot-estado {
+        grid-area: estado;
+        justify-self: end;
+    }
+
+    .cal-pot-accion {
+        grid-area: accion;
+        justify-self: stretch;
+    }
+}
+
+/* Celular: el mes se ve con puntos de colores y lo de cada día aparece debajo, en grande. */
+@media (max-width: 700px) {
+    .cal-card,
+    .cal-tarjeta,
+    .cal-potreros {
+        padding: 14px;
+    }
+
+    .cal-lado {
+        grid-template-columns: 1fr;
+    }
+
+    .cal-titulo {
+        font-size: 1.15rem;
+    }
+
+    .cal-mes {
+        width: calc(100% + 4px);
+        margin: 6px -2px 0;
+        border-spacing: 2px;
+    }
+
+    .cal-mes th {
+        font-size: 0.68rem;
+        letter-spacing: 0;
+    }
+
+    .cal-dia {
+        align-items: center;
+        gap: 2px;
+        min-height: 54px;
+        padding: 4px 1px;
+        border-radius: 10px;
+    }
+
+    .cal-num {
+        align-self: center;
+        min-width: 24px;
+        height: 24px;
+        font-size: 0.84rem;
+    }
+
+    .cal-pill,
+    .cal-mas {
+        display: none;
+    }
+
+    .cal-puntos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px;
+        justify-content: center;
+    }
+
+    .cal-punto {
+        width: 8px;
+        height: 8px;
+    }
+
+    .cal-pot {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "nombre estado"
+            "cultivo cultivo"
+            "fechas fechas"
+            "accion accion";
+    }
+
+    .cal-pot-accion {
+        justify-self: stretch;
+    }
+
+    /* «Todo el año» en el celular: el nombre del potrero va arriba y la barra de los 12 meses ocupa todo el ancho, sin deslizar. */
+    .tl-grid {
+        min-width: 0;
+    }
+
+    .tl-head > span {
+        display: none;
+    }
+
+    .tl-head,
+    .tl-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+
+    .tl-months span {
+        font-size: 0.58rem;
+        letter-spacing: 0;
+    }
+
+    .tl-bar em {
+        display: none;
+    }
+
+    .cal-plegable > summary {
+        padding: 12px 14px;
+    }
+
+    .cal-plegable-cuerpo {
+        padding: 0 14px 14px;
+    }
+}
