@@ -2,7 +2,12 @@
 {% load static agro_assets %}
 {% block title %}Archivados · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/predios.css' %}?v=38">
+    <link rel="stylesheet" href="{% static 'css/predios-01-base.css' %}?v=39">
+    <link rel="stylesheet" href="{% static 'css/predios-02-panel.css' %}?v=39">
+    <link rel="stylesheet" href="{% static 'css/predios-03-ficha-mis-predios.css' %}?v=39">
+    <link rel="stylesheet" href="{% static 'css/predios-04-registro-potrero.css' %}?v=39">
+    <link rel="stylesheet" href="{% static 'css/predios-05-potrero-dos-columnas.css' %}?v=39">
+    <link rel="stylesheet" href="{% static 'css/predios-06-compacto-registro.css' %}?v=39">
 {% endblock %}
 {% block content %}
     <nav class="crumbs" aria-label="Dónde estás"><a href="{% url 'predios' %}">Mis predios</a><span aria-hidden="true">›</span><span class="is-current" aria-current="page">Archivados</span></nav>

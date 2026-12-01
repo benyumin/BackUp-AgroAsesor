@@ -1,6 +1,6 @@
 """Librerías del navegador (íconos, mapa, PDF, fuentes): copia local primero, CDN solo si falta.
 
-Si existe ``core/static/vendor/<archivo>`` (lo crea ``descargar-librerias.ps1``), la página lo usa y deja de
+Si existe ``core/static/vendor/<archivo>`` (librerías descargadas y guardadas en el proyecto; ver vendor/LEEME.txt), la página lo usa y deja de
 depender de internet para dibujar íconos, menús y mapas. Si no existe, usa el CDN como hasta ahora.
 """
 

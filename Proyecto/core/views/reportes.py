@@ -13,6 +13,7 @@ from django.db.models import Q
 from django.http import HttpResponse
 from django.utils import timezone
 
+from ..formato import a_separadores_chilenos, sin_ceros_sobrantes
 from ..models import (
     ActividadAgricola,
     CalculoAgricola,
@@ -84,8 +85,8 @@ def _fmt_number(value, digits=2):
         number = float(value)
     except (TypeError, ValueError):
         return ''
-    text = f'{number:,.{digits}f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
-    return text.rstrip('0').rstrip(',') if ',' in text else text
+    text = a_separadores_chilenos(f'{number:,.{digits}f}')
+    return sin_ceros_sobrantes(text) if ',' in text else text
 
 
 def describe_calculation(calculation):
@@ -418,9 +419,9 @@ def reportes(request):
     end = _leer_fecha(filters, 'hasta')
 
     plots = plots_all.select_related('cultivo').prefetch_related('temporadas__cultivo')
-    if filters['predio'].isdigit():
+    if filters['predio'].isascii() and filters['predio'].isdigit():
         plots = plots.filter(predio_id=filters['predio'])
-    if filters['potrero'].isdigit():
+    if filters['potrero'].isascii() and filters['potrero'].isdigit():
         plots = plots.filter(pk=filters['potrero'])
     plot_ids = list(plots.values_list('pk', flat=True))
     selected_farms = (

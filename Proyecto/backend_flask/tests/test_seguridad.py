@@ -68,7 +68,7 @@ def test_usuario_inactivo_no_tiene_perfil(client_bd):
 
 
 def test_vector_fijo_coincide_con_django(client=None):
-    # Mismo vector que core/tests/test_api.py (FirmaTests): ambas definiciones de la firma deben coincidir.
+    # El vector debe coincidir con core/api_gateway.py (firmar): ambas definiciones de la firma deben coincidir.
     from app.security.gateway import firmar
 
     assert (

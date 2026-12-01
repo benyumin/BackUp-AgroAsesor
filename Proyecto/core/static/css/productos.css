@@ -260,16 +260,14 @@
 }
 
 /* Estado de verificación: punto de color + texto (el color nunca es la única señal). */
-.product-card header .badge,
-.sheet-badges .badge {
+.product-card header .badge {
     display: inline-flex;
     align-items: center;
     gap: 5px;
     white-space: nowrap;
 }
 
-.product-card header .badge::before,
-.sheet-badges .badge::before {
+.product-card header .badge::before {
     content: "";
     flex: 0 0 6px;
     width: 6px;
@@ -278,13 +276,11 @@
     background: var(--green);
 }
 
-.product-card header .badge.amber::before,
-.sheet-badges .badge.amber::before {
+.product-card header .badge.amber::before {
     background: var(--amber);
 }
 
-.product-card header .badge.red::before,
-.sheet-badges .badge.red::before {
+.product-card header .badge.red::before {
     background: #c0463a;
 }
 

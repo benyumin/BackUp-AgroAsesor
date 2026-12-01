@@ -1,21 +1,11 @@
 :root {
-    --bg: #f4f6f2;
-    --paper: #ffffff;
-    --ink: #1e2a22;
-    --muted: #5d6b62;
-    --line: #e3e8e1;
-    --green: #356b40;
-    --green-dark: #1e3d28;
-    --green-soft: #e7f1e6;
-    --green-light: #7cb07a;
+    /* --bg, --paper, --ink, --muted, --line, --green, --green-dark, --green-soft, --green-light,
+       --radius y --shadow vienen de tema-figma.css (se carga después de este archivo). */
     --amber: #c9a227;
     --amber-soft: #f8efd4;
     --red: #a43d30;
     --blue: #3d6e8c;
     --blue-soft: #e4eef4;
-    --radius: 16px;
-    --shadow: 0 10px 30px rgba(30, 61, 40, 0.07);
-    --sidebar: 272px;
 }
 
 * {
@@ -674,7 +664,6 @@ main {
 }
 
 /* Con el menú abierto no se deja ningún aviso flotante (instalar la app, nueva versión) por encima de él. */
-html.menu-abierto .pwa-aviso,
 html.menu-abierto .pwa-actualizacion {
     display: none;
 }
@@ -1215,15 +1204,6 @@ main>.page-container>.callout {
     color: var(--muted);
 }
 
-/* ---------- Familia C · tarjeta de herramienta ---------- */
-.tool-card-tag {
-    display: block;
-    color: var(--muted);
-    font-size: .72rem;
-    font-weight: var(--fw-semibold);
-    letter-spacing: .02em;
-}
-
 /* ---------- Micro-interacciones: breves y discretas ---------- */
 @media (prefers-reduced-motion: reduce) {
 
@@ -1275,9 +1255,7 @@ main>.page-container>.callout {
    Va después de los estilos base y solo ajusta el marco; no toca el contenido de cada página. */
 :root {
     --sidebar: 236px;
-    --forest: #0e3b29;
-    --forest-2: #134a34;
-    --leaf: #2f8a52;
+    /* --forest, --forest-2 y --leaf vienen de tema-figma.css. */
 }
 
 .sidebar {

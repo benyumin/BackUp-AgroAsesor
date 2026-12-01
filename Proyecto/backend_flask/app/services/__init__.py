@@ -1,1 +1,1 @@
-"""Espacio reservado para services; no hay implementación aún."""
+"""Servicios de la API: catalogo, fertilizantes, terreno (lectura de la base) y unidades."""

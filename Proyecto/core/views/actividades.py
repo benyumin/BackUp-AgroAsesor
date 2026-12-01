@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect
@@ -156,7 +157,7 @@ def _activity_initial(request):
     initial = {}
     params = request.GET
     plot_id = params.get('potrero', '')
-    if plot_id.isdigit() and Potrero.objects.filter(pk=plot_id, predio__propietario=request.user).exists():
+    if plot_id.isascii() and plot_id.isdigit() and Potrero.objects.filter(pk=plot_id, predio__propietario=request.user).exists():
         initial['potrero'] = int(plot_id)
         plot = Potrero.objects.get(pk=plot_id)
         season = current_season(plot)
@@ -170,7 +171,7 @@ def _activity_initial(request):
             initial['fecha_programada'] = date.fromisoformat(params['fecha'])
     except ValueError:
         pass
-    if params.get('insumo', '').isdigit():
+    if params.get('insumo', '').isascii() and params.get('insumo', '').isdigit():
         initial['insumo'] = int(params['insumo'])
     for key, field in (('dosis', 'dosis'), ('superficie', 'superficie_ha')):
         try:
@@ -206,7 +207,7 @@ def activity_list(request):
         activities = activities.filter(estado=filters['estado'])
     if filters['tipo'] in ActividadAgricola.Tipo.values:
         activities = activities.filter(tipo=filters['tipo'])
-    if filters['potrero'].isdigit():
+    if filters['potrero'].isascii() and filters['potrero'].isdigit():
         activities = activities.filter(potrero_id=filters['potrero'])
     for key, lookup in (('desde', 'fecha_programada__gte'), ('hasta', 'fecha_programada__lte')):
         try:
@@ -226,6 +227,8 @@ def activity_list(request):
     try:
         month = date.fromisoformat((request.GET.get('mes') or today.strftime('%Y-%m')) + '-01')
     except ValueError:
+        month = today.replace(day=1)
+    if not 2000 <= month.year <= 2100:
         month = today.replace(day=1)
     import calendar as _calendar
 
@@ -377,6 +380,7 @@ def activity_change_status(request, pk):
     if new_status not in ActividadAgricola.Estado.values:
         messages.error(request, 'Selecciona un estado válido para la actividad.')
         return redirect('actividad_detail', pk=activity.pk)
+    destination = request.POST.get('next')
     activity.estado = new_status
     fields = ['estado', 'actualizado']
     if new_status == ActividadAgricola.Estado.COMPLETADA and not activity.fecha_realizada:
@@ -385,9 +389,24 @@ def activity_change_status(request, pk):
     if new_status == ActividadAgricola.Estado.PENDIENTE and activity.fecha_realizada:
         activity.fecha_realizada = None
         fields.append('fecha_realizada')
+    try:
+        activity.clean()
+    except ValidationError as exc:
+        # No se guarda: la actividad conserva su estado anterior en la base de datos.
+        if hasattr(exc, 'message_dict'):
+            detalle = ' '.join(m for lista in exc.message_dict.values() for m in lista)
+        else:
+            detalle = ' '.join(exc.messages)
+        messages.error(request, f'No se pudo cambiar el estado: {detalle}')
+        if destination == 'dashboard':
+            return redirect('dashboard')
+        if destination == 'calendario':
+            return redirect('calendario')
+        if destination == 'actividades':
+            return redirect('actividad_list')
+        return redirect('actividad_detail', pk=activity.pk)
     activity.save(update_fields=fields)
     messages.success(request, 'El estado de la actividad fue actualizado.')
-    destination = request.POST.get('next')
     if destination == 'dashboard':
         return redirect('dashboard')
     if destination == 'calendario':
@@ -424,7 +443,7 @@ def activity_plan(request):
     con los intervalos que él mismo indica.
     """
     plot_id = request.POST.get('potrero', '')
-    plot = get_object_or_404(Potrero, pk=plot_id if plot_id.isdigit() else 0, predio__propietario=request.user)
+    plot = get_object_or_404(Potrero, pk=plot_id if plot_id.isascii() and plot_id.isdigit() else 0, predio__propietario=request.user)
     season = current_season(plot)
     sowing = season.fecha_siembra if season else plot.fecha_siembra
     harvest = season.fecha_cosecha if season else plot.fecha_cosecha

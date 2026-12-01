@@ -50,6 +50,13 @@
     return (p) => [offX + (p[0] * Math.cos(lat0) - minX) * scale, H - (offY + (p[1] - minY) * scale)];
   }
 
+  function esc(value) {
+    return String(value == null ? '' : value).replace(
+      /[&<>"']/g,
+      (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char],
+    );
+  }
+
   function path(points) {
     return points.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ') + ' Z';
   }
@@ -117,7 +124,7 @@
     }
     return (
       '<svg class="terreno-mini" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
-      (opts.label || 'Esquema del terreno') + '">' +
+      esc(opts.label || 'Esquema del terreno') + '">' +
       '<defs><pattern id="' + id + '-h" width="6" height="6" patternUnits="userSpaceOnUse" ' +
       'patternTransform="rotate(45)"><rect width="6" height="6" fill="#0b6b4b" fill-opacity="0.55"/>' +
       '<line x1="0" y1="0" x2="0" y2="6" stroke="#0b6b4b" stroke-width="3"/></pattern></defs>' +

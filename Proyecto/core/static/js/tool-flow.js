@@ -12,40 +12,7 @@
   const root = document.querySelector('.decision-center');
   if (!root) return;
 
-  function readJson(id, fallback) {
-    const node = document.getElementById(id);
-    if (!node) return fallback;
-    try {
-      return JSON.parse(node.textContent) || fallback;
-    } catch (error) {
-      return fallback;
-    }
-  }
-  function h(tag, attrs, ...kids) {
-    const node = document.createElement(tag);
-    Object.entries(attrs || {}).forEach(([key, value]) => {
-      if (value === false || value === null || value === undefined) return;
-      if (key === 'class') node.className = value;
-      else node.setAttribute(key, value === true ? '' : value);
-    });
-    kids.flat(Infinity).forEach((kid) => {
-      if (kid === null || kid === undefined || kid === false) return;
-      node.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
-    });
-    return node;
-  }
-  const fmt = (value, digits) => {
-    const number = Number(value);
-    return Number.isFinite(number)
-      ? number.toLocaleString('es-CL', { maximumFractionDigits: digits === undefined ? 2 : digits })
-      : '—';
-  };
-  const norm = (text) =>
-    String(text || '')
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
-      .trim();
+  const { readJson, h, fmt, norm, fireChange, emptyCard } = window.AgroUtils;
 
   const farm = readJson('agro-farms', { predios: [], plots: [] });
   const catalog = readJson('agro-catalog', {});
@@ -73,21 +40,6 @@
     return crop ? emoji(crop) : '🟩';
   }
   const plotMeta = (plot) => plot.farmName + ' · ' + fmt(plot.areaHa, 4) + ' ha';
-
-  function fireChange(select, value) {
-    select.value = String(value);
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-  function emptyCard(icon, title, text, actions) {
-    return h(
-      'div',
-      { class: 'calc-empty-card' },
-      h('span', { class: 'calc-empty-ico', 'aria-hidden': 'true' }, icon),
-      h('strong', null, title),
-      h('p', null, text),
-      actions && actions.length ? h('div', { class: 'calc-empty-actions' }, actions) : null,
-    );
-  }
 
   // ---------- Selector visual genérico (tarjetas con buscador y filtros) ----------
   // cfg: host, step, items(), selected(), pick(id), chosen(item) -> {icon, title, sub}, option(item) -> {icon, title, subs},

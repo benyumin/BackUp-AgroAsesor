@@ -33,9 +33,10 @@ def calculate(request):
         return JsonResponse({'error': 'El cálculo supera el tamaño permitido.'}, status=413)
     try:
         payload = json.loads(request.body)
-        calculo = ejecutar_calculo(request.user, payload)
-    except json.JSONDecodeError:
+    except ValueError:
         return JsonResponse({'error': 'El cuerpo JSON no se pudo interpretar.'}, status=400)
+    try:
+        calculo = ejecutar_calculo(request.user, payload)
     except ErrorCalculo as exc:
         return JsonResponse({'error': str(exc)}, status=400)
     if payload.get('preview') is True:

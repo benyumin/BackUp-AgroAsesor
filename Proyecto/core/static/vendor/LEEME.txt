@@ -1,0 +1,14 @@
+Librerías del navegador guardadas dentro del proyecto
+====================================================
+
+La página las sirve desde aquí para no depender de sitios externos (CDN) al dibujar íconos, mapas y textos.
+El tag {% vendor %} (core/templatetags/agro_assets.py) usa estos archivos; si alguno faltara, cae al CDN.
+Para cambiar de versión: descargar la nueva desde la misma fuente, reemplazar el archivo y actualizar esta lista.
+
+Archivo                                  Versión   Fuente                                              Licencia
+lucide.min.js                            0.468.0   https://unpkg.com/lucide@0.468.0/dist/umd/          ISC
+leaflet/leaflet.js, leaflet.css, images  1.9.4     https://unpkg.com/leaflet@1.9.4/dist/               BSD-2-Clause
+leaflet/leaflet-geoman.min.js, .css      2.18.0    https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.0/dist/  MIT
+fonts/outfit.css, outfit-*.woff2         (Google Fonts, pesos 300-700)  https://fonts.google.com/specimen/Outfit  SIL OFL 1.1 (ver core/pdf/fuentes/OFL.txt)
+
+Descargados el 30-11-2026.

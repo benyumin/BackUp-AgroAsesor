@@ -338,7 +338,7 @@ def farm_payload(user):
                 'assignUrl': reverse('potrero_assign_crop', kwargs={'pk': p.pk}),
                 'seasonCreateUrl': reverse('temporada_create', kwargs={'predio_pk': p.predio_id, 'potrero_pk': p.pk}),
                 'editUrl': reverse('potrero_edit', kwargs={'predio_pk': p.predio_id, 'pk': p.pk}),
-                'detailUrl': (reverse('predio_detail', kwargs={'pk': p.predio_id}) + f'?potrero={p.pk}#predio-history'),
+                'detailUrl': (reverse('predio_detail', kwargs={'pk': p.predio_id}) + f'?potrero={p.pk}'),
             }
             for p in plots
         ],

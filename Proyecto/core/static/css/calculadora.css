@@ -40,8 +40,7 @@
     color: var(--muted);
 }
 
-#tool-llevar .calc-dose-origin.is-adjusted,
-#tool-llevar .calc-dose-origin.is-manual {
+#tool-llevar .calc-dose-origin.is-adjusted {
     color: var(--muted);
 }
 

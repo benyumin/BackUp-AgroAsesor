@@ -35,6 +35,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .catalog import category_key
+from .formato import a_separadores_chilenos, sin_ceros_sobrantes
 from .models import Cultivo, Insumo, Potrero, RegistroListaSAG
 
 ORIGIN_LABELS = {
@@ -168,8 +169,7 @@ def convertir(valor, desde, hacia):
 
 def formato_superficie(valor):
     """Superficie con hasta 4 decimales (la precisión con que se guarda), sin ceros sobrantes: «0,1496»."""
-    texto = f'{Decimal(valor):,.4f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
-    return texto.rstrip('0').rstrip(',')
+    return sin_ceros_sobrantes(a_separadores_chilenos(f'{Decimal(valor):,.4f}'))
 
 
 def _potrero_del_usuario(usuario, plot_id):

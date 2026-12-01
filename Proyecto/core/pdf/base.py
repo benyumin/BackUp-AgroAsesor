@@ -23,7 +23,6 @@ Uso::
 """
 
 import io
-from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -48,6 +47,8 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+
+from ..formato import numero_chileno
 
 # ---------------------------------------------------------------------------------------------------------------
 # Identidad visual
@@ -110,18 +111,7 @@ def texto(valor, vacio='—'):
 
 def numero(valor, decimales=2):
     """Número en formato chileno (1.234,56) sin ceros sobrantes. ``None`` o texto inválido → «—»."""
-    try:
-        cifra = Decimal(str(valor))
-    except (InvalidOperation, TypeError, ValueError):
-        return '—'
-    if not cifra.is_finite():
-        return '—'
-    redondeado = round(cifra, decimales)
-    cuerpo = f'{redondeado:,.{decimales}f}' if decimales else f'{redondeado:,.0f}'
-    cuerpo = cuerpo.replace(',', 'X').replace('.', ',').replace('X', '.')
-    if decimales:
-        cuerpo = cuerpo.rstrip('0').rstrip(',')
-    return '0' if cuerpo in {'-0', ''} else cuerpo
+    return numero_chileno(valor, decimales)
 
 
 def fecha(valor, con_hora=False):

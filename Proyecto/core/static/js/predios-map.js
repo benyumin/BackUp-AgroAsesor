@@ -1179,7 +1179,7 @@
           fillOpacity: 1,
           interactive: false,
         })
-          .bindTooltip('Predio «' + farm.name + '»', { permanent: true, direction: 'top', className: 'map-ref-label' })
+          .bindTooltip('Predio «' + escHtml(farm.name) + '»', { permanent: true, direction: 'top', className: 'map-ref-label' })
           .addTo(map);
         viewBounds.extend(parentFarmLayer.getLatLng());
       }
@@ -1195,7 +1195,7 @@
           interactive: false,
         }).addTo(map);
         if (isPlotForm) {
-          layer.bindTooltip(plot.name, { permanent: true, direction: 'center', className: 'map-ref-label is-plot' });
+          layer.bindTooltip(escHtml(plot.name), { permanent: true, direction: 'center', className: 'map-ref-label is-plot' });
         }
         viewBounds.extend(layer.getBounds());
       }
@@ -1616,8 +1616,15 @@
     if (!form) selectInitialTerrain();
   }
 
+  function escHtml(value) {
+    return String(value == null ? '' : value).replace(
+      /[&<>"']/g,
+      (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char],
+    );
+  }
+
   function plotLabel(plot) {
-    return plot.name + (plot.crop ? ' · ' + plot.crop : '');
+    return escHtml(plot.name) + (plot.crop ? ' · ' + escHtml(plot.crop) : '');
   }
 
   function renderOverview() {

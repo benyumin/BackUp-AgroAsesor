@@ -216,7 +216,7 @@ def productos(request):
     if grupo:
         claves = (subtipo,) if subtipo else next(g['categorias'] for g in GRUPOS if g['clave'] == grupo)
         result = result.filter(tipo__nombre__in=[nombre for clave in claves for nombre in types[clave]])
-    if filters['cultivo'].isdigit():
+    if filters['cultivo'].isascii() and filters['cultivo'].isdigit():
         result = result.filter(Q(cultivo__isnull=True) | Q(cultivo_id=filters['cultivo']))
     if filters['estado'] in PRODUCT_STATUS_LABELS:
         result = result.filter(estado_verificacion=filters['estado'])
@@ -340,7 +340,7 @@ def productos_buscar(request):
     product_id = request.GET.get('id', '')
     needle = ' '.join(request.GET.get('q', '').split())[:80]
     if product_id:
-        if not product_id.isdigit():
+        if not (product_id.isascii() and product_id.isdigit()):
             return JsonResponse({'results': [], 'total': 0})
         products = products.filter(pk=product_id)
     elif len(needle) >= 2:

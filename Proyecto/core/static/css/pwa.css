@@ -1,5 +1,4 @@
 /* ── Aviso inferior (solo en pantallas chicas y solo en el navegador, nunca con la app ya instalada) ── */
-.pwa-aviso,
 .pwa-actualizacion {
     position: fixed;
     left: 12px;
@@ -20,7 +19,6 @@
     font-family: var(--font-sans);
 }
 
-.pwa-aviso[hidden],
 .pwa-actualizacion[hidden] {
     display: none;
 }
@@ -152,7 +150,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .pwa-aviso,
     .pwa-actualizacion {
         animation: pwa-subir .22s ease-out;
     }

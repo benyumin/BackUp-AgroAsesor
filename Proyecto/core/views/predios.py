@@ -15,7 +15,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Sum
 from django.http import JsonResponse
@@ -25,7 +25,6 @@ from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 from django.views.decorators.http import require_POST
 
-from ..auth import es_administrador
 from ..catalog import crop_varieties
 from ..forms import (
     PotreroForm,
@@ -63,8 +62,8 @@ def predios(request):
         )
         .prefetch_related('potreros__cultivo', 'potreros__temporadas__cultivo')
     )
-    selected_predio_id = request.GET.get('predio', '')
-    if selected_predio_id:
+    selected_predio_id = request.GET.get('predio', '').strip()
+    if selected_predio_id and selected_predio_id.isascii() and selected_predio_id.isdigit():
         selected_predio = get_object_or_404(
             Predio,
             pk=selected_predio_id,
@@ -76,7 +75,7 @@ def predios(request):
     if selected_potrero_id:
         selected_potrero = get_object_or_404(
             Potrero.objects.select_related('predio'),
-            pk=selected_potrero_id if selected_potrero_id.isdigit() else 0,
+            pk=selected_potrero_id if selected_potrero_id.isascii() and selected_potrero_id.isdigit() else 0,
             predio__propietario=request.user,
         )
         selected_predio = selected_potrero.predio
@@ -116,7 +115,7 @@ def predio_detail(request, pk):
     selected_potrero_id = request.GET.get('potrero', '').strip()
     selected_potrero = None
     historial = predio.historial.select_related('usuario', 'potrero')
-    if selected_potrero_id:
+    if selected_potrero_id and selected_potrero_id.isascii() and selected_potrero_id.isdigit():
         selected_potrero = get_object_or_404(
             potreros,
             pk=selected_potrero_id,
@@ -601,7 +600,7 @@ def _json_body(request):
         raise ValueError('La solicitud supera el tamaño permitido.')
     try:
         payload = json.loads(request.body)
-    except json.JSONDecodeError:
+    except ValueError:
         raise ValueError('El cuerpo JSON no se pudo interpretar.')
     if not isinstance(payload, dict):
         raise ValueError('Los datos deben ser un objeto JSON.')
@@ -662,7 +661,7 @@ def potrero_assign_crop(request, pk):
     try:
         payload = _json_body(request)
         crop_id = payload.get('crop_id')
-        if not str(crop_id or '').isdigit():
+        if not (str(crop_id or '').isascii() and str(crop_id or '').isdigit()):
             raise ValueError('Selecciona un cultivo del catálogo.')
         crop = Cultivo.objects.filter(pk=crop_id, activo=True).first()
         if crop is None:
@@ -686,7 +685,7 @@ def potrero_assign_crop(request, pk):
             season_id = payload.get('season_id')
             season = (
                 TemporadaCultivo.objects.filter(pk=season_id, potrero=plot).select_related('cultivo').first()
-                if str(season_id or '').isdigit()
+                if str(season_id or '').isascii() and str(season_id or '').isdigit()
                 else None
             )
             if season is None:
@@ -717,12 +716,3 @@ def potrero_assign_crop(request, pk):
     except ValidationError as exc:
         return JsonResponse({'ok': False, 'error': _validation_messages(exc)}, status=400)
     return JsonResponse({'ok': True, 'message': message, 'plot': _plot_response(plot)})
-
-
-def mapa_prueba(request):
-    """Laboratorio temporal de la migración a Google Maps (fase 0): solo administradores, sin Leaflet."""
-    if not request.user.is_authenticated:
-        return redirect('login')
-    if not es_administrador(request.user):
-        raise PermissionDenied
-    return render_page(request, 'mapa_prueba.html', 'mapa_prueba', {'maps_config': map_config()})

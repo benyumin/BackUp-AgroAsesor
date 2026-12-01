@@ -4,7 +4,7 @@ API REST en `/api/v1/` que corre **detrás de Django** y solo **lee** la base de
 único sistema de cuentas: el navegador nunca habla directo con Flask.
 
 ```text
-Navegador ──sesión Django──▶ Django /api/v1/… ──HTTP interno + firma HMAC──▶ Flask ──▶ /data/db.sqlite3 (solo lectura)
+Navegador ──sesión Django──▶ Django /api/v1/… ──HTTP interno + firma HMAC──▶ Flask ──▶ PostgreSQL (solo lectura)
 ```
 
 ## Cómo funciona
@@ -12,10 +12,11 @@ Navegador ──sesión Django──▶ Django /api/v1/… ──HTTP interno + 
 - **Una sola autenticación**: la de Django. Flask no tiene login, contraseñas ni sesiones.
 - **Firma**: Django envía las cabeceras `X-AgroAsesor-User/Staff/Timestamp/Signature`. La firma HMAC-SHA256
   cubre usuario, rol, hora, método, ruta y cuerpo, y caduca a los 60 segundos. Se arma en
-  `core/api_gateway.py` y se verifica en `app/security/gateway.py`; las dos deben coincidir (hay una prueba
-  con el mismo vector en cada lado).
+  `core/api_gateway.py` y se verifica en `app/security/gateway.py`; las dos deben coincidir (la prueba
+  de la firma está en `tests/test_seguridad.py`).
 - **Falla cerrada**: sin `AGROASESOR_INTERNAL_SECRET` (mínimo 32 caracteres) la API responde 503.
-- **Solo lectura**: SQLite se abre con `mode=ro` y `PRAGMA query_only=ON`, y en Docker el volumen va con `:ro`.
+- **Solo lectura**: en producción se conecta a PostgreSQL con un usuario de solo lectura
+  (`AGROASESOR_READONLY_DATABASE_URL`); SQLite solo se usa en las pruebas.
 - **Cada uno ve lo suyo**: cada consulta filtra por el usuario firmado; un recurso ajeno responde 404.
 
 ## Endpoints
@@ -68,10 +69,11 @@ Los límites numéricos de sus Cuadros N° 1 a 11 no estaban en la versión de t
 backend_flask/
 ├── app/
 │   ├── api/v1/        un archivo por área (rutas)
-│   ├── services/      lectura de la base (terreno.py), catálogo YAML y unidades
+│   ├── services/      lectura de la base (terreno.py), catálogo YAML, fertilizantes.py y unidades
 │   ├── security/      verificación de la firma de Django
 │   └── templates/     página de prueba del catálogo
-├── data/              catalogo_agricola.yaml: fuentes (SAG, INIA, ODEPA) y referencias de siembra
+├── data/              catalogo_agricola.yaml (fuentes SAG, INIA, ODEPA y referencias de siembra) y fertilizantes.yaml
+├── scripts/           verificar_integridad_catalogo.py y completar_openapi.py
 ├── tests/             pruebas con pytest
 ├── openapi.yaml       contrato de la API
 └── run.py             arranque local
@@ -99,8 +101,7 @@ Con Docker se levanta junto a Django (ver el README de `Proyecto/`):
 docker compose -f docker-compose.yml -f docker-compose.api.yml up -d --build
 ```
 
-Las pruebas de integración de Django con la API están en `core/tests/test_api.py`. GitHub Actions
-(`.github/workflows/pruebas.yml`) ejecuta pytest de la API y las pruebas de Django en cada push.
+GitHub Actions (`.github/workflows/pruebas.yml`) ejecuta pytest de la API y las pruebas de Django en cada push.
 
 Si cambias un endpoint, regenera los ejemplos de la documentación con `python scripts/completar_openapi.py`
 (llama a la API con una base de prueba y copia las respuestas reales).
@@ -108,7 +109,7 @@ Si cambias un endpoint, regenera los ejemplos de la documentación con `python s
 ## Probar la API en GitHub Codespaces
 
 ```bash
-cd /workspaces/PAGINARECTM/Proyecto/backend_flask
+cd Proyecto/backend_flask
 pip install -r requirements.txt
 APP_HOST=0.0.0.0 python run.py
 ```

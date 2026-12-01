@@ -1,0 +1,551 @@
+/* predios.css, parte -0 de 6: potrero en dos columnas con mapa protagonista. Se carga en orden junto a las otras 5 partes. */
+/* ───────── Potrero: datos y superficie a la izquierda, mapa protagonista a la derecha ─────────
+   Izquierda: el predio en una línea · nombre · cultivo · superficie (se calcula al dibujar) y disponible · Guardar.
+   Derecha: «Dibujar potrero» y la edición del contorno → mapa (Normal/Satélite dentro del mapa) → leyenda.
+   Las herramientas que solo sirven en un momento (Deshacer, Terminar, Mover esquinas, Borrar) aparecen solo entonces.
+   «Usar lo que queda» y las coordenadas quedan en «Opciones avanzadas».
+   Todo va acotado a .potrero-form / .is-potrero-heading: el registro de predio no cambia. */
+
+/* Encabezado: solo el título */
+.terrain-page-heading.is-potrero-heading {
+    margin-bottom: 10px;
+}
+
+.terrain-page-heading.is-potrero-heading .page-title {
+    margin: 0;
+    font-size: clamp(1.4rem, 2vw, 1.7rem);
+}
+
+/* Rejilla: una columna en móvil y tablet (datos → mapa → superficie y Guardar) */
+#terrain-form.potrero-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    max-width: none;
+}
+
+#terrain-form.potrero-form>* {
+    order: 0;
+    min-width: 0;
+}
+
+.potrero-form .potrero-plant-card,
+.potrero-form .potrero-where-card,
+.potrero-form .potrero-footer {
+    box-shadow: 0 1px 3px rgba(30, 61, 40, .06);
+}
+
+/* ── Izquierda arriba: el predio y los dos datos del potrero ── */
+.potrero-form .potrero-plant-card {
+    padding: 16px 18px 4px;
+}
+
+.potrero-form .potrero-parent {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-size: .88rem;
+}
+
+.potrero-form .potrero-parent strong {
+    color: var(--green-dark);
+    overflow-wrap: anywhere;
+}
+
+.potrero-form .potrero-parent svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--green);
+}
+
+.potrero-form .potrero-fields {
+    gap: 0;
+}
+
+/* Los campos se estilan con #terrain-form delante: las reglas generales (#terrain-form .field …) tienen id */
+#terrain-form.potrero-form .field {
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+#terrain-form.potrero-form .field>span {
+    font-size: .92rem;
+    font-weight: var(--fw-semibold);
+}
+
+#terrain-form.potrero-form .field input:not([type="checkbox"]),
+#terrain-form.potrero-form .field select {
+    min-height: 46px;
+    font-size: 1rem;
+}
+
+#terrain-form.potrero-form #id_nombre {
+    font-weight: var(--fw-semibold);
+}
+
+/* ── Izquierda abajo: superficie, opciones avanzadas y Guardar ── */
+.potrero-form .potrero-footer {
+    display: grid;
+    gap: 12px;
+    padding: 14px 18px 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #fff;
+}
+
+.potrero-form .potrero-area {
+    display: grid;
+    gap: 6px;
+    padding: 12px 14px;
+    border: 1px solid #cfe0cb;
+    border-radius: 14px;
+    background: #f5faf2;
+}
+
+.potrero-form .potrero-area-label {
+    color: var(--green-dark);
+    font-size: .9rem;
+    font-weight: var(--fw-semibold);
+}
+
+.potrero-form .area-input {
+    position: relative;
+    display: block;
+}
+
+.potrero-form .area-input input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 44px 0 14px;
+    border: 2px solid #b6d1b0;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--green-dark);
+    font-size: 1.4rem;
+    font-weight: var(--fw-semibold);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Con un contorno dibujado el campo queda de solo lectura: se ve como el resultado calculado */
+.potrero-form .area-input input[readonly] {
+    border-style: dashed;
+    background: #f1f6ee;
+    cursor: default;
+}
+
+.potrero-form .area-input em {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-style: normal;
+    font-weight: var(--fw-semibold);
+    pointer-events: none;
+}
+
+.potrero-form .potrero-area-available {
+    margin: 0;
+    color: var(--muted);
+    font-size: .86rem;
+}
+
+.potrero-form .potrero-area-available strong {
+    color: var(--green-dark);
+}
+
+.potrero-form .potrero-area>.errorlist {
+    margin: 0;
+}
+
+/* Avisos del mapa (errores, perímetro, medición de una línea): bajo la superficie, en letra pequeña */
+.potrero-form .measurement-readout {
+    display: grid;
+    gap: 2px;
+}
+
+.potrero-form .measurement-readout .map-measure {
+    margin: 0;
+    font-size: .84rem;
+}
+
+.potrero-form .measurement-readout .map-measure:empty {
+    display: none;
+}
+
+.potrero-form #live-area.is-error {
+    margin-top: 6px;
+    padding: 7px 10px;
+    border-radius: 10px;
+}
+
+/* «Tu potrero mide…» ya se ve en el campo de superficie: no se repite, pero sigue anunciándose a lectores de pantalla */
+.potrero-form:not(:has(#measure-line.is-active)):not(:has(#clear-measurement:not([hidden]))) #live-area:not(.is-error) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* «Usar lo que queda»: enlace corto al lado de las hectáreas disponibles */
+.potrero-form .potrero-area-available .link-btn {
+    margin-left: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--green);
+    font: inherit;
+    font-weight: var(--fw-semibold);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+/* Con un contorno dibujado la superficie sale del mapa: el atajo de «lo que queda» no aplica */
+.potrero-form:has(#id_superficie_ha[readonly]) .potrero-area-available .link-btn {
+    display: none;
+}
+
+/* Cultivo que no está en la lista: una línea discreta que abre el campo para escribirlo */
+.potrero-form .potrero-crop-other {
+    margin: -4px 0 0;
+}
+
+.potrero-form .potrero-crop-other>summary {
+    width: fit-content;
+    color: var(--green);
+    font-size: .86rem;
+    font-weight: var(--fw-semibold);
+    list-style: none;
+    cursor: pointer;
+}
+
+.potrero-form .potrero-crop-other>summary::-webkit-details-marker {
+    display: none;
+}
+
+.potrero-form .potrero-crop-other[open]>summary {
+    margin-bottom: 8px;
+}
+
+.potrero-form .potrero-crop-other .field {
+    margin: 0;
+}
+
+.potrero-form .potrero-footer .form-submit-row {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.potrero-form .potrero-footer .terrain-submit {
+    width: 100%;
+    min-height: 50px;
+    margin: 0;
+    font-size: 1.02rem;
+}
+
+/* ── Derecha: barra de dibujo, mapa y leyenda ── */
+.potrero-form .potrero-where-card {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px 12px;
+}
+
+.potrero-form .map-toolbar {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.potrero-form .map-toolbar .tool-group-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.potrero-form .map-toolbar button,
+.potrero-form .tool-group-main button {
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid #c3d4bf;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--green-dark);
+    font-size: .92rem;
+    font-weight: var(--fw-semibold);
+}
+
+.potrero-form .map-toolbar button:hover:not(:disabled) {
+    background: #edf5e9;
+}
+
+.potrero-form .map-toolbar .map-action-primary {
+    border-color: var(--green-dark);
+    background: var(--green-dark);
+    color: #fff;
+}
+
+.potrero-form .map-toolbar .map-action-primary:hover:not(:disabled) {
+    background: var(--green);
+}
+
+/* Cada herramienta aparece solo cuando sirve:
+   · sin contorno: solo «Dibujar potrero»; con contorno: «Mover esquinas» y «Borrar» (regla .is-potrero-layout de más arriba);
+   · dibujando: «Deshacer», «Terminar» y «Cancelar» (los maneja predios-map.js). */
+.potrero-form .map-toolbar:not(:has(.is-active)) #undo-point,
+.potrero-form .map-toolbar:not(:has(.is-active)) #finish-perimeter,
+.potrero-form .map-toolbar #draw-perimeter.is-active,
+.potrero-form .map-toolbar:has(.is-active) #toggle-edit,
+.potrero-form .map-toolbar:has(.is-active) #clear-perimeter,
+.potrero-form .map-toolbar:not(:has(#toggle-edit:not([hidden]))) #clear-perimeter {
+    display: none;
+}
+
+.potrero-form .map-toolbar #clear-perimeter {
+    border-color: transparent;
+    background: transparent;
+    color: var(--red);
+}
+
+.potrero-form .map-toolbar #clear-perimeter:hover:not(:disabled) {
+    background: #fbeeec;
+}
+
+.potrero-form #toggle-edit::before,
+.potrero-form #clear-perimeter::before {
+    content: "";
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    margin-right: 6px;
+    vertical-align: -3px;
+    background: currentColor;
+    -webkit-mask: var(--ic) center / contain no-repeat;
+    mask: var(--ic) center / contain no-repeat;
+}
+
+.potrero-form #toggle-edit {
+    --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E");
+}
+
+.potrero-form #clear-perimeter {
+    --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'/%3E%3Cpath d='M10 11v6M14 11v6'/%3E%3Cpath d='M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E");
+}
+
+/* «Más herramientas»: un botón pequeño a la derecha que abre un menú flotante sobre el mapa */
+.potrero-form .more-tools {
+    position: relative;
+    margin-left: auto;
+}
+
+.potrero-form .more-tools>summary {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: .88rem;
+    font-weight: var(--fw-semibold);
+    list-style: none;
+    cursor: pointer;
+}
+
+.potrero-form .more-tools>summary::-webkit-details-marker {
+    display: none;
+}
+
+.potrero-form .more-tools>summary::after {
+    content: "▾";
+    margin-left: 6px;
+    font-size: .75rem;
+}
+
+.potrero-form .more-tools>summary:hover,
+.potrero-form .more-tools[open]>summary {
+    background: #edf5e9;
+    color: var(--green-dark);
+}
+
+.potrero-form .more-tools .tool-group-aux {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 1200;
+    display: grid;
+    gap: 2px;
+    min-width: 220px;
+    margin: 0;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 14px 32px rgba(30, 61, 40, .2);
+}
+
+.potrero-form .more-tools .tool-group-aux button {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 40px;
+    border-color: transparent;
+    border-radius: 10px;
+    background: transparent;
+    text-align: left;
+}
+
+.potrero-form .more-tools .tool-group-aux button:hover:not(:disabled) {
+    background: #edf5e9;
+}
+
+/* Indicación del mapa: una línea discreta (cambia mientras se dibuja) */
+.potrero-form .map-hint {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: .86rem;
+    line-height: 1.35;
+}
+
+/* Mapa: el protagonista de la pantalla */
+.potrero-form .farm-map {
+    flex: 1 1 auto;
+    height: clamp(320px, 58vh, 520px);
+    min-height: 320px;
+    border-radius: 14px;
+}
+
+.potrero-form .map-legend {
+    gap: 4px 14px;
+    margin-top: 8px;
+    font-size: .8rem;
+}
+
+/* ── Escritorio: dos columnas; el mapa ocupa todo el alto de la derecha ── */
+@media (min-width: 1100px) {
+    #terrain-form.potrero-form {
+        grid-template-columns: minmax(300px, min(30%, 380px)) minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        column-gap: 16px;
+        row-gap: 12px;
+        align-items: stretch;
+    }
+
+    .potrero-form .potrero-plant-card {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .potrero-form .potrero-where-card {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+    }
+
+    .potrero-form .potrero-footer {
+        grid-column: 1;
+        grid-row: 2;
+        align-self: start;
+    }
+
+    .potrero-form .farm-map {
+        height: auto;
+        min-height: clamp(440px, calc(100vh - 300px), 640px);
+    }
+}
+
+/* ── Tablet: nombre y cultivo lado a lado ── */
+@media (min-width: 640px) and (max-width: 1099px) {
+    .potrero-form .potrero-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 14px;
+    }
+
+    .potrero-form .potrero-fields>.alert {
+        grid-column: 1 / -1;
+    }
+}
+
+/* ── Móvil: todo en vertical, botones al ancho del dedo ── */
+@media (max-width: 639px) {
+    .potrero-form .potrero-plant-card {
+        padding: 14px 14px 2px;
+    }
+
+    .potrero-form .potrero-where-card {
+        padding: 10px 10px 10px;
+    }
+
+    .potrero-form .potrero-footer {
+        padding: 12px 14px 14px;
+    }
+
+    .potrero-form .farm-map {
+        height: clamp(300px, 52vh, 440px);
+        min-height: 300px;
+    }
+
+    .potrero-form .map-toolbar,
+    .potrero-form .map-toolbar .tool-group-main {
+        gap: 6px;
+    }
+
+    .potrero-form .tool-group-main button {
+        min-height: 42px;
+        padding: 0 12px;
+        font-size: .88rem;
+    }
+
+    .potrero-form .map-toolbar {
+        flex-wrap: nowrap;
+    }
+
+    .potrero-form .map-toolbar .tool-group-main {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .potrero-form .tool-group-main #draw-perimeter {
+        flex: 1 1 auto;
+    }
+
+    /* «Más herramientas» como un botón «⋯» (el texto se sigue leyendo en lectores de pantalla) */
+    .potrero-form .more-tools>summary {
+        justify-content: center;
+        width: 42px;
+        padding: 0;
+        border: 1px solid #c3d4bf;
+        font-size: 0;
+    }
+
+    .potrero-form .more-tools>summary::after {
+        content: "⋯";
+        margin: 0;
+        font-size: 1.25rem;
+        line-height: 1;
+    }
+
+    .potrero-form .more-tools .tool-group-aux {
+        right: 0;
+        left: auto;
+    }
+}
+

@@ -21,7 +21,6 @@ from django.utils import timezone
 from .models import Cultivo, PredioHistorial, Potrero, TemporadaCultivo
 
 PLAN_TOTAL = 3  # pasos de la planificación: cultivo, fecha de siembra y fecha de cosecha
-FINISHED_STATES = (TemporadaCultivo.Estado.COSECHADA, TemporadaCultivo.Estado.CERRADA)
 DOUBLE_SUBMIT_WINDOW = timedelta(seconds=30)  # dos envíos idénticos tan seguidos son un doble clic, no dos temporadas
 
 

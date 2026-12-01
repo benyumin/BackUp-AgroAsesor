@@ -508,7 +508,7 @@ def calendario_pdf(request, pk):
     """Informe PDF de una referencia del calendario (la misma que se ve en pantalla)."""
     referencia = get_object_or_404(referencias_visibles(), pk=pk)
     anio = request.GET.get('anio', '')
-    anio = int(anio) if anio.isdigit() and 2000 <= int(anio) <= 2100 else timezone.localdate().year
+    anio = int(anio) if anio.isascii() and anio.isdigit() and 2000 <= int(anio) <= 2100 else timezone.localdate().year
     contenido = informe_calendario(referencia, anio, autor=request.user.get_full_name())
     return respuesta_pdf(contenido, f'agroasesor-calendario-{slugify(referencia.cultivo.nombre)}-{anio}.pdf')
 
@@ -529,7 +529,7 @@ def calendario(request):
         selected_zone = ''
     selected_crop = request.GET.get('crop', '')
     if selected_crop and not (
-        selected_crop.isdigit() and Cultivo.objects.filter(pk=selected_crop, activo=True).exists()
+        selected_crop.isascii() and selected_crop.isdigit() and Cultivo.objects.filter(pk=selected_crop, activo=True).exists()
     ):
         selected_crop = ''
     selected_variety = request.GET.get('variety', '*').strip()[:150]
@@ -626,7 +626,7 @@ def evaluate_calendar_date(request):
         return JsonResponse({'error': 'Envía los datos como JSON.'}, status=415)
     try:
         payload = json.loads(request.body)
-    except json.JSONDecodeError:
+    except ValueError:
         return JsonResponse({'error': 'El cuerpo JSON no se pudo interpretar.'}, status=400)
     if not isinstance(payload, dict):
         return JsonResponse({'error': 'Los datos deben ser un objeto JSON.'}, status=400)
@@ -636,7 +636,9 @@ def evaluate_calendar_date(request):
         return JsonResponse({'error': 'Selecciona una evaluación válida.'}, status=400)
     crop_id = payload.get('crop_id')
     zone_id = payload.get('zone_id')
-    if not str(crop_id or '').isdigit() or not str(zone_id or '').isdigit():
+    if not (str(crop_id or '').isascii() and str(crop_id or '').isdigit()) or not (
+        str(zone_id or '').isascii() and str(zone_id or '').isdigit()
+    ):
         return JsonResponse({'error': 'Selecciona un cultivo y una zona.'}, status=400)
     if not Cultivo.objects.filter(pk=crop_id, activo=True).exists():
         return JsonResponse({'error': 'El cultivo seleccionado no está disponible.'}, status=400)

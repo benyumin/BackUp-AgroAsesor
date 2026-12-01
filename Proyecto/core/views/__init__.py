@@ -79,7 +79,6 @@ from .inicio import (  # noqa: F401
     dashboard,
 )
 from .predios import (  # noqa: F401
-    mapa_prueba,
     RESUBMIT_WINDOW,
     potrero_api,
     potrero_assign_crop,
