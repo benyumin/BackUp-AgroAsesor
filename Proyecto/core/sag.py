@@ -1,20 +1,4 @@
-"""Lista SAG de fertilizantes y bioestimulantes autorizados para agricultura orgánica.
-
-Lee el XLSX oficial (hoja «Vigentes») sin dependencias nuevas: un XLSX es un ZIP con XML, así que basta con
-``zipfile`` y ``xml.etree`` de la biblioteca estándar. La importación la hace el comando ``importar_lista_sag``;
-ninguna pantalla consulta al SAG en línea.
-
-Reglas de la importación:
-
-- Cada fila se identifica por su huella (nombre comercial + fabricante + sustancia activa normalizados), no por
-  el «N°» del archivo, que es solo la posición. Repetir la importación no duplica registros.
-- Se guardan las columnas tal como vienen en ``RegistroListaSAG`` (procedencia) y se crea un ``Insumo`` con los
-  datos que la ficha muestra. La lista no trae dosis: el insumo queda «Información no verificada», sin dosis.
-- Si el catálogo ya tenía un insumo con el mismo nombre y fabricante, se vincula a ese insumo sin modificarlo.
-- Un producto que deja de aparecer en una lista nueva no se borra: queda con ``en_lista_vigente = False``.
-- Al reimportar solo se actualizan los campos del insumo que siguen con el valor que puso la importación
-  anterior; lo que el administrador haya editado (y cualquier dosis) se respeta.
-"""
+"""Lista SAG de fertilizantes y bioestimulantes autorizados para agricultura orgánica."""
 
 import hashlib
 import re

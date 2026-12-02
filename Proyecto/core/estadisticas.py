@@ -1,11 +1,4 @@
-"""Estadísticas del panel de administración (RF-26), calculadas solo con datos que ya existen.
-
-No hay tablas nuevas ni cifras inventadas: todo sale de lo que los agricultores registraron.
-
-Importante: el sistema guarda los CÁLCULOS que el agricultor ejecuta con un potrero (dosis, cobertura,
-semillas, nutrición, rendimiento). Las simples CONSULTAS (abrir una ficha, mirar el calendario o el
-catálogo) no se guardan en ninguna parte, por eso aquí nunca se presentan como si fueran consultas.
-"""
+"""Estadísticas del panel de administración (RF-26), calculadas solo con datos que ya existen."""
 
 from collections import Counter
 

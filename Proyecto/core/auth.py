@@ -1,13 +1,4 @@
-"""Acceso y sesión: entrar con correo o usuario, y que la página no se «caiga» si la sesión vence.
-
-* Formularios normales: si falta o venció la verificación CSRF (típico al borrar las cookies con la página abierta),
-  en vez de la pantalla de error de Django se vuelve a la página anterior (o al login) con un aviso claro.
-* Llamadas de la propia página (fetch/AJAX): responden JSON ``{"codigo": "sesion_vencida"}`` en vez de HTML,
-  y ``static/js/layout.js`` lleva a la persona al login sin pantallas rotas.
-* Roles: ``es_administrador`` es la única regla del servidor para saber quién es administrador; ``destino_inicial``
-  la usa para elegir la pantalla al entrar (panel o inicio) y ``administrador_requerido`` para proteger las vistas
-  del panel. El rol nunca se lee de la petición: solo de la cuenta autenticada.
-"""
+"""Acceso y sesión: entrar con correo o usuario, y que la página no se «caiga» si la sesión vence."""
 
 from functools import wraps
 
@@ -26,12 +17,7 @@ from . import limites
 
 
 class EmailBackend(ModelBackend):
-    """Acceso con correo o con nombre de usuario (sin distinguir mayúsculas).
-
-    Si por datos antiguos varias cuentas comparten el mismo correo, se prueba la contraseña con cada una
-    (primero la que tenga exactamente ese nombre de usuario) y entra la que coincida, en vez de rechazar
-    a todas. Así una cuenta registrada siempre puede volver a entrar.
-    """
+    """Acceso con correo o con nombre de usuario (sin distinguir mayúsculas)."""
 
     def authenticate(self, request, username=None, password=None, **kwargs):
         if username is None or password is None:
@@ -65,23 +51,12 @@ class EmailBackend(ModelBackend):
 
 
 def es_administrador(user):
-    """Única regla del servidor para saber si una cuenta es administradora de AgroAsesor.
-
-    Se exige sesión iniciada, cuenta activa e ``is_staff``: es el mismo criterio que ya usaban el panel, la carga de
-    cultivos base y la pasarela de la API, así que no se amplía ningún permiso. ``is_superuser`` no decide por sí solo
-    (da permisos sobre todos los modelos de Django Admin, que es otra cosa). Las cuentas que se registran, con
-    formulario o con Google, siempre nacen con ambos en ``False``; los administradores se asignan solo desde el
-    servidor (``manage.py administradores`` o ``createsuperuser``).
-    """
+    """Única regla del servidor para saber si una cuenta es administradora de AgroAsesor."""
     return bool(user and user.is_authenticated and user.is_active and user.is_staff)
 
 
 def destino_inicial(user):
-    """Ruta a la que va una persona al entrar: el panel si es administradora, el inicio si es agricultora.
-
-    Devuelve siempre el nombre de una ruta fija, nunca un valor que venga de la petición (``next``, campos del
-    formulario), así que no hay redirecciones abiertas ni forma de elegir el rol desde el navegador.
-    """
+    """Ruta a la que va una persona al entrar: el panel si es administradora, el inicio si es agricultora."""
     return 'admin_panel' if es_administrador(user) else 'dashboard'
 
 

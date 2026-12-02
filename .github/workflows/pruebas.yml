@@ -1,4 +1,4 @@
-# Pruebas automáticas de AgroAsesor: API Flask (pytest) y Django (incluida la integración Django → Flask).
+# Pruebas automáticas de AgroAsesor: API Flask (pytest) y Django.
 name: Pruebas
 
 on:
@@ -28,7 +28,7 @@ jobs:
         run: python scripts/verificar_integridad_catalogo.py
 
   django:
-    name: Django (integración con la API)
+    name: Django
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -42,8 +42,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt -r backend_flask/requirements.txt
-      - name: Integración Django → Flask
-        run: python manage.py test core.tests.test_api -v 2
+      - run: pip install -r requirements.txt
       - name: Suite completa de Django
         run: python manage.py test core

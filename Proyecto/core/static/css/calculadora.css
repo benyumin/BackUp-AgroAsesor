@@ -40,8 +40,7 @@
     color: var(--muted);
 }
 
-#tool-llevar .calc-dose-origin.is-adjusted,
-#tool-llevar .calc-dose-origin.is-manual {
+#tool-llevar .calc-dose-origin.is-adjusted {
     color: var(--muted);
 }
 
@@ -223,8 +222,6 @@
     gap: 8px 14px;
     margin: 0 0 12px;
     padding: 10px 12px;
-    border-radius: 12px;
-    background: #f8fafc;
 }
 
 #tool-llevar .calc-ctx-grid > div {
@@ -360,24 +357,16 @@
 .calc-hub {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
 }
 
 .calc-hub-card {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
-}
-
-.calc-hub-card h2 {
-    margin: 4px 0 0;
 }
 
 .calc-hub-card p {
-    margin: 0 0 6px;
     color: var(--muted);
-    line-height: 1.45;
     flex: 1 1 auto;
 }
 
@@ -423,12 +412,8 @@
 @media (max-width: 768px) {
     .calc-hub {
         grid-template-columns: 1fr;
-        gap: 14px;
     }
 
-    .calc-hub-card .btn-primary-agro {
-        width: 100%;
-    }
 }
 
 /* =====================================================================

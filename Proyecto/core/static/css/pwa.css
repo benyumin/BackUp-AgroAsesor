@@ -1,29 +1,4 @@
-/* Aplicación instalable (PWA): botón «Instalar», aviso discreto, hoja de pasos para iPhone y aviso de versión nueva.
-   Usa las variables de tema-figma.css (mismo verde, mismas esquinas y misma tipografía Outfit). No toca el resto del diseño. */
-
-.pwa-instalar {
-    display: block;
-    margin: 10px 0 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-weight: var(--fw-semibold);
-    color: var(--green);
-    text-align: left;
-    cursor: pointer;
-}
-
-.pwa-instalar[hidden] {
-    display: none;
-}
-
-.pwa-instalar:hover {
-    text-decoration: underline;
-}
-
 /* ── Aviso inferior (solo en pantallas chicas y solo en el navegador, nunca con la app ya instalada) ── */
-.pwa-aviso,
 .pwa-actualizacion {
     position: fixed;
     left: 12px;
@@ -44,20 +19,8 @@
     font-family: var(--font-sans);
 }
 
-.pwa-aviso[hidden],
 .pwa-actualizacion[hidden] {
     display: none;
-}
-
-.pwa-aviso-icono {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    background: var(--green, #0b6b4b);
-    color: #fff;
 }
 
 .pwa-aviso-texto {
@@ -96,29 +59,7 @@
     background: var(--forest-2, #095a3f);
 }
 
-.pwa-cerrar {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 0;
-    border-radius: 10px;
-    background: none;
-    color: var(--muted, #64748b);
-    font: inherit;
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-}
-
-.pwa-cerrar:hover {
-    background: var(--bg, #f6f8f7);
-}
-
-.pwa-boton:focus-visible,
-.pwa-cerrar:focus-visible,
-.pwa-instalar:focus-visible {
+.pwa-boton:focus-visible {
     outline: 3px solid var(--green-light, #34b27b);
     outline-offset: 2px;
 }
@@ -206,14 +147,7 @@
     font-size: 16px;
 }
 
-@media (min-width: 821px) {
-    .pwa-aviso {
-        display: none;
-    }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-    .pwa-aviso,
     .pwa-actualizacion {
         animation: pwa-subir .22s ease-out;
     }

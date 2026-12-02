@@ -1,23 +1,4 @@
-"""Importación controlada del catálogo agronómico desde un archivo JSON.
-
-Uso:
-    python manage.py importar_catalogo --plantilla catalogo.json   # crea una plantilla vacía
-    python manage.py importar_catalogo catalogo.json               # simulación (no guarda)
-    python manage.py importar_catalogo catalogo.json --aplicar     # guarda si todo es válido
-    python manage.py importar_catalogo data/ --aplicar             # carpeta con CSV (cultivos.csv, insumos.csv…)
-    python manage.py importar_catalogo data/insumos.csv --aplicar  # un CSV suelto
-    python manage.py importar_catalogo --categorias                # carga las categorías base de insumo
-
-CSV: separador «;» o «,», UTF-8, decimales con coma o punto, listas separadas por «|».
-Una celda vacía significa «sin dato» y nunca borra lo ya guardado.
-
-Reglas:
-- Cada registro se valida con ``full_clean()`` del modelo: un registro marcado como
-  verificado sin institución/fuente, URL y fecha es rechazado.
-- La importación es atómica: si un registro falla, no se guarda ninguno.
-- Los registros existentes (mismo nombre) no se modifican salvo con ``--actualizar``.
-- Nunca se generan valores por defecto para dosis, densidades ni ventanas.
-"""
+"""Importación controlada del catálogo agronómico desde un archivo JSON."""
 
 import csv
 import json
@@ -172,7 +153,7 @@ def _csv_value(path, line, key, value):
             raise ValueError
         if key in LIST_FIELDS:
             return [item.strip() for item in value.split('|') if item.strip()]
-        if key in INT_FIELDS or key.endswith('_mes') or key.endswith('_dia'):
+        if key in INT_FIELDS or key.endswith(('_mes', '_dia')):
             return int(value)
         if key in DECIMAL_FIELDS:
             return value.replace(',', '.') if ',' in value and '.' not in value else value

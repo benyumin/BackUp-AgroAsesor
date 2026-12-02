@@ -1,17 +1,4 @@
-"""Gestiona quiénes son los administradores del sistema (RF-04: tres integrantes del equipo).
-
-No existe registro público de administradores y este comando NUNCA crea cuentas ni contraseñas:
-solo marca como administradoras cuentas que ya existen. Siempre empieza en modo prueba.
-
-Uso (Docker):
-    docker exec agroasesor_hugo python manage.py administradores                      # lista las cuentas
-    docker exec agroasesor_hugo python manage.py administradores --asignar CORREO1 CORREO2 CORREO3
-    docker exec agroasesor_hugo python manage.py administradores --asignar CORREO1 CORREO2 CORREO3 --aplicar
-    docker exec agroasesor_hugo python manage.py administradores --quitar CORREO   (+ --aplicar)
-
-Si una cuenta todavía no existe, créala con tu propia contraseña (la escribes tú, no queda en ningún archivo):
-    docker exec -it agroasesor_hugo python manage.py createsuperuser
-"""
+"""Gestiona quiénes son los administradores del sistema (RF-04: tres integrantes del equipo)."""
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError

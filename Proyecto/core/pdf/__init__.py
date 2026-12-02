@@ -1,9 +1,4 @@
-"""Informes PDF de AgroAsesor, generados en el servidor con ReportLab.
-
-* ``base.InformePDF``: plantilla común (encabezado, pie, tipografía, colores, tablas y tarjetas).
-* ``informes``: el contenido de cada documento (cálculo, calendario, ficha de producto y reportes).
-* ``respuesta_pdf``: arma la respuesta HTTP ``application/pdf`` para descargar.
-"""
+"""Informes PDF de AgroAsesor, generados en el servidor con ReportLab."""
 
 from django.http import HttpResponse
 

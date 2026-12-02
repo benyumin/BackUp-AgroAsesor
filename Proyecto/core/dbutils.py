@@ -1,9 +1,4 @@
-"""Utilidades para trabajar con LA base de datos oficial de AgroAsesor.
-
-Regla del proyecto: existe una sola base de datos oficial, el archivo SQLite que vive en el
-volumen persistente de Docker (/data/db.sqlite3). Todo lo demás (db.sqlite3 sueltos, respaldos
-viejos) es solo archivo o copia de seguridad.
-"""
+"""Utilidades para trabajar con LA base de datos oficial de AgroAsesor."""
 
 import hashlib
 import os
@@ -82,13 +77,7 @@ def verificar_respaldo(ruta):
 
 
 def respaldar(prefijo='db', mantener=20, directorio=None):
-    """Copia consistente de la base (API de respaldo de SQLite, segura aunque la app esté encendida).
-
-    El respaldo se verifica (integridad y suma sha256, que queda en un archivo .sha256 al lado). Devuelve la
-    ruta del respaldo, o None si la base aún no existe. Si la verificación falla se borra la copia y se
-    lanza RuntimeError. Conserva solo los últimos ``mantener`` respaldos con ese prefijo (otros prefijos
-    nunca se borran).
-    """
+    """Copia consistente de la base (API de respaldo de SQLite, segura aunque la app esté encendida)."""
     origen = ruta_bd()
     if not origen.exists() or origen.stat().st_size == 0:
         return None

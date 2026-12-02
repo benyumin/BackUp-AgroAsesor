@@ -1,16 +1,4 @@
-"""Límite de intentos para el inicio de sesión, el registro y la recuperación de contraseña.
-
-Sin dependencias nuevas ni tablas nuevas: los contadores se guardan en la caché compartida firmada
-(``core.cache_compartida``), que es común a todas las instancias de Vercel. Cada contador es una ventana fija:
-el primer intento abre la ventana y, al llegar al máximo, se bloquea hasta que la ventana vence.
-
-* Las claves son códigos HMAC opacos: en la base no quedan direcciones IP, correos ni nombres de usuario.
-* Si la base falla, el límite se omite (se deja constancia en el log) en lugar de impedir el acceso a todos.
-* La IP del visitante solo se toma de ``X-Forwarded-For`` cuando hay un proxy de confianza (Vercel o
-  ``DJANGO_CONFIAR_PROXY_HTTPS``); si no, se usa ``REMOTE_ADDR``, que el navegador no puede falsificar.
-
-Los límites (máximo, ventana) se configuran en ``settings.LIMITE_*``.
-"""
+"""Límite de intentos para el inicio de sesión, el registro y la recuperación de contraseña."""
 
 import logging
 import math

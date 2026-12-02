@@ -56,10 +56,7 @@
     return loader;
   }
 
-  // Opciones del mapa de dibujo (Leaflet). Con Google Maps activo, Google maneja TODOS los gestos (rueda, arrastre,
-  // dos dedos, doble clic y sus botones + y −) con su animación oficial, y Leaflet solo sigue su cámara para mantener
-  // los polígonos en su lugar: los gestos de Leaflet se apagan, así que ningún evento se procesa dos veces.
-  // Sin Google (mapa de respaldo) Leaflet maneja los gestos y la rueda avanza un nivel por paso.
+  // Opciones del mapa de dibujo (Leaflet).
   const MAP_OPTIONS = { zoomControl: true, zoomAnimation: false, scrollWheelZoom: false, zoomSnap: 1, zoomDelta: 1 };
   const GESTURES = ['dragging', 'touchZoom', 'doubleClickZoom', 'boxZoom', 'keyboard'];
   const WHEEL_STEP_MS = 70; // tiempo mínimo entre dos niveles de zoom con la rueda (solo mapa de respaldo)

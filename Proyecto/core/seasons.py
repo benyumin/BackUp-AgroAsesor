@@ -1,16 +1,4 @@
-"""Asignación de cultivos a potreros por temporada, con trazabilidad.
-
-El potrero conserva en sus campos ``cultivo``, ``variedad``, ``fecha_siembra`` y
-``fecha_cosecha`` una *instantánea* del cultivo vigente, porque varios módulos
-(dashboard, calculadoras y calendario) la leen directamente. El historial real
-queda en ``TemporadaCultivo``: cada cambio de cultivo crea una temporada nueva y
-las anteriores nunca se borran ni se sobrescriben.
-
-La planificación del potrero (cuántos de sus tres pasos están hechos y cuál es la siguiente acción) se calcula
-siempre sobre la *temporada vigente* —la más reciente— con ``planning_state``. Solo los potreros antiguos, que aún no
-tienen ninguna temporada, usan como respaldo los datos del propio potrero. La instantánea del potrero se mantiene
-sincronizada con la temporada vigente y nunca con una temporada anterior.
-"""
+"""Asignación de cultivos a potreros por temporada, con trazabilidad."""
 
 from datetime import date, timedelta
 
@@ -21,7 +9,6 @@ from django.utils import timezone
 from .models import Cultivo, PredioHistorial, Potrero, TemporadaCultivo
 
 PLAN_TOTAL = 3  # pasos de la planificación: cultivo, fecha de siembra y fecha de cosecha
-FINISHED_STATES = (TemporadaCultivo.Estado.COSECHADA, TemporadaCultivo.Estado.CERRADA)
 DOUBLE_SUBMIT_WINDOW = timedelta(seconds=30)  # dos envíos idénticos tan seguidos son un doble clic, no dos temporadas
 
 
@@ -50,12 +37,7 @@ def vigente_season(plot):
 
 
 def planning_state(plot):
-    """Progreso de la planificación del potrero, calculado en un único lugar.
-
-    Los tres pasos son: cultivo, fecha de siembra y fecha de cosecha. Se leen de la temporada vigente cuando
-    corresponde al cultivo actual del potrero; si el potrero es antiguo y todavía no tiene temporadas (o su cultivo
-    fue retirado), se leen de los campos del propio potrero. Sin cultivo no hay planificación que medir.
-    """
+    """Progreso de la planificación del potrero, calculado en un único lugar."""
     latest = vigente_season(plot)
     has_crop = bool(plot.cultivo_id)
     season = latest if latest is not None and has_crop and latest.cultivo_id == plot.cultivo_id else None
@@ -131,12 +113,7 @@ def assign_crop(
     notes='',
     close_previous=True,
 ):
-    """Crea una temporada nueva para ``plot`` y actualiza la instantánea del potrero.
-
-    Lanza ``ValidationError`` con mensajes en español cuando los datos no son
-    válidos. Nunca modifica temporadas anteriores salvo para cerrarlas cuando
-    ``close_previous`` es verdadero y el usuario cambia de temporada.
-    """
+    """Crea una temporada nueva para ``plot`` y actualiza la instantánea del potrero."""
     # of=('self',): «cultivo» es opcional y PostgreSQL no admite FOR UPDATE sobre el lado opcional de la unión.
     plot = Potrero.objects.select_for_update(of=('self',)).select_related('predio', 'cultivo').get(pk=plot.pk)
     if plot.predio.propietario_id != user.pk:
@@ -206,11 +183,7 @@ def assign_crop(
 
 @transaction.atomic
 def update_current_dates(plot, user, season, *, sowing_date, harvest_date, status=None):
-    """Actualiza fechas reales de la temporada vigente sin crear otra.
-
-    Se usa cuando el agricultor registra desde el calendario las fechas de la
-    temporada que ya tiene asignada. El cambio queda en el historial del predio.
-    """
+    """Actualiza fechas reales de la temporada vigente sin crear otra."""
     plot = Potrero.objects.select_for_update().select_related('predio').get(pk=plot.pk)
     if plot.predio.propietario_id != user.pk or season.potrero_id != plot.pk:
         raise ValidationError('La temporada no pertenece a tu cuenta.')
@@ -249,12 +222,7 @@ def update_current_dates(plot, user, season, *, sowing_date, harvest_date, statu
 
 
 def record_form_crop_change(plot, previous):
-    """Conserva trazabilidad cuando el cultivo se cambia desde el formulario del potrero.
-
-    ``previous`` es un diccionario con ``cultivo_id``, ``cultivo``, ``variedad``,
-    ``fecha_siembra`` y ``fecha_cosecha`` anteriores al guardado (o ``None`` para
-    un potrero nuevo). Solo crea temporadas; nunca borra ni modifica las existentes.
-    """
+    """Conserva trazabilidad cuando el cultivo se cambia desde el formulario del potrero."""
     previous = previous or {}
     if plot.cultivo_id == previous.get('cultivo_id') or not plot.cultivo_id:
         return None
@@ -300,13 +268,7 @@ def _season_snapshot(season):
 
 
 def season_form_initial(plot, season=None):
-    """Valores que el formulario de temporada muestra donde todavía no hay dato.
-
-    Un potrero antiguo (con cultivo pero sin temporadas) o una temporada vigente sin fechas parten de lo que el potrero
-    ya tiene registrado, de modo que completar la planificación sea revisar y guardar, no volver a escribir. Es solo
-    lo que se muestra: nada se guarda hasta que el usuario envía el formulario, y una temporada anterior nunca toma
-    datos del potrero porque ese potrero ya describe otra temporada.
-    """
+    """Valores que el formulario de temporada muestra donde todavía no hay dato."""
     initial = {}
     latest = vigente_season(plot)
     if season is None:
@@ -349,17 +311,7 @@ def _sync_plot_snapshot(plot, season):
 
 @transaction.atomic
 def save_season_form(plot, user, season):
-    """Guarda una temporada ya validada por ``TemporadaCultivoForm`` y mantiene coherente al potrero.
-
-    * Nueva temporada: pasa a ser la vigente. Un potrero antiguo con otro cultivo conserva ese cultivo como
-      temporada cerrada antes de continuar; si es el mismo cultivo, la nueva temporada lo representa y no se duplica.
-    * Dos envíos idénticos seguidos (doble clic) no crean dos temporadas.
-    * Editar la temporada vigente actualiza también la instantánea del potrero. Editar una temporada anterior solo
-      cambia esa temporada: los datos vigentes del potrero no se tocan.
-    * Las demás temporadas no se modifican. Cada cambio queda en ``PredioHistorial``.
-
-    Devuelve ``{'season', 'created', 'current', 'duplicate', 'synced'}``.
-    """
+    """Guarda una temporada ya validada por ``TemporadaCultivoForm`` y mantiene coherente al potrero."""
     # of=('self',): «cultivo» es opcional y PostgreSQL no admite FOR UPDATE sobre el lado opcional de la unión.
     plot = Potrero.objects.select_for_update(of=('self',)).select_related('predio', 'cultivo').get(pk=plot.pk)
     if plot.predio.propietario_id != user.pk or (season.potrero_id and season.potrero_id != plot.pk):

@@ -1,0 +1,834 @@
+/* predios.css, parte -0 de 6: panel de informacion seleccionada y acciones del mapa. Se carga en orden junto a las otras 5 partes. */
+/* Panel «Información seleccionada» compacto: datos clave en casillas y el resto plegado (menos scroll en el celular). */
+.terrain-keys {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 8px 0 10px;
+}
+
+.terrain-key {
+    display: grid;
+    align-content: start;
+    gap: 1px;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: #fff;
+}
+
+/* Casillas anchas: etiqueta a la izquierda y valor a la derecha en una sola línea (la barra de avance va debajo). */
+.terrain-key.is-wide {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 1px 10px;
+}
+
+.terrain-key.is-wide strong {
+    text-align: right;
+}
+
+.terrain-key.is-wide .terrain-meter {
+    grid-column: 1 / -1;
+}
+
+.terrain-key span {
+    color: var(--muted);
+    font-size: .72rem;
+    font-weight: var(--fw-semibold);
+}
+
+.terrain-key strong {
+    color: var(--green-dark);
+    font-size: .95rem;
+    font-weight: var(--fw-semibold);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.terrain-meter {
+    display: block;
+    width: 100%;
+    height: 6px;
+    margin-top: 5px;
+    accent-color: var(--green);
+}
+
+.terrain-line {
+    margin: 2px 0 8px;
+    color: var(--muted);
+}
+
+.terrain-line strong {
+    color: var(--green-dark);
+    font-size: 1.25rem;
+    font-weight: var(--fw-semibold);
+}
+
+.terrain-fold {
+    margin: 0 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.terrain-fold > summary {
+    cursor: pointer;
+    padding: 9px 12px;
+    color: var(--green-dark);
+    font-size: .9rem;
+    font-weight: var(--fw-semibold);
+}
+
+.terrain-fold-body {
+    padding: 0 12px 10px;
+}
+
+.terrain-fold .terrain-facts {
+    margin: 0 0 8px;
+    font-size: .88rem;
+}
+
+.terrain-fold .terrain-tool-links {
+    gap: 0 4px;
+    margin: 4px 0 2px;
+}
+
+.terrain-fold .terrain-tool-label {
+    flex-basis: 100%;
+}
+
+.terrain-fold .btn-compact {
+    min-height: 32px;
+}
+
+.selected-terrain .terrain-no-crop {
+    margin: 8px 0 10px;
+    padding: 10px 12px;
+}
+
+.selected-terrain .plot-actions {
+    gap: 8px;
+    margin: 0 0 8px;
+}
+
+.selected-terrain .plot-actions > a {
+    flex: 1 1 110px;
+    justify-content: center;
+    text-align: center;
+}
+
+.selected-terrain .plot-actions > a:first-child:not(:last-child) {
+    flex-grow: 2;
+}
+
+.season-list {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.season-list li {
+    display: grid;
+    gap: 2px;
+    padding: 8px 10px;
+    border-left: 3px solid var(--line);
+    background: #fafbf9;
+    border-radius: 6px;
+    font-size: 0.9rem;
+}
+
+.season-list li.is-current {
+    border-left-color: var(--green);
+    background: var(--green-soft);
+}
+
+.season-list small {
+    color: var(--muted);
+}
+
+.map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    font-size: 0.86rem;
+    color: var(--muted);
+}
+
+.map-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.map-legend-swatch {
+    width: 22px;
+    height: 12px;
+    border-radius: 3px;
+    display: inline-block;
+}
+
+.map-legend-swatch.farm {
+    border: 2px dashed #3d6e8c;
+    background: rgba(141, 170, 196, 0.15);
+}
+
+.map-legend-swatch.plot {
+    border: 2px solid #6f7d69;
+    background: rgba(196, 207, 189, 0.5);
+}
+
+.map-legend-swatch.plot-crop {
+    border: 2px solid #2f6b3f;
+    background: rgba(124, 176, 122, 0.6);
+}
+
+.map-legend-swatch.selected {
+    border: 3px solid #c9a227;
+    background: rgba(85, 168, 92, 0.6);
+}
+
+.leaflet-tooltip.plot-label {
+    background: rgba(255, 255, 255, 0.88);
+    border: 0;
+    border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+    color: var(--green-dark);
+    font-weight: var(--fw-semibold);
+    font-size: 0.78rem;
+    padding: 2px 6px;
+    white-space: nowrap;
+}
+
+.leaflet-tooltip.plot-label::before {
+    display: none;
+}
+
+.farm-map.hide-plot-labels .leaflet-tooltip.plot-label {
+    display: none;
+}
+
+.crop-dialog {
+    border: 0;
+    border-radius: 18px;
+    padding: 0;
+    width: min(820px, calc(100vw - 32px));
+    box-shadow: 0 24px 60px rgba(20, 40, 25, 0.28);
+}
+
+.crop-dialog:modal {
+    width: min(820px, calc(100vw - 32px));
+}
+
+.crop-dialog::backdrop {
+    background: rgba(20, 35, 25, 0.45);
+}
+
+.crop-dialog-form {
+    padding: 22px 24px;
+    display: grid;
+    gap: 12px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+}
+
+.crop-dialog-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.crop-dialog-head h2 {
+    margin: 2px 0 0;
+    color: var(--green-dark);
+}
+
+.icon-close {
+    border: 0;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 1.3rem;
+    cursor: pointer;
+}
+
+.crop-dialog-context {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 8px 12px;
+    background: #f5f8f4;
+    border-radius: 12px;
+}
+
+.crop-dialog-context dt {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: var(--fw-semibold);
+}
+
+.crop-dialog-context dd {
+    margin: 2px 0 0;
+    font-weight: var(--fw-semibold);
+    overflow-wrap: anywhere;
+}
+
+.crop-dialog-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+}
+
+.crop-dialog-wide {
+    grid-column: 1 / -1;
+}
+
+.crop-close-previous {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 0.92rem;
+    color: var(--muted);
+}
+
+.crop-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+    .crop-dialog-context {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .crop-dialog,
+    .crop-dialog:modal {
+        width: 100vw;
+        max-width: none;
+        height: 100dvh;
+        max-height: none;
+        border-radius: 0;
+        top: 0;
+    }
+
+    .crop-dialog-form {
+        max-height: 100dvh;
+        min-height: 100dvh;
+        padding: 16px;
+        align-content: start;
+    }
+
+    .crop-dialog-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.overview-hint {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin: 0 0 8px;
+}
+
+.overview-plots {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.overview-plot {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.overview-plot:hover {
+    border-color: var(--green-light);
+    background: #f8fbf7;
+}
+
+.overview-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    flex: 0 0 14px;
+    background: #c4cfbd;
+    border: 2px solid #6f7d69;
+}
+
+.overview-swatch.has-crop {
+    background: #7cb07a;
+    border-color: #2f6b3f;
+}
+
+.overview-text {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+}
+
+.overview-text strong {
+    color: var(--green-dark);
+}
+
+.overview-text small {
+    color: var(--muted);
+}
+
+.overview-status {
+    font-size: 0.78rem;
+    font-weight: var(--fw-semibold);
+    color: var(--green-dark);
+    background: var(--green-soft);
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+}
+
+/* Tarjeta «Perímetro listo» en la columna derecha del registro de predio. */
+.perimeter-confirmation {
+    margin: 0 0 14px;
+    padding: 16px;
+    border: 1px solid #cfe3c7;
+    border-radius: 13px;
+    background: linear-gradient(145deg, #f5faf1, #e9f4e4);
+    box-shadow: 0 4px 14px rgba(30, 61, 40, .07);
+}
+
+.perimeter-confirmation #confirm-area {
+    white-space: pre-line;
+    font-size: 1.12rem;
+}
+
+.perimeter-confirmation .confirmation-actions {
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.perimeter-confirmation .confirmation-actions .button {
+    width: 100%;
+    justify-content: center;
+    gap: 8px;
+}
+
+.perimeter-confirmation #confirm-and-continue {
+    min-height: 48px;
+    font-size: 1rem;
+    font-weight: var(--fw-semibold);
+    box-shadow: 0 6px 16px rgba(37, 91, 55, .22);
+}
+
+.perimeter-confirmation .confirmation-actions svg {
+    width: 17px;
+    height: 17px;
+}
+
+/* Panel «Datos del predio»: campos del usuario, medición calculada y acción principal. */
+.predio-fields {
+    display: grid;
+    gap: 2px;
+}
+
+.predio-fields .req {
+    color: #b3402f;
+    font-weight: var(--fw-semibold);
+}
+
+.predio-fields small {
+    color: var(--muted);
+    font-size: .78rem;
+}
+
+.form-submit-row.is-stacked {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.form-submit-row.is-stacked .terrain-submit {
+    width: 100%;
+    justify-content: center;
+    min-height: 50px;
+    font-size: 1rem;
+    font-weight: var(--fw-semibold);
+}
+
+.form-submit-row.is-stacked>span {
+    justify-content: center;
+    text-align: center;
+}
+
+/* ¿Cómo deseas organizar tu predio? · un solo bloque compacto: texto a la izquierda, dos opciones a la derecha */
+.use-card {
+    display: grid;
+    grid-template-columns: minmax(210px, .8fr) minmax(0, 2fr);
+    gap: 12px 24px;
+    align-items: center;
+    margin-bottom: 14px;
+    padding: 14px 18px;
+    border-color: #cfe3c7;
+    background: linear-gradient(100deg, #f1f8ee, #fff 85%);
+}
+
+.use-copy {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    min-width: 0;
+}
+
+.use-title {
+    margin: 0;
+    color: var(--green-dark);
+    font-size: 1.18rem;
+    line-height: 1.25;
+}
+
+.use-copy p {
+    margin: 0;
+    color: var(--muted);
+    font-size: .88rem;
+    line-height: 1.4;
+}
+
+.use-later {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    margin: 0 0 -6px -8px;
+    padding: 4px 8px;
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: .88rem;
+    font-weight: var(--fw-semibold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.use-later:hover {
+    background: var(--green-soft);
+    color: var(--green-dark);
+}
+
+.use-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 10px;
+    min-width: 0;
+}
+
+/* Con una sola opción (predio sin perímetro) ocupa todo el ancho disponible */
+.use-options:has(> .use-option:only-child) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.use-option {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.use-option h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--green-dark);
+    font-size: 1rem;
+}
+
+.use-option h3 svg {
+    width: 18px;
+    height: 18px;
+}
+
+.use-option p {
+    margin: 0;
+    color: var(--muted);
+    font-size: .85rem;
+    line-height: 1.35;
+}
+
+.use-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-end;
+    margin-top: auto;
+}
+
+.use-field {
+    flex: 1 1 160px;
+    margin: 0;
+    gap: 3px;
+}
+
+.use-form button {
+    flex: 1 1 auto;
+}
+
+.use-field span {
+    color: var(--muted);
+    font-size: .78rem;
+}
+
+.use-option .btn-primary-agro,
+.use-option .btn-secondary-agro {
+    justify-content: center;
+    min-height: 44px;
+    white-space: nowrap;
+}
+
+.use-option>a.btn-primary-agro,
+.use-option>a.btn-secondary-agro {
+    width: 100%;
+    margin-top: auto;
+}
+
+@media (max-width: 1100px) {
+    .use-card {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .use-later {
+        margin-bottom: 0;
+    }
+}
+
+@media (max-width: 760px) {
+    .use-options {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .use-card {
+        gap: 8px;
+        padding: 12px;
+    }
+
+    .use-title {
+        font-size: 1.08rem;
+    }
+
+    .use-copy p {
+        font-size: .84rem;
+    }
+
+    .use-options {
+        gap: 8px;
+    }
+
+    .use-option {
+        gap: 4px;
+        padding: 10px 12px;
+    }
+
+    .use-option p {
+        font-size: .82rem;
+    }
+
+    .use-option .btn-primary-agro,
+    .use-option .btn-secondary-agro {
+        width: 100%;
+    }
+
+    .use-later {
+        min-height: 32px;
+    }
+
+    /* La acción principal de la ficha y el menú «⋯» comparten fila en vez de apilarse */
+    .detail-head-actions {
+        width: 100%;
+    }
+
+    .detail-head-actions .btn-primary-agro,
+    .detail-head-actions .btn-secondary-agro {
+        flex: 1 1 140px;
+        width: auto;
+    }
+}
+
+/* ── Registro de predio: pantalla ordenada (herramientas agrupadas, ayuda en acordeón, avisos discretos) ── */
+.map-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin: 10px 0;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fafcf8;
+}
+
+.map-toolbar .tool-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.map-toolbar .tool-group-aux {
+    margin-left: auto;
+    padding-left: 12px;
+    border-left: 1px solid var(--line);
+}
+
+.map-toolbar .tool-group-aux button {
+    border-color: transparent;
+    background: transparent;
+    color: var(--green-dark);
+    font-weight: var(--fw-semibold);
+}
+
+.map-toolbar .tool-group-aux button:hover:not(:disabled) {
+    background: #edf5e9;
+}
+
+.map-toolbar button {
+    min-height: 38px;
+}
+
+.map-toolbar #finish-perimeter:not(:disabled):not([hidden]) {
+    border-color: var(--green-dark);
+    background: var(--green-dark);
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(30, 61, 40, .16);
+}
+
+.map-toolbar:has(#finish-perimeter:not(:disabled):not([hidden])) #draw-perimeter {
+    border-color: var(--line);
+    background: #fff;
+    color: var(--green-dark);
+}
+
+.map-toolbar.is-predio button:disabled {
+    display: none;
+}
+
+.map-toolbar.is-predio:has(#accept-perimeter:not([hidden])) #edit-perimeter,
+.map-toolbar.is-predio:has(#edit-perimeter:not([hidden])) #draw-perimeter,
+.map-card[data-reg-state="confirm"] .map-toolbar.is-predio #draw-perimeter {
+    display: none;
+}
+
+.map-toolbar.is-predio:has(#edit-perimeter:not([hidden])) #edit-perimeter {
+    background: #edf5e9;
+    color: var(--green-dark);
+}
+
+.map-confirmed-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 0;
+    color: var(--green-dark);
+    font-size: .86rem;
+    font-weight: var(--fw-semibold);
+}
+
+.map-confirmed-line[hidden] {
+    display: none;
+}
+
+.map-confirmed-line svg {
+    width: 16px;
+    height: 16px;
+}
+
+.form-submit-row.is-stacked {
+    gap: 6px;
+}
+
+.form-submit-row.is-stacked .terrain-submit {
+    margin-bottom: 4px;
+}
+
+.form-submit-row .save-note {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 5px;
+    margin: 0;
+    text-align: center;
+    line-height: 1.4;
+}
+
+.form-submit-row .save-note {
+    color: var(--muted);
+    font-size: .74rem;
+}
+
+.form-submit-row .save-note svg {
+    flex: 0 0 12px;
+    width: 12px;
+    height: 12px;
+    margin-top: 2px;
+    color: inherit;
+}
+
+@media (max-width: 900px) {
+
+    /* Móvil/tablet: Mapa → Medición → Datos → Guardar */
+    #terrain-form {
+        display: flex;
+        flex-direction: column;
+    }
+
+    #terrain-form #map-form-summary {
+        order: -1;
+    }
+
+    #terrain-form .form-submit-row {
+        order: 2;
+    }
+
+    .map-toolbar .tool-group-aux {
+        margin-left: 0;
+        padding-left: 0;
+        border-left: 0;
+    }
+}
+
+@media (max-width: 560px) {
+    .map-toolbar {
+        display: flex;
+    }
+
+    .map-toolbar .tool-group {
+        flex: 1 1 100%;
+    }
+
+    .map-toolbar .tool-group button {
+        flex: 1 1 auto;
+    }
+}
+

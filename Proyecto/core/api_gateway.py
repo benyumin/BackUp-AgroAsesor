@@ -1,16 +1,4 @@
-"""Puerta de enlace Django → API Flask (``/api/v1/...``).
-
-Django sigue siendo el ÚNICO sistema de cuentas y sesiones. Esta vista:
-
-* comprueba la sesión de Django (y el CSRF de Django en POST/PATCH/DELETE: no está exenta);
-* reenvía la petición a la API Flask (URL fija en ajustes, nunca elegida por el visitante);
-* firma el reenvío con HMAC-SHA256 indicando quién es el usuario y si es admin (la API no vuelve a pedir contraseña);
-* descarta cualquier cabecera ``X-AgroAsesor-*`` que venga del navegador.
-
-Sin ``AGROASESOR_API_URL`` y ``AGROASESOR_INTERNAL_SECRET`` (≥ 32 caracteres) responde 503 y no reenvía nada.
-La definición de la firma debe coincidir con ``backend_flask/app/security/gateway.py`` (hay una prueba con un
-vector fijo en ambos lados).
-"""
+"""Puerta de enlace Django → API Flask (``/api/v1/...``)."""
 
 import hashlib
 import hmac

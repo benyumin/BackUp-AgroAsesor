@@ -91,14 +91,6 @@
 
 /* Vértices de edición más grandes en pantallas táctiles */
 @media (pointer: coarse) {
-    .leaflet-container .marker-icon,
-    .leaflet-container .marker-icon-middle {
-        width: 26px !important;
-        height: 26px !important;
-        margin-left: -13px !important;
-        margin-top: -13px !important;
-    }
-
     .map-view-switch button {
         min-height: 44px;
         padding: 9px 14px;

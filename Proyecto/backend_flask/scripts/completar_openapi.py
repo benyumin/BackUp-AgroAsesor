@@ -1,10 +1,4 @@
-"""Completa openapi.yaml con descripciones, ejemplos REALES de solicitud y respuesta, códigos de error y fuente.
-
-Los ejemplos no se escriben a mano: el script llama a cada endpoint de la propia API con una base de PRUEBA
-(tests/helpers.py) y copia la respuesta obtenida. Así la documentación no puede inventar datos.
-
-Uso (desde Proyecto/backend_flask):  python scripts/completar_openapi.py
-"""
+"""Completa openapi.yaml con descripciones, ejemplos REALES de solicitud y respuesta, códigos de error y fuente."""
 
 from __future__ import annotations
 

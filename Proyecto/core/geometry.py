@@ -49,8 +49,7 @@ def coordinates_from_geojson(value):
     ring = rings[0]
     if len(ring) < 4 or ring[0] != ring[-1]:
         raise ValidationError('El anillo GeoJSON debe estar cerrado.')
-    ring = ring[:-1]
-    return ring
+    return ring[:-1]
 
 
 def polygon_geojson(coordinates):

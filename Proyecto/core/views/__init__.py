@@ -1,20 +1,4 @@
-"""Vistas de AgroAsesor, separadas por área funcional.
-
-Cada módulo agrupa las pantallas de un área (predios, actividades, calculadora, etc.). Este archivo vuelve a
-exportar las vistas para que ``AgroAsesor/urls.py`` siga usando ``views.<nombre>`` sin cambios.
-
-Dependencias entre módulos (sin ciclos)::
-
-    base ──► contexto_predios          (menú, ruta guiada y armado de página)
-    cuentas, inicio, predios, actividades, calculadora,
-    calendario, reportes, catalogo, administracion ──► base / contexto_predios
-    inicio ──► reportes                (resumen de los últimos cálculos)
-
-La lógica que no es de pantalla vive fuera de este paquete: ``core.calculos`` (cálculos agrícolas),
-``core.seasons`` (temporadas), ``core.geometry`` (superficies y contornos), ``core.agronomy`` (fechas de siembra),
-``core.catalog`` (catálogo de cultivos e insumos), ``core.search`` (buscador) y ``core.registros`` (eliminar,
-archivar y restaurar predios y potreros).
-"""
+"""Vistas de AgroAsesor, separadas por área funcional."""
 from .actividades import (  # noqa: F401
     ACTIVITY_GUIDANCE,
     activity_change_status,
@@ -79,7 +63,6 @@ from .inicio import (  # noqa: F401
     dashboard,
 )
 from .predios import (  # noqa: F401
-    mapa_prueba,
     RESUBMIT_WINDOW,
     potrero_api,
     potrero_assign_crop,

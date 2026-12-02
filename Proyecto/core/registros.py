@@ -1,15 +1,4 @@
-"""Eliminar, archivar y restaurar predios y potreros sin perder información relacionada.
-
-Reglas (las mismas para la página de confirmación, la ventana emergente y el servidor):
-
-* **Eliminar** borra el registro de forma definitiva y solo se permite si no tiene información asociada:
-  - un potrero, sin actividades, cálculos guardados ni temporadas;
-  - un predio, sin potreros (ni siquiera archivados).
-  El historial del predio nunca se borra: se conserva con su resumen y se agrega una línea «eliminado».
-* **Archivar** está siempre disponible: el registro deja de aparecer en listas, mapas, calculadoras, agenda y
-  reportes, pero todo lo asociado se conserva y vuelve al **restaurar**.
-* Solo el dueño del predio puede hacer estas acciones (las vistas buscan el registro filtrando por dueño).
-"""
+"""Eliminar, archivar y restaurar predios y potreros sin perder información relacionada."""
 
 from dataclasses import dataclass, field
 

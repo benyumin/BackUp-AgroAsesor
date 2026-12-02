@@ -86,8 +86,7 @@
 .app-body .btn-primary-agro,
 .app-body .btn-secondary-agro,
 .app-body .btn-ghost-agro,
-.app-body .btn-danger-agro,
-.app-body .btn-disabled {
+.app-body .btn-danger-agro {
     border-radius: 14px;
     font-weight: var(--fw-semibold);
 }

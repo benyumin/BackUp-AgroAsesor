@@ -1,12 +1,4 @@
-"""Búsqueda unificada de AgroAsesor (se resuelve en el servidor).
-
-Una sola lógica atiende al buscador de la barra superior y a la página «Buscar»: cultivos, semillas,
-insumos y, solo del usuario autenticado, sus predios y potreros.
-
-Trabaja sobre los mismos datos que ya arma cada página (``catalog_payload`` y ``farm_payload``), de modo
-que no consulta la base dos veces y nunca ve predios de otras cuentas: ``farm_payload`` ya viene filtrado
-por propietario. No inventa cifras ni resultados: cada tarjeta muestra solo lo que existe en esos datos.
-"""
+"""Búsqueda unificada de AgroAsesor (se resuelve en el servidor)."""
 
 import unicodedata
 from collections import Counter
@@ -493,7 +485,7 @@ def run_search(catalog, farms, params):
         return sorted(items, key=lambda item: (item['folded_title'], item['kind']))
 
     # Conteos de las pestañas: consideran la consulta y el cultivo elegido, para que cada número sea real.
-    shared = {**{key: '' for key in filters}, 'cultivo': filters['cultivo']}
+    shared = {**dict.fromkeys(filters, ''), 'cultivo': filters['cultivo']}
     tab_counts = {}
     for key in ('cultivos', 'semillas', 'insumos', 'predios'):
         tab_counts[key] = len([item for item in matching(built[key], False) if _passes(item, 'todos', shared)])
@@ -593,7 +585,7 @@ def run_search(catalog, farms, params):
         search_items=decorate(list(page.object_list), tokens),
         search_page_query=urlencode({k: v for k, v in page_params.items() if v not in ('', None)}),
         search_filter_options=filter_options(tab, built, catalog),
-        search_tab_label=dict((key, label) for key, label, _ in TABS)[tab],
+        search_tab_label={key: label for key, label, _ in TABS}[tab],
     )
     return context
 

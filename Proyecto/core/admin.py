@@ -408,6 +408,10 @@ class PredioHistorialAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
         return False
 
+    def has_change_permission(self, request, obj=None):
+        # PredioHistorial.save() prohíbe modificar registros existentes: solo lectura, sin botón Guardar.
+        return False
+
     def has_delete_permission(self, request, obj=None):
         return False
 

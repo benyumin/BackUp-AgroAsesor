@@ -1,9 +1,4 @@
-"""Presentación del catálogo de productos: tarjetas de categoría, tarjetas de producto, ficha técnica y paginación.
-
-Aquí se decide QUÉ se muestra y CON QUÉ palabras, para que la página, el PDF y las pruebas cuenten lo mismo.
-No se consulta la base de datos ni se dibuja HTML. Regla de oro: un dato que no existe se explica (y de dónde
-debería venir), no se inventa ni se rellena con «--» o «No registrado».
-"""
+"""Presentación del catálogo de productos: tarjetas de categoría, tarjetas de producto, ficha técnica y paginación."""
 
 from django.core.exceptions import ObjectDoesNotExist
 
@@ -484,18 +479,11 @@ def ficha_producto(insumo, hoy=None):
     }
 
 
-# ---------------------------------------------------------------------------------------------------------------
-# Paginación: cinco productos por página y, como máximo, seis páginas por lista
-# ---------------------------------------------------------------------------------------------------------------
+# --------------------------------------------------------------------------------------------------------------- Paginación:
 
 
 def paginador(total, pagina, por_pagina, maximo_paginas, url_de):
-    """Paginador del catálogo: ``por_pagina`` productos por página y, como máximo, ``maximo_paginas`` páginas.
-
-    ``total`` es el número de productos que coinciden con la búsqueda y los filtros (no solo los que se alcanzan a
-    ver). Pasado el tope, el resto no se borra: se encuentra buscando por nombre o fabricante o filtrando.
-    ``url_de(n)`` arma el enlace a la página ``n`` conservando los filtros.
-    """
+    """Paginador del catálogo: ``por_pagina`` productos por página y, como máximo, ``maximo_paginas`` páginas."""
     total = max(int(total), 0)
     visibles = min(total, por_pagina * maximo_paginas)
     paginas = max(1, -(-visibles // por_pagina))

@@ -3,15 +3,16 @@
   const root = document.querySelector('.decision-center');
   if (!root) return;
 
-  function readJson(id, fallback) {
-    const node = document.getElementById(id);
-    if (!node) return fallback;
-    try {
-      return JSON.parse(node.textContent) || fallback;
-    } catch (error) {
-      return fallback;
-    }
-  }
+  const {
+    readJson,
+    fmt,
+    safeUrl,
+    sagEstado,
+    isPhyto,
+    belongsToCrop,
+    verifiedPhytoFor,
+    missingData,
+  } = window.AgroUtils;
 
   const catalog = readJson('agro-catalog', {});
   const farm = readJson('agro-farms', { predios: [], plots: [] });
@@ -22,8 +23,6 @@
   const products = (catalog.insumos || []).filter((item) => item.usable !== false && item.active !== false);
   const allProducts = catalog.insumos || [];
   const categoryLabels = catalog.categoryLabels || {};
-  const PHYTO = new Set(['herbicide', 'fungicide', 'insecticide']);
-  const PHYTO_UNITS = ['kg/ha', 'g/ha', 'L/ha', 'mL/ha'];
   const params = new URLSearchParams(window.location.search);
   // «potrero» es el nombre público del parámetro; «plot» se mantiene por compatibilidad con enlaces anteriores.
   if (!params.has('plot') && params.has('potrero')) params.set('plot', params.get('potrero'));
@@ -36,20 +35,6 @@
     if (className) node.className = className;
     if (text !== undefined && text !== null) node.textContent = text;
     return node;
-  }
-  function fmt(value, digits) {
-    const number = Number(value);
-    if (!Number.isFinite(number)) return '—';
-    return number.toLocaleString('es-CL', { maximumFractionDigits: digits === undefined ? 2 : digits });
-  }
-  function safeUrl(value) {
-    if (!value) return '';
-    try {
-      const url = new URL(value, window.location.origin);
-      return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
-    } catch (error) {
-      return '';
-    }
   }
   function cropById(id) {
     return crops.find((crop) => String(crop.id) === String(id)) || null;
@@ -67,71 +52,12 @@
     allProducts.push(item);
     if (item.usable !== false && item.active !== false) products.push(item);
   }
-  // Estado en la lista SAG (vigente, histórico o sin registro) con los textos comunes de catalogo-sag.js.
-  function sagEstado(item) {
-    return window.AgroCatalogoSAG ? window.AgroCatalogoSAG.estado(item) : { key: '', short: '', long: '' };
-  }
   // Unidades que el servidor convierte entre sí (core/calculos.py): kg ↔ g y L ↔ mL.
   const UNIT_DIMENSION = { kg: 'masa', g: 'masa', l: 'volumen', ml: 'volumen', unidades: 'conteo' };
   function dimension(unit) {
     return UNIT_DIMENSION[String(unit || '').replace('/ha', '').toLowerCase()] || '';
   }
-  function farmOf(plot) {
-    return (farm.predios || []).find((item) => String(item.id) === String(plot.predio)) || null;
-  }
-  function isPhyto(item) {
-    return PHYTO.has(item.category);
-  }
-  function belongsToCrop(item, crop) {
-    if (!crop) return !item.cropId && !item.crop;
-    return !item.cropId ? !item.crop || item.crop === crop.name : String(item.cropId) === String(crop.id);
-  }
-  function verifiedPhytoFor(item, crop) {
-    return (
-      item.verifiedUse === true &&
-      crop &&
-      item.crop === crop.name &&
-      Array.isArray(item.authorizedCrops) &&
-      item.authorizedCrops.includes(crop.name) &&
-      PHYTO_UNITS.includes(item.unit)
-    );
-  }
-  function missingData(item, crop) {
-    const missing = [];
-    if (item.verificationStatus !== 'verified') missing.push('verificación del producto con fuente');
-    if (item.dose === null || item.dose === undefined) missing.push('dosis por hectárea');
-    else if (!item.doseVerified) missing.push('verificación de la dosis (fuente, URL y fecha)');
-    if (!item.unit) missing.push('unidad de la dosis');
-    if (isPhyto(item)) {
-      if (!item.sagRegistration) missing.push('número de autorización SAG');
-      if (!item.labelUrl) missing.push('etiqueta autorizada');
-      if (!crop || !(item.authorizedCrops || []).includes(crop.name)) missing.push('cultivo autorizado en etiqueta');
-      if (!(item.controlTargets || []).length) missing.push('objetivo de control');
-    }
-    return missing;
-  }
-  function csrfToken() {
-    const input = document.querySelector('[name=csrfmiddlewaretoken]');
-    return input ? input.value : '';
-  }
-  async function calculate(payload) {
-    const response = await fetch(calculateUrl, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken(), Accept: 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (!(response.headers.get('Content-Type') || '').includes('application/json')) {
-      throw new Error(
-        response.redirected
-          ? 'Tu sesión expiró. Inicia sesión nuevamente.'
-          : 'El servidor devolvió una respuesta inesperada.',
-      );
-    }
-    const data = await response.json();
-    if (!response.ok || !data.ok) throw new Error(data.error || 'El servidor no pudo validar el cálculo.');
-    return data;
-  }
+  const calculate = (payload) => window.AgroUtils.postJson(calculateUrl, payload);
   function setOptions(select, items, placeholder) {
     const previous = select.value;
     select.replaceChildren();
@@ -520,9 +446,7 @@
           : '';
     }
     const syncHelp = setupPlotCrop(form, refresh);
-    // Unidades visibles junto a cada campo: se actualizan con la unidad elegida.
-    // La cantidad disponible puede ir en otra unidad compatible con la dosis (500 g con una dosis en kg/ha):
-    // solo se ofrecen las compatibles y el servidor la convierte antes de comparar.
+    // Unidades visibles junto a cada campo:
     function syncUnits() {
       const base = (f.unit.value || '').replace('/ha', '');
       if (f.stock_unit) {

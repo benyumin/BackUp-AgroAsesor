@@ -1,12 +1,4 @@
-"""Registro de variedades aptas para certificación del SAG (XLSX oficial).
-
-Lee las hojas «Variedades Comerciales» y «Variedades Locales» y guarda solo las especies que corresponden a un
-cultivo de la aplicación (``VariedadSAG``). Las variedades alimentan el selector de variedad del potrero
-(``crop_varieties``); el registro no trae datos agronómicos y no se inventa ninguno.
-
-Una variedad que deja de aparecer en un registro nuevo no se borra: queda ``en_registro_vigente = False`` y deja de
-ofrecerse.
-"""
+"""Registro de variedades aptas para certificación del SAG (XLSX oficial)."""
 
 from dataclasses import dataclass, field
 

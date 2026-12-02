@@ -1,23 +1,4 @@
-"""Insecticidas, herbicidas y fungicidas autorizados por el SAG (planillas XLSX oficiales).
-
-Usa dos archivos del SAG porque ninguno trae todo:
-
-- «Planilla general de plaguicidas vigentes» (la más reciente): dice QUÉ productos están vigentes, con N° SAG,
-  nombre, titular, sustancias activas, concentración y años de autorización. No trae la aptitud.
-- «Planilla resumida de plaguicidas autorizados»: trae la APTITUD (insecticida, herbicida…) y la formulación.
-
-Se cruzan por N° SAG. Solo se importan los vigentes cuya aptitud incluye insecticida, acaricida, herbicida o
-fungicida (los acaricidas se cuentan con los insecticidas en el catálogo); los
-vigentes que no aparecen en la planilla resumida (autorizaciones más nuevas) se omiten y se informan.
-
-Reglas (las mismas que la lista SAG orgánica, ver ``core/sag.py``):
-
-- Ninguna planilla trae cultivos, dosis ni carencia: el insumo queda «Información no verificada» y sin dosis.
-- Si el catálogo ya tenía un insumo con el mismo N° de autorización SAG, se vincula sin modificarlo.
-- Un producto que deja de estar vigente no se borra: su registro queda ``en_planilla_vigente = False`` y, si lo creó
-  la importación, el insumo queda no vigente.
-- Al reimportar solo se actualizan los campos que siguen con el valor que puso la importación anterior.
-"""
+"""Insecticidas, herbicidas y fungicidas autorizados por el SAG (planillas XLSX oficiales)."""
 
 import re
 from dataclasses import dataclass, field

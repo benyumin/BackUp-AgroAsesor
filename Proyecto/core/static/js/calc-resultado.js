@@ -14,12 +14,7 @@
 (function () {
   'use strict';
 
-  function esc(value) {
-    return String(value == null ? '' : value).replace(
-      /[&<>"']/g,
-      (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char],
-    );
-  }
+  const { esc, safeUrl } = window.AgroUtils;
 
   function numero(value, digits) {
     const number = Number(value);
@@ -29,16 +24,6 @@
   const superficie = (value) => numero(value, 4);
   const dosis = (value) => numero(value, 3);
   const cantidad = (value) => numero(value, Math.abs(Number(value)) < 1 ? 3 : 2);
-
-  function safeUrl(value) {
-    if (!value) return '';
-    try {
-      const url = new URL(value, window.location.origin);
-      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
-    } catch (error) {
-      return '';
-    }
-  }
 
   // «0,1496 ha × 100 kg/ha = 14,96 kg» en una línea de texto (se usa en «Más detalles»).
   function formula(area, dose, doseUnit, amount, unit) {
@@ -134,8 +119,6 @@
       (spec.formulaTitle
         ? '<div class="formula-box"><p class="formula-line">' +
           esc(spec.formulaTitle) +
-          '</p><p>' +
-          spec.formulaHtml +
           '</p></div>'
         : '') +
       filas(spec.facts, 'calc-facts') +

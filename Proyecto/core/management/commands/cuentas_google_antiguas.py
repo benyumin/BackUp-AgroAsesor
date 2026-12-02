@@ -1,11 +1,4 @@
-"""Revisa cuántas cuentas entrarían en la lista cerrada de cuentas Google antiguas (migración 0028). NUNCA escribe.
-
-Usa exactamente los criterios de la migración y solo muestra recuentos (sin correos ni nombres). En PostgreSQL la
-consulta corre en una transacción de solo lectura. Sirve antes de migrar (aunque la 0027 aún no exista) y después.
-
-Uso:
-    python manage.py cuentas_google_antiguas
-"""
+"""Revisa cuántas cuentas entrarían en la lista cerrada de cuentas Google antiguas (migración 0028). NUNCA escribe."""
 
 import importlib
 

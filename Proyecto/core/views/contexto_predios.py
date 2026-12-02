@@ -1,8 +1,4 @@
-"""Datos de predios y potreros que comparten varias pantallas (inicio, Mis predios, ficha, calendario).
-
-Arma diccionarios listos para las plantillas y para el JavaScript del mapa: botones por potrero según el estado de
-su planificación, siguiente paso del predio y el paquete ``farm_payload`` que se envía como JSON a la página.
-"""
+"""Datos de predios y potreros que comparten varias pantallas (inicio, Mis predios, ficha, calendario)."""
 
 from decimal import Decimal
 from urllib.parse import urlencode
@@ -338,7 +334,7 @@ def farm_payload(user):
                 'assignUrl': reverse('potrero_assign_crop', kwargs={'pk': p.pk}),
                 'seasonCreateUrl': reverse('temporada_create', kwargs={'predio_pk': p.predio_id, 'potrero_pk': p.pk}),
                 'editUrl': reverse('potrero_edit', kwargs={'predio_pk': p.predio_id, 'pk': p.pk}),
-                'detailUrl': (reverse('predio_detail', kwargs={'pk': p.predio_id}) + f'?potrero={p.pk}#predio-history'),
+                'detailUrl': (reverse('predio_detail', kwargs={'pk': p.predio_id}) + f'?potrero={p.pk}'),
             }
             for p in plots
         ],

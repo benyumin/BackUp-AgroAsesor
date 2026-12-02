@@ -1,15 +1,5 @@
 """Importa la lista SAG de fertilizantes y bioestimulantes autorizados para agricultura orgánica (XLSX oficial).
-
-Uso:
-    python manage.py importar_lista_sag "data/sag/39. Fertilizantes y bioestimulantes_09112026.xlsx"            # simulación
-    python manage.py importar_lista_sag "data/sag/39. Fertilizantes y bioestimulantes_09112026.xlsx" --aplicar  # guarda
-
-Fuente: https://www.sag.gob.cl/content/lista-de-fertilizantes-y-bioestimulantes-autorizados-para-agricultura-organica
-
-- Sin ``--aplicar`` solo lee el archivo, valida las columnas y muestra qué haría (no escribe en la base de datos).
-- Con ``--aplicar`` la importación es atómica: si algo falla, no se guarda nada.
-- No inventa dosis ni marca nada como verificado. Ver reglas completas en ``core/sag.py``.
-"""
+Fuente: https://www.sag.gob.cl/content/lista-de-fertilizantes-y-bioestimulantes-autorizados-para-agricultura-organica"""
 
 from pathlib import Path
 

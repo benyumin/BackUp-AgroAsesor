@@ -1,10 +1,4 @@
-"""AgroAsesor como aplicación instalable (PWA): manifest, service worker y pantalla sin conexión.
-
-Todo es público (no requiere sesión: el navegador pide el manifest y el service worker sin credenciales) y no
-guarda ni muestra datos de ninguna cuenta. El service worker solo conserva archivos estáticos públicos (CSS, JS,
-imágenes, tipografías e íconos de CDN con versión fija) y la pantalla sin conexión; jamás páginas HTML de
-la cuenta, la API, el inicio de sesión, Google ni la recuperación de contraseña.
-"""
+"""AgroAsesor como aplicación instalable (PWA): manifest, service worker y pantalla sin conexión."""
 
 import hashlib
 import json

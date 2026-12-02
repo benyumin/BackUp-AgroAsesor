@@ -1,14 +1,4 @@
-"""Catálogo de fertilizantes con composición referencial y fuente citada.
-
-Lee data/fertilizantes.yaml (sin ejecutar código) y valida que cada dato tenga fuente. Ofrece:
-- consulta de fertilizantes con N, P2O5, K2O, MgO y S por separado, distinguiendo «0» de «no informado»;
-- cálculo de cuánto producto cubre un requerimiento de nutriente que entrega el usuario;
-- conversión P2O5 <-> P y K2O <-> K con los factores de la guía FAO/IFA;
-- revisión de los CONTENIDOS MÍNIMOS de una etiqueta según la Resolución SAG 8.651/2024 (no del cumplimiento
-  normativo completo: contaminantes, patógenos y etiquetado dependen de cuadros y análisis que la API no tiene).
-
-No recomienda dosis: el requerimiento lo ingresa el usuario (análisis de suelo o asesoría técnica).
-"""
+"""Catálogo de fertilizantes con composición referencial y fuente citada."""
 
 from __future__ import annotations
 
@@ -267,11 +257,7 @@ def _min_max(bajo, alto, decimales="0.01"):
 
 
 def calcular(payload):
-    """Kilos de producto para aportar el requerimiento indicado por el usuario.
-
-    producto_kg_ha = requerimiento_kg_ha × 100 / ley_%. Si la ley no viene de la etiqueta y la fuente da un rango,
-    el resultado es un rango (la ley más alta da la cantidad mínima de producto y viceversa).
-    """
+    """Kilos de producto para aportar el requerimiento indicado por el usuario."""
     if not isinstance(payload, dict):
         raise FertilizanteError("Enviar un objeto JSON")
     permitidos = {
@@ -433,12 +419,7 @@ def _porcentaje(dic, clave):
 
 
 def revisar_etiqueta(payload):
-    """Revisa SOLO los contenidos mínimos de nutrientes (y el biuret si se informa) según la Res. SAG 8.651/2024.
-
-    Formato: {"categoria": "inorganico", "nutrientes": {"N": 46}, "contiene_urea": true, "biuret_pct": 1,
-              "otros": {"carbono_organico": 6}, "estado": "solido"}
-    También acepta el formato abreviado {"N": 46} (se interpreta como fertilizante inorgánico).
-    """
+    """Revisa SOLO los contenidos mínimos de nutrientes (y el biuret si se informa) según la Res. SAG 8.651/2024."""
     if not isinstance(payload, dict) or not payload:
         raise FertilizanteError('Envía la categoría y los nutrientes, por ejemplo {"categoria": "inorganico", "nutrientes": {"N": 46}}')
     if "nutrientes" not in payload and "categoria" not in payload:

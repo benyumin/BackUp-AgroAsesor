@@ -1,12 +1,4 @@
-"""Consejos breves que enseñan a usar cada sección de AgroAsesor sin instrucciones externas.
-
-Cada consejo se muestra abierto la primera vez que la persona entra a la sección. Al presionar «Entendido» (o
-plegarlo) el navegador lo recuerda (``localStorage``, por usuario; ver ``static/js/ayudas.js``) y desde entonces se
-ve solo como una línea «¿Cómo funciona…?» que se puede abrir cuando se quiera. En «Mi perfil» se pueden volver a
-mostrar todos. No se guarda nada en la base de datos.
-
-Para agregar uno: sumar la clave aquí y poner ``{% ayuda 'clave' %}`` en la plantilla.
-"""
+"""Consejos breves que enseñan a usar cada sección de AgroAsesor sin instrucciones externas."""
 
 AYUDAS = {
     'bienvenida': {

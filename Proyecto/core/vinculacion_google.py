@@ -1,19 +1,4 @@
-"""Reglas para vincular una cuenta de Google (por su ``sub``) con una cuenta de AgroAsesor.
-
-Google demuestra que la persona controla el CORREO, no que creó la cuenta de AgroAsesor que tiene ese correo (el
-registro tradicional no verifica el correo). Por eso solo se entra sin más confirmación en tres casos:
-
-1. El ``sub`` ya está vinculado a una cuenta (``IdentidadGoogle``): se entra a esa cuenta, aunque el correo cambie.
-2. No hay ninguna cuenta con ese correo: registro nuevo con Google (``google_completar`` crea la identidad).
-3. La cuenta está en la lista cerrada de cuentas Google antiguas (``ReclamoGoogleAntiguo``, migración 0028), el
-   reclamo no se usó y coinciden el correo verificado por Google, el del reclamo y el actual de la cuenta.
-
-En cualquier otro caso (cuenta con contraseña, cuenta sin contraseña fuera de la lista, varias cuentas con el mismo
-correo, cuenta privilegiada o ya vinculada a otro ``sub``) se pide confirmar la propiedad en
-``/cuenta/google/vincular/``: con la contraseña de la cuenta o recuperándola por correo. Nunca se vincula solo porque
-coincida el correo ni porque la cuenta no tenga contraseña. Cada vinculación, reclamación y confirmación queda en
-``EventoVinculoGoogle`` (sin correos).
-"""
+"""Reglas para vincular una cuenta de Google (por su ``sub``) con una cuenta de AgroAsesor."""
 
 from dataclasses import dataclass
 
@@ -31,12 +16,7 @@ Metodo = IdentidadGoogle.Metodo
 
 @dataclass(frozen=True)
 class Decision:
-    """Qué hacer con un retorno válido de Google.
-
-    ``accion``: ``entrar`` | ``reclamar`` | ``registro`` | ``confirmar`` | ``desactivada``.
-    ``motivo`` (solo al confirmar): ``con_clave`` | ``sin_reclamo`` | ``duplicado`` | ``otra_identidad`` |
-    ``privilegiada``.
-    """
+    """Qué hacer con un retorno válido de Google."""
 
     accion: str
     usuario: object = None

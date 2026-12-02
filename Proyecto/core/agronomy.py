@@ -21,12 +21,7 @@ ESTADOS_EVALUACION = {
 
 
 def find_reference(crop_id, zone_id, variety, year=None):
-    """Busca la referencia verificada más específica.
-
-    Prioridad: variedad exacta antes que referencia general y, dentro de cada
-    una, el año indicado antes que la ventana recurrente (sin año). Nunca usa
-    una referencia de otro año específico.
-    """
+    """Busca la referencia verificada más específica."""
     references = ReferenciaAgronomica.objects.filter(
         cultivo_id=crop_id,
         zona_id=zone_id,

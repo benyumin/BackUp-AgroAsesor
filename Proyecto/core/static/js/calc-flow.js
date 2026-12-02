@@ -14,38 +14,11 @@
   if (!root || !calc || !calc.state) return;
 
   const $ = (id) => document.getElementById(id);
-  function readJson(id, fallback) {
-    const node = document.getElementById(id);
-    if (!node) return fallback;
-    try {
-      return JSON.parse(node.textContent) || fallback;
-    } catch (error) {
-      return fallback;
-    }
-  }
-  function h(tag, attrs, ...kids) {
-    const node = document.createElement(tag);
-    Object.entries(attrs || {}).forEach(([key, value]) => {
-      if (value === false || value == null) return;
-      if (key === 'class') node.className = value;
-      else node.setAttribute(key, value === true ? '' : value);
-    });
-    kids.flat(Infinity).forEach((kid) => {
-      if (kid === null || kid === undefined || kid === false) return;
-      node.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
-    });
-    return node;
-  }
+  const { readJson, h, norm, fireChange, emptyCard } = window.AgroUtils;
   const fmt = (value, digits) =>
     Number(value).toLocaleString('es-CL', { maximumFractionDigits: digits === undefined ? 2 : digits });
   // La superficie se muestra con la misma precisión con que se guarda (4 decimales): 0,1496 ha, no 0,15 ha.
   const fmtHa = (value) => fmt(value, 4);
-  const norm = (text) =>
-    String(text || '')
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
-      .trim();
 
   const farm = readJson('agro-farms', { predios: [], plots: [] });
   const catalog = readJson('agro-catalog', {});
@@ -81,21 +54,6 @@
   const cropById = (id) => crops.find((crop) => String(crop.id) === String(id)) || null;
   const emoji = (crop) => calc.cropEmoji(crop);
   const shortGroup = (crop) => groupShort.get(crop.group) || crop.group || '';
-
-  function fireChange(select, value) {
-    select.value = String(value);
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-  function emptyCard(icon, title, text, actions) {
-    return h(
-      'div',
-      { class: 'calc-empty-card' },
-      h('span', { class: 'calc-empty-ico', 'aria-hidden': 'true' }, icon),
-      h('strong', null, title),
-      h('p', null, text),
-      actions && actions.length ? h('div', { class: 'calc-empty-actions' }, actions) : null,
-    );
-  }
 
   // ---------- Potrero ----------
   function plotMeta(plot) {
@@ -163,7 +121,7 @@
             : null,
         ),
       );
-      // Siguiente paso del potrero, una sola línea bajo la tarjeta (antes era una tarjeta aparte en la columna derecha).
+      // Siguiente paso del potrero, una sola línea bajo la tarjeta.
       if (!selected.crop && selected.editUrl) {
         plotHost.append(
           h(

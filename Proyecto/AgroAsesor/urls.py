@@ -27,7 +27,6 @@ urlpatterns = [
     path("entrar-admin/", views.enter_as_admin, name="enter_as_admin"),
     path("", views.dashboard, name="dashboard"),
     path("predios/", views.predios, name="predios"),
-    path("mapa-prueba/", views.mapa_prueba, name="mapa_prueba"),
     path("predios/nuevo/", views.predio_form, name="predio_create"),
     path("predios/<int:pk>/", views.predio_detail, name="predio_detail"),
     path("predios/archivados/", views.archivados, name="archivados"),

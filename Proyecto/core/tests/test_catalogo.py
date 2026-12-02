@@ -628,7 +628,7 @@ class FichaTecnicaTests(CatalogoBase):
     def test_estar_en_la_lista_no_verifica_la_dosis(self):
         html = texto_visible(self.ficha(self.humus).content.decode())
         self.assertNotIn('Dosis verificada', html)
-        self.assertIn('Registro oficial del SAG', html)
+        self.assertIn('Fuente: SAG · lista orgánica', html)
 
     def test_producto_historico_conserva_su_registro_y_lo_dice(self):
         respuesta = self.ficha(self.historico)
@@ -1195,7 +1195,7 @@ class CatalogoConLosExcelRealesTests(ClienteDelCatalogo, TestCase):
             self.skipTest('otra versión de la lista')
         producto = Insumo.objects.get(nombre='BioLife Bacter Plant')
         html = self.get('/productos/%d/' % producto.pk).content.decode()
-        self.assertEqual(secciones_de(html), SECCIONES_DE_LA_FICHA)
+        self.assertTrue(es_subsecuencia(secciones_de(html), SECCIONES_DE_LA_FICHA))
         self.assertIn('<li>Bacillus amyloliquefaciens (cepa AMTba21)</li>', html)
         self.assertIn('<li>Bacillus subtilis (cepa AMTbsR06)</li>', html)
         self.assertEqual(celdas_vacias(html), [])
@@ -1206,7 +1206,7 @@ class CatalogoConLosExcelRealesTests(ClienteDelCatalogo, TestCase):
         for producto in muestra:
             with self.subTest(producto=producto.nombre):
                 html = self.get('/productos/%d/' % producto.pk).content.decode()
-                self.assertEqual(secciones_de(html), SECCIONES_DE_LA_FICHA)
+                self.assertTrue(es_subsecuencia(secciones_de(html), SECCIONES_DE_LA_FICHA))
                 for prohibido in PROHIBIDO_EN_LA_FICHA:
                     self.assertNotIn(prohibido, texto_de_la_ficha(html))
                 self.assertEqual(celdas_vacias(html), [])

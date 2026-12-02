@@ -1,15 +1,4 @@
-"""Autenticación por puerta de enlace: Django autentica, la API verifica.
-
-AgroAsesor tiene UN solo sistema de usuarios (Django: cuentas, contraseñas y sesiones). Mientras Flask se
-convierte en backend principal, las peticiones del navegador entran por Django (``/api/v1/...``); Django comprueba
-la sesión y reenvía la petición a esta API con cuatro cabeceras firmadas con HMAC-SHA256:
-
-    X-AgroAsesor-User, X-AgroAsesor-Staff, X-AgroAsesor-Timestamp, X-AgroAsesor-Signature
-
-La firma cubre usuario, rol, fecha, método, ruta+consulta y huella del cuerpo, por lo que no se puede cambiar
-el usuario, reutilizar la firma en otra ruta ni alterar el contenido. Caduca a los 60 s. La API no emite
-sesiones ni contraseñas propias.
-"""
+"""Autenticación por puerta de enlace: Django autentica, la API verifica."""
 
 import hashlib
 import hmac

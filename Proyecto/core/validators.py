@@ -1,8 +1,4 @@
-"""Validaciones y normalización de datos personales chilenos (nombre, teléfono y comuna).
-
-Se usan en el registro y en el perfil del agricultor. Todas lanzan ``ValidationError`` con mensajes
-pensados para el agricultor, y devuelven el valor ya normalizado para guardarlo en la base.
-"""
+"""Validaciones y normalización de datos personales chilenos (nombre, teléfono y comuna)."""
 
 import re
 
