@@ -216,9 +216,7 @@ def build_items(catalog, farms):
         phyto = category in PHYTO_CATEGORIES
         calculable = bool(insumo.get('usable')) and bool(insumo.get('verifiedUse') if phyto else insumo.get('doseVerified'))
         related_crops = {insumo['cropId']} if insumo.get('cropId') else set()
-        chips = [
-            ('Verificado con fuente', 'green') if insumo.get('verified') else ('Información no verificada', 'neutral'),
-        ]
+        chips = [('Verificado con fuente', 'green')] if insumo.get('verified') else []
         if insumo.get('doseVerified') and insumo.get('dose') is not None:
             chips.append((f'Dosis: {_number(insumo["dose"])} {insumo.get("unit") or ""}'.strip(), 'dark'))
         subtitle = insumo.get('categoryLabel') or CATEGORY_LABELS.get(category, '')

@@ -6,24 +6,14 @@ No importan Django: se pueden probar solas (con una página ya dibujada) y las u
 import re
 from html import unescape
 
-# Textos que la ficha debe decir tal cual: están pedidos así y no se improvisan.
-FRASE_LISTA_VIGENTE = 'Producto incluido en la lista SAG orgánica vigente.'
-FRASE_SIN_DOSIS = 'La fuente consultada no documenta una dosis de aplicación.'
-FRASE_ETIQUETA = 'Consulte la etiqueta o ficha técnica autorizada antes de utilizarlo.'
-FRASE_HISTORICA = 'Este producto conserva su registro histórico, pero ya no figura en la lista SAG vigente.'
-AVISO_LISTA_ORGANICA_SIN_DOSIS = f'{FRASE_LISTA_VIGENTE} {FRASE_SIN_DOSIS} {FRASE_ETIQUETA}'
-AVISO_PLAGUICIDA_SIN_DATOS = (
-    'Plaguicida con registro SAG vigente (N° 3121). La fuente consultada no documenta una dosis de aplicación, '
-    f'los cultivos autorizados, los objetivos de control, el período de carencia ni el tiempo de reingreso. {FRASE_ETIQUETA}'
+# Lo que la fuente oficial no trae se remite a la etiqueta con esta frase, sin avisos de color.
+SEGUN_ETIQUETA = 'Según la etiqueta autorizada del producto'
+# Mensajes que la ficha ya no muestra: la falta de un dato del SAG no es un error del producto.
+MENSAJES_RETIRADOS = (
+    'Sin dosis documentada', 'No informado por el SAG', 'No disponible en la fuente consultada',
+    'Pendiente de verificación', 'Información pendiente de verificar', 'Información no verificada',
+    'Sin botón de cálculo',
 )
-
-# Las cuatro formas de decir «sin dato»: no son intercambiables.
-MENSAJES_DE_DATOS_FALTANTES = {
-    'no_informado_sag': 'No informado por el SAG',
-    'no_disponible_fuente': 'No disponible en la fuente consultada',
-    'no_aplica': 'No aplica',
-    'pendiente': 'Pendiente de verificación',
-}
 SECCIONES_DE_LA_FICHA = [
     ('identificacion', 'Identificación'),
     ('uso', 'Uso documentado'),
@@ -76,6 +66,12 @@ def estados_de_la_tarjeta(bloque):
     ]
 
 
+def es_subsecuencia(partes, total):
+    """``partes`` aparece dentro de ``total`` en el mismo orden (las secciones vacías no se dibujan)."""
+    resto = iter(total)
+    return all(parte in resto for parte in partes)
+
+
 def secciones_de(html):
     """``[(clave, título)]`` de las secciones de la ficha, en el orden en que aparecen."""
     return [
@@ -84,18 +80,6 @@ def secciones_de(html):
             r'<section class="sheet-section" id="seccion-(\w+)">\s*<h3>(.*?)</h3>', html, flags=re.S
         )
     ]
-
-
-def faltantes_de(html):
-    """Datos que faltan, agrupados por motivo: ``[{'estado', 'mensaje', 'datos'}]`` en el orden de la ficha."""
-    grupos = []
-    for estado, mensaje, resto in re.findall(
-        r'<li class="faltante faltante--(\w+)">.*?<strong>(.*?)</strong>(.*?)</p>', html, flags=re.S
-    ):
-        grupos.append(
-            {'estado': estado, 'mensaje': _sin_etiquetas(mensaje).rstrip(':').strip(), 'datos': _sin_etiquetas(resto)}
-        )
-    return grupos
 
 
 def avisos_de(html):

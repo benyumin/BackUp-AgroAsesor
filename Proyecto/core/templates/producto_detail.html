@@ -28,14 +28,14 @@
                     </ul>
                 {% endif %}
             </header>
-            {# Un solo aviso: rojo si el producto no se puede usar, amarillo si falta un dato real. #}
+            {# Aviso solo si el producto no se puede usar (cancelado, restringido o no vigente). #}
             {% if ficha.aviso %}
                 <div class="sheet-alert{% if ficha.aviso.nivel == 'alerta' %} sheet-alert--alerta{% endif %}" role="note">
                     <strong>{{ ficha.aviso.titulo }}</strong>
                     <p>{{ ficha.aviso.mensaje }}</p>
                 </div>
             {% endif %}
-            {% for seccion in ficha.secciones %}
+            {% for seccion in ficha.secciones %}{% if seccion.visibles or seccion.nota_seguridad or seccion.procedencia %}
                 <section class="sheet-section" id="seccion-{{ seccion.clave }}">
                     <h3>{{ seccion.titulo }}</h3>
                     <div class="sheet-body">
@@ -51,16 +51,6 @@
                                     {% endif %}
                                 {% endfor %}
                             </dl>
-                        {% endif %}
-                        {% if seccion.faltantes %}
-                            <ul class="faltantes">
-                                {% for falta in seccion.faltantes %}
-                                    <li class="faltante faltante--{{ falta.estado }}">
-                                        <i data-lucide="{% if falta.estado == 'no_aplica' %}minus-circle{% else %}info{% endif %}" aria-hidden="true"></i>
-                                        <p><strong>{{ falta.mensaje }}:</strong> {{ falta.datos }}{% if falta.nota %} <span class="campo-nota">{{ falta.nota }}</span>{% endif %}{% if falta.enlace %} <a class="campo-nota" href="{{ falta.enlace.url }}" target="_blank" rel="noopener noreferrer">{{ falta.enlace.texto }}</a>{% endif %}</p>
-                                    </li>
-                                {% endfor %}
-                            </ul>
                         {% endif %}
                         {% if seccion.nota %}<p class="muted small section-note">{{ seccion.nota }}</p>{% endif %}
                         {% if seccion.nota_seguridad %}<p class="safety-note">{{ seccion.nota_seguridad }}</p>{% endif %}
@@ -80,7 +70,7 @@
                         {% endif %}
                     </div>
                 </section>
-            {% endfor %}
+            {% endif %}{% endfor %}
             <p class="muted small sheet-foot">Ficha generada el {{ ficha.generada }}. {{ ficha.pie }}</p>
         </article>
         <aside class="sheet-aside no-print">
@@ -90,7 +80,7 @@
                     <a class="action-item" href="{{ availability_url }}"><i data-lucide="warehouse" aria-hidden="true"></i><strong>Consultar disponibilidad</strong></a>
                     <a class="action-item" href="{{ plan_url }}"><i data-lucide="calendar-plus" aria-hidden="true"></i><strong>Planificar aplicación</strong></a>
                 </div>
-                {% if calc_note %}<p class="muted small calc-note">Sin botón de cálculo: la dosis de etiqueta aún no está verificada.</p>{% endif %}
+                {% if calc_note %}<p class="muted small calc-note">Para calcular, usa la dosis que indica la etiqueta del producto.</p>{% endif %}
             </section>
             {% if related_products %}
                 <section class="card">
