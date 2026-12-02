@@ -2,222 +2,282 @@
 {% load static ayudas %}
 {% block title %}{{ report_title }} · Reportes · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/reportes.css' %}?v=6">
+    <link rel="stylesheet" href="{% static 'css/reportes.css' %}?v=7">
 {% endblock %}
 {% block content %}
     <div class="page-hero no-print">
         <div>
             <h1 class="page-title">Reportes del campo</h1>
-            <p class="page-sub">Informes en PDF o para Excel (CSV), construidos con los registros guardados en tu cuenta.</p>
+            <p class="page-sub">Consulta, analiza y descarga la información de tus predios y actividades agrícolas.</p>
         </div>
         <div class="toolbar">
             {% if report_farms %}
-            <a class="button secondary" href="?{{ csv_query }}">Descargar CSV</a>
-            <a class="button" href="?{{ pdf_query }}">Descargar PDF</a>
+                <a class="button secondary" href="?{{ csv_query }}"><i data-lucide="sheet" aria-hidden="true"></i>CSV</a>
+                <a class="button" href="?{{ pdf_query }}"><i data-lucide="file-down" aria-hidden="true"></i>PDF</a>
             {% else %}
-            <button class="button secondary" type="button" disabled aria-describedby="report-empty-help">Descargar CSV</button>
-            <button class="button" type="button" disabled aria-describedby="report-empty-help">Descargar PDF</button>
+                <button class="button secondary" type="button" disabled aria-describedby="report-empty-help">CSV</button>
+                <button class="button" type="button" disabled aria-describedby="report-empty-help">PDF</button>
             {% endif %}
         </div>
     </div>
     {% ayuda 'reportes' %}
     {% if not report_farms %}
-    <section class="card report-start no-print">
-        <div class="empty-state">
-            <span class="empty-state-icon"><i data-lucide="file-text"></i></span>
-            <h3>Todavía no hay nada que reportar</h3>
-            <p id="report-empty-help">Los reportes se arman con tus predios, labores y cálculos guardados. Las descargas se activan en cuanto registres tu primer predio.</p>
-            <a class="btn-primary-agro" href="{% url 'predio_create' %}"><i data-lucide="plus"></i> Registrar primer predio</a>
-        </div>
-    </section>
+        <section class="card report-start no-print">
+            <div class="empty-state">
+                <span class="empty-state-icon"><i data-lucide="file-text"></i></span>
+                <h3>Todavía no hay nada que reportar</h3>
+                <p id="report-empty-help">Los reportes se arman con tus predios, labores y cálculos. Las descargas se activan con tu primer predio.</p>
+                <a class="btn-primary-agro" href="{% url 'predio_create' %}"><i data-lucide="plus"></i> Registrar primer predio</a>
+            </div>
+        </section>
     {% else %}
-    <nav class="report-types no-print" aria-label="Tipo de reporte">
-        {% for key, label, help in report_types %}
-            <a class="report-type{% if report_type == key %} is-active{% endif %}"
-               href="?tipo={{ key }}{% if report_filters.predio %}&amp;predio={{ report_filters.predio }}{% endif %}{% if report_filters.potrero %}&amp;potrero={{ report_filters.potrero }}{% endif %}">
-                <i data-lucide="{% if key == 'resumen' %}layout-dashboard{% elif key == 'cuaderno' %}notebook-pen{% elif key == 'cultivos' %}sprout{% else %}calculator{% endif %}"
-                   aria-hidden="true"></i>
-                <span><strong>{{ label }}</strong><small>{{ help }}</small></span>
-            </a>
-        {% endfor %}
-    </nav>
-    <form class="card report-filters no-print" method="get">
-        <input type="hidden" name="tipo" value="{{ report_type }}">
-        <label class="field"><span>Predio</span><select name="predio"><option value="">Todos</option>{% for farm in report_farms %}<option value="{{ farm.pk }}"
-        {% if report_filters.predio == farm.pk|stringformat:'s' %} selected{% endif %}>{{ farm.nombre }}</option>{% endfor %}</select></label>
-        <label class="field"><span>Potrero</span><select name="potrero"><option value="">Todos</option>{% for plot in report_plots %}<option value="{{ plot.pk }}"
-        {% if report_filters.potrero == plot.pk|stringformat:'s' %} selected{% endif %}>{{ plot.predio.nombre }} · {{ plot.nombre }}</option>{% endfor %}</select></label>
-        {% if report_type != "resumen" %}
-            <label class="field">
-                <span>Desde</span><input type="date" name="desde" value="{{ report_filters.desde }}">
+        <nav class="report-tabs no-print" aria-label="Tipo de reporte">
+            {% for tab in report_types %}
+                <a class="report-tab{% if report_type == tab.key %} is-active{% endif %}" href="{{ tab.url }}"{% if report_type == tab.key %} aria-current="page"{% endif %}>
+                    <span class="report-tab-ico" aria-hidden="true"><i data-lucide="{{ tab.icon }}"></i></span>
+                    <span><strong>{{ tab.label }}</strong><small>{{ tab.help }}</small></span>
+                </a>
+            {% endfor %}
+        </nav>
+        <form class="card report-filters no-print" method="get" data-report-filters>
+            <input type="hidden" name="tipo" value="{{ report_type }}">
+            <label class="field"><span>Predio</span>
+                <select name="predio" data-filter-predio>
+                    <option value="">Todos los predios</option>
+                    {% for farm in report_farms %}<option value="{{ farm.pk }}"{% if report_filters.predio == farm.pk|stringformat:'s' %} selected{% endif %}>{{ farm.nombre }}</option>{% endfor %}
+                </select>
             </label>
-            <label class="field">
-                <span>Hasta</span><input type="date" name="hasta" value="{{ report_filters.hasta }}">
+            <label class="field"><span>Potrero</span>
+                <select name="potrero" data-filter-potrero>
+                    <option value="">Todos los potreros</option>
+                    {% for plot in report_plots %}<option value="{{ plot.pk }}" data-predio="{{ plot.predio_id }}"{% if report_filters.potrero == plot.pk|stringformat:'s' %} selected{% endif %}>{{ plot.nombre }} · {{ plot.predio.nombre }}</option>{% endfor %}
+                </select>
             </label>
-        {% endif %}
-        {% if report_type == "cuaderno" %}<label class="check-line"><input type="checkbox"
-       name="incluir_pendientes"
-       value="1"
-       {% if report_filters.incluir_pendientes %} checked{% endif %}> Incluir labores pendientes (plan)</label>{% endif %}
-        <div class="toolbar">
-            <button class="button"
-                    type="submit">Actualizar reporte</button><a class="button secondary"
-   href="?tipo={{ report_type }}">Limpiar</a>
-        </div>
-    </form>
-    <article class="report-doc card" aria-labelledby="report-title">
-        <header class="report-head">
-            <div class="report-brand">
-                <span class="report-logo" aria-hidden="true">A</span>
-                <div><strong>AgroAsesor</strong><small>Gestión agrícola por potrero</small></div>
+            {% if report_type == "resumen" %}
+                {# El resumen no usa fechas, pero se conservan para los demás reportes. #}
+                {% if report_filters.desde %}<input type="hidden" name="desde" value="{{ report_filters.desde }}">{% endif %}
+                {% if report_filters.hasta %}<input type="hidden" name="hasta" value="{{ report_filters.hasta }}">{% endif %}
+            {% else %}
+                <label class="field"><span>Desde</span><input type="date" name="desde" value="{{ report_filters.desde }}"></label>
+                <label class="field"><span>Hasta</span><input type="date" name="hasta" value="{{ report_filters.hasta }}"></label>
+            {% endif %}
+            {% if report_type == "cuaderno" %}
+                <label class="check-line"><input type="checkbox" name="incluir_pendientes" value="1"{% if report_filters.incluir_pendientes %} checked{% endif %}> Incluir labores pendientes</label>
+            {% elif report_filters.incluir_pendientes %}
+                <input type="hidden" name="incluir_pendientes" value="1">
+            {% endif %}
+            <div class="report-filter-actions">
+                <button class="button" type="submit">Aplicar</button>
+                <a class="button secondary" href="?tipo={{ report_type }}">Limpiar</a>
             </div>
-            <div class="report-meta">
-                <h2 id="report-title">{{ report_title }}</h2>
-                <p>{{ owner_name }} · generado el {{ generated_at|date:"d/m/Y H:i" }}</p>
-                <p>{% if report_filters.potrero %}Potrero filtrado{% elif report_filters.predio %}Predio filtrado{% else %}Todos los predios{% endif %}{% if report_filters.desde or report_filters.hasta %} · {{ report_filters.desde|default:"inicio" }} a {{ report_filters.hasta|default:"hoy" }}{% endif %}</p>
-            </div>
-        </header>
-        {% if report_type == "resumen" %}
-            <section class="report-kpis">
-                <div><span>Predios</span><strong>{{ summary_kpis.predios }}</strong></div>
-                <div><span>Superficie total</span><strong>{{ summary_kpis.superficie|floatformat:"-2" }} ha</strong></div>
-                <div><span>Potreros</span><strong>{{ summary_kpis.potreros }}</strong><small>{{ summary_kpis.con_cultivo }} con cultivo</small></div>
-                <div><span>Labores pendientes</span><strong>{{ summary_kpis.pendientes }}</strong><small>{{ summary_kpis.vencidas }} vencidas</small></div>
-                <div><span>Labores completadas</span><strong>{{ summary_kpis.completadas }}</strong></div>
-            </section>
-            {% for row in farm_rows %}
-                <section class="report-section">
-                    <div class="report-section-head">
-                        <h3>{{ row.farm.nombre }}</h3>
-                        <p>{{ row.farm.ubicacion|default:"Ubicación no registrada" }}{% if row.farm.zona %} · {{ row.farm.zona.nombre }}{% endif %} · {{ row.farm.superficie_ha|floatformat:"-2" }} ha · {{ row.used|floatformat:"-2" }} ha en potreros ({{ row.use_pct|floatformat:0 }} %)</p>
-                        <div class="usage-bar" aria-hidden="true">
-                            <span style="width: {% if row.use_pct > 100 %}100{% else %}{{ row.use_pct|floatformat:0 }}{% endif %}%"></span>
+        </form>
+        <article class="report-doc card" aria-labelledby="report-title">
+            <header class="report-head">
+                <div>
+                    <h2 id="report-title">{{ report_title }}</h2>
+                    <p>{% if report_filters.potrero %}Potrero filtrado{% elif report_filters.predio %}Predio filtrado{% else %}Todos los predios{% endif %}{% if report_type != "resumen" and report_filters.desde or report_type != "resumen" and report_filters.hasta %} · {{ report_filters.desde|default:"inicio" }} a {{ report_filters.hasta|default:"hoy" }}{% endif %}</p>
+                </div>
+                <p class="report-meta">{{ owner_name }}<br>{{ generated_at|date:"d/m/Y H:i" }}</p>
+            </header>
+
+            {% if report_type == "resumen" %}
+                <section class="report-kpis" aria-label="Indicadores">
+                    <div><span>Predios</span><strong>{{ summary_kpis.predios }}</strong></div>
+                    <div><span>Superficie total</span><strong>{{ summary_kpis.superficie|floatformat:"-2" }} <em>ha</em></strong></div>
+                    <div><span>Potreros</span><strong>{{ summary_kpis.potreros }}</strong><small>{{ summary_kpis.con_cultivo }} con cultivo</small></div>
+                    <div><span>Labores pendientes</span><strong>{{ summary_kpis.pendientes }}</strong>{% if summary_kpis.vencidas %}<small class="is-alert">{{ summary_kpis.vencidas }} vencida{{ summary_kpis.vencidas|pluralize }}</small>{% endif %}</div>
+                    <div><span>Labores completadas</span><strong>{{ summary_kpis.completadas }}</strong></div>
+                </section>
+                <div class="report-charts">
+                    <section class="chart-card" aria-labelledby="chart-superficie">
+                        <h3 id="chart-superficie">Superficie en potreros</h3>
+                        {% if surface_chart %}
+                            <p class="chart-big"><strong>{{ surface_chart.pct|floatformat:0 }} %</strong> asignado a potreros</p>
+                            <div class="stack" role="img" aria-label="{{ surface_chart.asignada|floatformat:'-2' }} de {{ surface_chart.total|floatformat:'-2' }} hectáreas asignadas a potreros">
+                                <span class="seg seg-green" style="width: {{ surface_chart.pct|floatformat:'1u' }}%"></span>
+                            </div>
+                            <ul class="legend">
+                                <li><i class="dot dot-green"></i>En potreros <b>{{ surface_chart.asignada|floatformat:"-2" }} ha</b></li>
+                                <li><i class="dot dot-grey"></i>Sin asignar <b>{{ surface_chart.libre|floatformat:"-2" }} ha</b></li>
+                            </ul>
+                            {% if farm_rows|length > 1 %}
+                                <ul class="mini-bars">
+                                    {% for row in farm_rows %}<li><span>{{ row.farm.nombre }}</span><div class="mini-track"><span style="width: {{ row.bar_pct|floatformat:'1u' }}%"></span></div><b>{{ row.use_pct|floatformat:0 }} %</b></li>{% endfor %}
+                                </ul>
+                            {% endif %}
+                        {% else %}
+                            <p class="chart-empty">Sin superficie registrada.</p>
+                        {% endif %}
+                    </section>
+                    <section class="chart-card" aria-labelledby="chart-cultivos">
+                        <h3 id="chart-cultivos">Superficie por cultivo</h3>
+                        {% if crop_chart %}
+                            <ul class="bars">
+                                {% for crop in crop_chart %}
+                                    <li{% if crop.none %} class="is-none"{% endif %}><span>{{ crop.name }}</span><div class="bar-track"><span style="width: {{ crop.pct|floatformat:'1u' }}%"></span></div><b>{{ crop.ha|floatformat:"-2" }} ha</b></li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="chart-empty">Sin potreros. <a href="{% url 'predios' %}">Registrar potreros</a></p>
+                        {% endif %}
+                    </section>
+                    <section class="chart-card" aria-labelledby="chart-labores">
+                        <h3 id="chart-labores">Estado de las labores</h3>
+                        {% if activity_chart %}
+                            <div class="stack" role="img" aria-label="{{ summary_kpis.completadas }} completadas, {{ summary_kpis.pendientes }} pendientes, {{ summary_kpis.canceladas }} canceladas">
+                                {% for item in activity_chart %}{% if item.n %}<span class="seg seg-{{ item.key }}" style="width: {{ item.pct|floatformat:'1u' }}%"></span>{% endif %}{% endfor %}
+                            </div>
+                            <ul class="legend">
+                                {% for item in activity_chart %}{% if item.n %}<li><i class="dot dot-{{ item.key }}"></i>{{ item.label }} <b>{{ item.n }}</b>{% if item.vencidas %} <small class="is-alert">{{ item.vencidas }} vencida{{ item.vencidas|pluralize }}</small>{% endif %}</li>{% endif %}{% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="chart-empty">Sin labores. <a href="{% url 'actividad_list' %}">Planificar una labor</a></p>
+                        {% endif %}
+                    </section>
+                </div>
+                {% for row in farm_rows %}
+                    <section class="report-section">
+                        <div class="report-section-head">
+                            <h3>{{ row.farm.nombre }}</h3>
+                            <p>{{ row.farm.superficie_ha|floatformat:"-2" }} ha · {{ row.used|floatformat:"-2" }} ha en potreros{% if row.over %} <small class="is-alert">supera la superficie del predio</small>{% endif %}{% if row.farm.zona %} · {{ row.farm.zona.nombre }}{% endif %}</p>
                         </div>
-                    </div>
-                    {% if row.plots %}
-                        <div class="table-wrap">
-                            <table class="report-table">
-                                <thead>
-                                    <tr>
-                                        <th>Potrero</th>
-                                        <th class="num">Superficie (ha)</th>
-                                        <th>Cultivo</th>
-                                        <th>Variedad</th>
-                                        <th>Temporada</th>
-                                        <th>Siembra</th>
-                                        <th>Cosecha prevista</th>
-                                        <th>Estado</th>
-                                    </tr>
-                                </thead>
-                                <tbody>{% for item in row.plots %}<tr><td>{{ item.plot.nombre }}</td><td class="num">{{ item.plot.superficie_ha|floatformat:"-2" }}</td><td>{{ item.plot.cultivo.nombre|default:"Sin cultivo" }}</td><td>{{ item.plot.variedad|default:"—" }}</td><td>{{ item.season|default:"—" }}</td><td>{{ item.plot.fecha_siembra|date:"d/m/Y"|default:"—" }}</td><td>{{ item.plot.fecha_cosecha|date:"d/m/Y"|default:"—" }}</td><td>{{ item.status }}</td></tr>{% endfor %}</tbody>
+                        {% if row.plots %}
+                            <div class="table-wrap" tabindex="0" role="region" aria-label="Potreros de {{ row.farm.nombre }}">
+                                <table class="report-table">
+                                    <thead><tr><th>Potrero</th><th class="num">Superficie</th><th>Cultivo</th><th>Variedad</th><th>Temporada</th><th>Siembra</th><th>Cosecha prevista</th><th>Estado</th></tr></thead>
+                                    <tbody>{% for item in row.plots %}<tr><td><strong>{{ item.plot.nombre }}</strong></td><td class="num">{{ item.plot.superficie_ha|floatformat:"-2" }} ha</td><td>{{ item.plot.cultivo.nombre|default:"Sin cultivo" }}</td><td>{{ item.plot.variedad|default:"—" }}</td><td>{{ item.season|default:"—" }}</td><td>{{ item.plot.fecha_siembra|date:"d/m/Y"|default:"—" }}</td><td>{{ item.plot.fecha_cosecha|date:"d/m/Y"|default:"—" }}</td><td><span class="pill">{{ item.status }}</span></td></tr>{% endfor %}</tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="muted">Este predio no tiene potreros. <a href="{% url 'predios' %}">Agregar potrero</a></p>
+                        {% endif %}
+                    </section>
+                {% endfor %}
+
+            {% elif report_type == "cuaderno" %}
+                <section class="report-kpis" aria-label="Indicadores">
+                    <div><span>Labores</span><strong>{{ field_kpis.total }}</strong></div>
+                    <div><span>Completadas</span><strong>{{ field_kpis.completadas }}</strong></div>
+                    <div><span>Aplicaciones fitosanitarias</span><strong>{{ field_kpis.fitosanitarias }}</strong></div>
+                    <div{% if field_kpis.conflictos %} class="is-alert"{% endif %}><span>Alertas de carencia</span><strong>{{ field_kpis.conflictos }}</strong></div>
+                </section>
+                {% if field_alerts %}
+                    <ul class="report-alerts" aria-label="Datos para revisar">
+                        {% for alerta in field_alerts %}<li><i data-lucide="info" aria-hidden="true"></i><b>{{ alerta.n }}</b> {{ alerta.text }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+                {% if field_log %}
+                    <section class="report-section">
+                        <h3>Insumos aplicados</h3>
+                        {% if inputs_used %}
+                            <div class="table-wrap" tabindex="0" role="region" aria-label="Insumos aplicados">
+                                <table class="report-table">
+                                    <thead><tr><th>Producto</th><th>Labor</th><th class="num">Cantidad</th><th class="num">Superficie tratada</th><th class="num">Aplicaciones</th></tr></thead>
+                                    <tbody>{% for g in inputs_used %}<tr><td><strong>{{ g.product }}</strong></td><td>{{ g.labor }}</td><td class="num">{% if g.con_cantidad %}{{ g.cantidad|floatformat:"-2" }} {{ g.unit }}{% if g.sin_cantidad %}<small>{{ g.sin_cantidad }} sin cantidad</small>{% endif %}{% else %}<span class="muted">Sin datos suficientes</span>{% endif %}</td><td class="num">{% if g.superficie %}{{ g.superficie|floatformat:"-2" }} ha{% else %}—{% endif %}</td><td class="num">{{ g.aplicaciones }}</td></tr>{% endfor %}</tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="muted">Ninguna labor completada registra un producto.</p>
+                        {% endif %}
+                    </section>
+                    <section class="report-section">
+                        <h3>Labores</h3>
+                        <div class="table-wrap" tabindex="0" role="region" aria-label="Labores">
+                            <table class="report-table compact">
+                                <thead><tr><th>Fecha</th><th>Potrero</th><th>Labor</th><th>Producto</th><th>Objetivo</th><th class="num">Dosis</th><th class="num">Superficie</th><th class="num">Total</th><th>Responsable</th><th>Condiciones</th><th>Fin carencia</th><th>Estado</th></tr></thead>
+                                <tbody>
+                                    {% for item in field_log %}
+                                        <tr{% if item.conflicto_carencia %} class="row-alert"{% endif %}>
+                                            <td>{{ item.fecha_ref|date:"d/m/Y" }}</td>
+                                            <td>{{ item.potrero.nombre }}<small>{{ item.potrero.predio.nombre }}</small></td>
+                                            <td>{{ item.get_tipo_display }}<small>{{ item.nombre }}</small></td>
+                                            <td>{{ item.producto_nombre|default:"—" }}</td>
+                                            <td>{{ item.objetivo|default:"—" }}</td>
+                                            <td class="num">{% if item.dosis %}{{ item.dosis|floatformat:"-3" }} {{ item.unidad_dosis }}{% else %}—{% endif %}</td>
+                                            <td class="num">{% if item.superficie_ha %}{{ item.superficie_ha|floatformat:"-2" }} ha{% else %}—{% endif %}</td>
+                                            <td class="num">{% if item.cantidad_total %}{{ item.cantidad_total|floatformat:"-2" }} {{ item.unidad_total }}{% else %}—{% endif %}</td>
+                                            <td>{{ item.responsable|default:"—" }}</td>
+                                            <td>{{ item.condiciones_clima|default:"—" }}</td>
+                                            <td>{{ item.fecha_fin_carencia|date:"d/m/Y"|default:"—" }}</td>
+                                            <td><span class="pill pill-{{ item.estado }}{% if item.vencida %} pill-vencida{% endif %}">{% if item.vencida %}Vencida{% else %}{{ item.get_estado_display }}{% endif %}</span></td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
                             </table>
                         </div>
-            {% else %}<p class="muted">Este predio no tiene potreros registrados.</p>{% endif %}
+                    </section>
+                {% else %}
+                    <p class="report-empty">No hay labores {% if report_filters.incluir_pendientes %}registradas{% else %}completadas{% endif %} en este período. <a href="{% url 'actividad_list' %}">Ir a Actividades</a></p>
+                {% endif %}
+                <p class="report-note">Registro de las labores ingresadas en AgroAsesor; no certifica cumplimiento normativo.</p>
+
+            {% elif report_type == "cultivos" %}
+                <section class="report-kpis" aria-label="Indicadores">
+                    <div><span>Temporadas</span><strong>{{ season_kpis.temporadas }}</strong></div>
+                    <div><span>Potreros</span><strong>{{ season_kpis.potreros }}</strong></div>
+                    <div><span>Cultivos distintos</span><strong>{{ season_kpis.cultivos }}</strong></div>
+                    <div><span>Planificadas o sembradas</span><strong>{{ season_kpis.en_curso }}</strong></div>
                 </section>
-            {% empty %}
-                <p class="report-empty">No tienes predios registrados. <a href="{% url 'predio_create' %}">Registra el primero</a>.</p>
-            {% endfor %}
-            <section class="report-section">
-                <h3>Últimos cálculos</h3>
-                {% if recent_calculations %}
-                    <ul class="report-list">{% for item in recent_calculations %}<li><strong>{{ item.operation }} · {{ item.value }}</strong> — Cálculo guardado el {{ item.date|date:"d/m/Y" }} para {{ item.plot }} ({{ item.origin }})</li>{% endfor %}</ul>
-        {% else %}<p class="muted">Aún no hay cálculos guardados. Usa el <a href="{% url 'decisiones' %}">Centro de decisiones</a>.</p>{% endif %}
-            </section>
-        {% elif report_type == "cuaderno" %}
-            <section class="report-kpis">
-                <div><span>Registros</span><strong>{{ field_log|length }}</strong></div>
-                <div><span>Aplicaciones fitosanitarias</span><strong>{{ field_log_phyto }}</strong></div>
-                <div class="{% if field_log_conflicts %}is-alert{% endif %}"><span>Alertas de carencia</span><strong>{{ field_log_conflicts }}</strong><small>cosecha antes del fin de carencia</small></div>
-            </section>
-            {% if field_log %}
-                <div class="table-wrap">
-                    <table class="report-table compact">
-                        <thead>
-                            <tr>
-                                <th>Fecha</th>
-                                <th>Potrero</th>
-                                <th>Labor</th>
-                                <th>Producto</th>
-                                <th>Objetivo</th>
-                                <th class="num">Dosis</th>
-                                <th class="num">Superficie</th>
-                                <th class="num">Total</th>
-                                <th>Responsable</th>
-                                <th>Condiciones</th>
-                                <th>Fin carencia</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for item in field_log %}
-                                <tr class="{% if item.conflicto_carencia %}row-alert{% endif %}">
-                                    <td>{{ item.fecha_realizada|default:item.fecha_programada|date:"d/m/Y" }}{% if item.estado != "completada" %}<small class="tag">plan</small>{% endif %}</td>
-                                    <td>{{ item.potrero.nombre }}<small>{{ item.potrero.predio.nombre }}</small></td>
-                                    <td>{{ item.get_tipo_display }}<small>{{ item.nombre }}</small></td>
-                                    <td>{{ item.producto_nombre|default:"—" }}</td>
-                                    <td>{{ item.objetivo|default:"—" }}</td>
-                                    <td class="num">{% if item.dosis %}{{ item.dosis|floatformat:"-3" }} {{ item.unidad_dosis }}{% else %}—{% endif %}</td>
-                                    <td class="num">{% if item.superficie_ha %}{{ item.superficie_ha|floatformat:"-2" }} ha{% else %}—{% endif %}</td>
-                                    <td class="num">{% if item.cantidad_total %}{{ item.cantidad_total|floatformat:"-2" }} {{ item.unidad_total }}{% else %}—{% endif %}</td>
-                                    <td>{{ item.responsable|default:"—" }}</td>
-                                    <td>{{ item.condiciones_clima|default:"—" }}</td>
-                                    <td>{{ item.fecha_fin_carencia|date:"d/m/Y"|default:"—" }}</td>
-                                </tr>
+                {% if timeline %}
+                    <section class="report-section">
+                        <h3>Línea de tiempo</h3>
+                        <div class="timeline" role="list">
+                            <div class="timeline-axis" aria-hidden="true">{% for tick in timeline.ticks %}<span style="left: {{ tick.left|floatformat:'1u' }}%">{{ tick.year }}</span>{% endfor %}</div>
+                            {% for fila in timeline.rows %}
+                                <div class="timeline-row" role="listitem">
+                                    <span class="timeline-label">{{ fila.plot.nombre }}<small>{{ fila.plot.predio.nombre }}</small></span>
+                                    <div class="timeline-track">
+                                        {% for bar in fila.bars %}<span class="timeline-bar{% if not bar.cosechada %} is-planned{% endif %}" style="left: {{ bar.left|floatformat:'1u' }}%; width: {{ bar.width|floatformat:'1u' }}%" title="{{ bar.season.cultivo.nombre }} · {{ bar.season.fecha_siembra|date:'d/m/Y' }} a {{ bar.season.fecha_cosecha|date:'d/m/Y' }} · {{ bar.season.get_estado_display }}">{{ bar.season.cultivo.nombre }}</span>{% endfor %}
+                                    </div>
+                                </div>
                             {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
+                        </div>
+                        <ul class="legend"><li><i class="dot dot-completadas"></i>Cosechada o cerrada</li><li><i class="dot dot-planned"></i>Cosecha prevista</li>{% if timeline.sin_fechas %}<li class="muted">{{ timeline.sin_fechas }} sin fechas completas (solo en la tabla)</li>{% endif %}</ul>
+                    </section>
+                {% endif %}
+                {% if seasons %}
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="Temporadas">
+                        <table class="report-table">
+                            <thead><tr><th>Potrero</th><th>Temporada</th><th>Cultivo</th><th>Variedad</th><th>Siembra</th><th>Cosecha</th><th class="num">Días</th><th>Estado</th></tr></thead>
+                            <tbody>{% for season in seasons %}<tr><td>{{ season.potrero.nombre }}<small>{{ season.potrero.predio.nombre }}</small></td><td>{{ season.temporada_agricola|default:"—" }}</td><td><strong>{{ season.cultivo.nombre }}</strong></td><td>{{ season.variedad|default:"—" }}</td><td>{{ season.fecha_siembra|date:"d/m/Y"|default:"—" }}</td><td>{{ season.fecha_cosecha|date:"d/m/Y"|default:"—" }}{% if season.fecha_cosecha and not season.cosechada %}<small>prevista</small>{% endif %}</td><td class="num">{{ season.duration|default_if_none:"—" }}</td><td><span class="pill pill-{{ season.estado }}">{{ season.get_estado_display }}</span></td></tr>{% endfor %}</tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="report-empty">No hay temporadas en este período. <a href="{% url 'predios' %}">Asignar cultivos</a></p>
+                {% endif %}
+
             {% else %}
-                <p class="report-empty">No hay labores {% if report_filters.incluir_pendientes %}registradas{% else %}completadas{% endif %} en este período. Completa actividades en <a href="{% url 'actividad_list' %}">Actividades</a> para construir tu cuaderno de campo.</p>
+                <section class="report-kpis" aria-label="Indicadores">
+                    <div><span>Cálculos guardados</span><strong>{{ calc_kpis.total }}</strong></div>
+                    <div><span>Semillas</span><strong>{{ calc_kpis.semillas }}</strong></div>
+                    <div><span>Fertilización</span><strong>{{ calc_kpis.fertilizacion }}</strong></div>
+                    <div><span>Dosis y cobertura</span><strong>{{ calc_kpis.dosis_cobertura }}</strong></div>
+                    {% if calc_kpis.rendimiento %}<div><span>Rendimiento</span><strong>{{ calc_kpis.rendimiento }}</strong></div>{% endif %}
+                </section>
+                {% if calculations %}
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="Cálculos">
+                        <table class="report-table">
+                            <thead><tr><th>Fecha</th><th>Potrero</th><th>Operación</th><th>Cultivo / producto</th><th class="num">Resultado</th><th>Detalle</th><th>Origen del dato</th></tr></thead>
+                            <tbody>{% for item in calculations %}<tr><td>{{ item.date|date:"d/m/Y H:i" }}</td><td>{{ item.plot }}<small>{{ item.farm }}</small></td><td>{{ item.operation }}</td><td>{{ item.crop|default:"—" }}{% if item.product %}<small>{{ item.product }}</small>{% endif %}</td><td class="num"><strong>{{ item.value }}</strong></td><td>{{ item.detail }}</td><td><span class="pill pill-origen-{{ item.origin_kind }}">{{ item.origin_label }}</span><small>{{ item.origin }}</small></td></tr>{% endfor %}</tbody>
+                        </table>
+                    </div>
+                    {% if calc_page.paginator.num_pages > 1 %}
+                        <nav class="report-pager" aria-label="Páginas de cálculos">
+                            {% if page_links.previous %}<a class="button secondary" href="{{ page_links.previous }}">Anterior</a>{% endif %}
+                            <span>Página {{ calc_page.number }} de {{ calc_page.paginator.num_pages }}</span>
+                            {% if page_links.next %}<a class="button secondary" href="{{ page_links.next }}">Siguiente</a>{% endif %}
+                        </nav>
+                    {% endif %}
+                    <p class="report-note">Las simulaciones y los datos ajustados no son recomendaciones técnicas verificadas.</p>
+                {% else %}
+                    <p class="report-empty">Aún no hay cálculos guardados en este período. <a href="{% url 'decisiones' %}">Ir a Calculadoras</a></p>
+                {% endif %}
             {% endif %}
-            <p class="report-note">El cuaderno de campo resume las labores registradas en AgroAsesor. Para auditorías o certificaciones (BPA), verifica los requisitos del organismo correspondiente y conserva etiquetas y facturas.</p>
-        {% elif report_type == "cultivos" %}
-            {% if seasons %}
-                <div class="table-wrap">
-                    <table class="report-table">
-                        <thead>
-                            <tr>
-                                <th>Potrero</th>
-                                <th>Temporada</th>
-                                <th>Cultivo</th>
-                                <th>Variedad</th>
-                                <th>Siembra</th>
-                                <th>Cosecha</th>
-                                <th class="num">Días</th>
-                                <th>Estado</th>
-                            </tr>
-                        </thead>
-                        <tbody>{% for season in seasons %}<tr><td>{{ season.potrero.nombre }}<small>{{ season.potrero.predio.nombre }}</small></td><td>{{ season.temporada_agricola|default:"—" }}</td><td>{{ season.cultivo.nombre }}</td><td>{{ season.variedad|default:"—" }}</td><td>{{ season.fecha_siembra|date:"d/m/Y"|default:"—" }}</td><td>{{ season.fecha_cosecha|date:"d/m/Y"|default:"—" }}</td><td class="num">{{ season.duration|default_if_none:"—" }}</td><td>{{ season.get_estado_display }}</td></tr>{% endfor %}</tbody>
-                    </table>
-                </div>
-            {% else %}
-                <p class="report-empty">No hay temporadas registradas. Asigna cultivos a tus potreros desde <a href="{% url 'predios' %}">Mis predios y potreros</a>.</p>
-            {% endif %}
-        {% else %}
-            {% if calculations %}
-                <div class="table-wrap">
-                    <table class="report-table">
-                        <thead>
-                            <tr>
-                                <th>Fecha</th>
-                                <th>Potrero</th>
-                                <th>Operación</th>
-                                <th>Cultivo / producto</th>
-                                <th class="num">Resultado</th>
-                                <th>Detalle</th>
-                                <th>Origen del dato</th>
-                            </tr>
-                        </thead>
-                        <tbody>{% for item in calculations %}<tr><td>{{ item.date|date:"d/m/Y H:i" }}</td><td>{{ item.plot }}<small>{{ item.farm }}</small></td><td>{{ item.operation }}</td><td>{{ item.crop|default:"—" }}{% if item.product %}<small>{{ item.product }}</small>{% endif %}</td><td class="num"><strong>{{ item.value }}</strong></td><td>{{ item.detail }}</td><td>{{ item.origin }}</td></tr>{% endfor %}</tbody>
-                    </table>
-                </div>
-            {% else %}
-                <p class="report-empty">Aún no hay cálculos guardados en este período. Usa el <a href="{% url 'decisiones' %}">Centro de decisiones</a>.</p>
-            {% endif %}
-        {% endif %}
-        <footer class="report-foot">
-            <p>Información orientativa basada en los registros de la cuenta y en el catálogo administrado. No reemplaza la etiqueta autorizada de cada producto ni la asesoría de un ingeniero agrónomo.</p>
-            <p>AgroAsesor · {{ generated_at|date:"d/m/Y" }}</p>
-        </footer>
-    </article>
+            <footer class="report-foot">
+                <p>Información orientativa basada en los registros de tu cuenta. No reemplaza la etiqueta del producto ni la asesoría de un agrónomo.</p>
+                <p>AgroAsesor · {{ generated_at|date:"d/m/Y" }}</p>
+            </footer>
+        </article>
+        <script src="{% static 'js/reportes.js' %}?v=1" defer></script>
     {% endif %}
 {% endblock %}
