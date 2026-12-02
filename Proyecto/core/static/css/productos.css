@@ -1113,65 +1113,6 @@ a.pager-page:focus-visible,
     color: #6b2a22;
 }
 
-/* Datos que faltan: una línea por motivo («No informado por el SAG: A · B»), no un cuadro por campo. */
-.faltantes {
-    display: grid;
-    gap: 4px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.faltante {
-    display: flex;
-    align-items: flex-start;
-    gap: 7px;
-    padding: 5px 10px;
-    border: 1px dashed #d3dfd0;
-    border-radius: 8px;
-    background: #fafcf9;
-    color: var(--muted);
-    font-size: 0.84rem;
-    line-height: 1.4;
-}
-
-.faltante p {
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-
-.faltante strong {
-    color: var(--green-dark);
-    font-weight: var(--fw-semibold);
-}
-
-.faltante svg,
-.faltante i {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    margin-top: 2px;
-}
-
-.faltante .campo-nota {
-    display: inline;
-    margin: 0;
-}
-
-.faltante a {
-    color: var(--green-dark);
-}
-
-.faltante--pendiente {
-    border-color: #ecd9a0;
-    background: var(--amber-soft);
-    color: #7a5f0d;
-}
-
-.faltante--pendiente strong {
-    color: #7a5f0d;
-}
-
 .dato-tono--ok {
     color: var(--green);
 }

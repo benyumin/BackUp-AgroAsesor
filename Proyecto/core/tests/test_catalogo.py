@@ -29,19 +29,17 @@ from core.models import Cultivo, Insumo, RegistroListaSAG, RegistroPlaguicidaSAG
 from core.templatetags.agro_assets import cifra
 
 from .ayudas_catalogo import (
-    AVISO_LISTA_ORGANICA_SIN_DOSIS,
-    AVISO_PLAGUICIDA_SIN_DATOS,
     CATEGORIAS,
-    FRASE_HISTORICA,
-    MENSAJES_DE_DATOS_FALTANTES,
+    MENSAJES_RETIRADOS,
     PROHIBIDO_EN_LA_FICHA,
     SECCIONES_DE_LA_FICHA,
+    SEGUN_ETIQUETA,
     avisos_de,
     celdas_con_relleno,
     celdas_vacias,
     datos_de_la_tarjeta,
+    es_subsecuencia,
     estados_de_la_tarjeta,
-    faltantes_de,
     paginador_de,
     secciones_de,
     tarjetas_de_categoria,
@@ -540,7 +538,7 @@ class TarjetasDeProductoTests(CatalogoBase):
             [('Fabricante / distribuidor', 'Orgánicos del Sur'), ('Sustancia activa', 'Ácidos húmicos; Materia orgánica')],
         )
         self.assertEqual(
-            estados_de_la_tarjeta(bloque), [('ok', 'Lista SAG orgánica vigente'), ('aviso', 'Sin dosis documentada')]
+            estados_de_la_tarjeta(bloque), [('ok', 'Lista SAG orgánica vigente')]
         )
         self.assertIn('Ver ficha', bloque)
         self.assertIn('href="/productos/%d/"' % self.humus.pk, bloque)
@@ -549,7 +547,7 @@ class TarjetasDeProductoTests(CatalogoBase):
     def test_producto_que_ya_no_figura_en_la_lista(self):
         bloque = self.tarjeta(self.historico)
         self.assertEqual(
-            estados_de_la_tarjeta(bloque), [('aviso', 'Ya no figura en la lista SAG'), ('aviso', 'Sin dosis documentada')]
+            estados_de_la_tarjeta(bloque), [('aviso', 'Ya no figura en la lista SAG')]
         )
 
     def test_plaguicida_de_la_planilla_usa_los_nombres_de_sus_datos(self):
@@ -560,14 +558,14 @@ class TarjetasDeProductoTests(CatalogoBase):
         )
         self.assertEqual(
             estados_de_la_tarjeta(bloque),
-            [('ok', 'Registro SAG vigente · N° 3121'), ('aviso', 'Sin dosis documentada')],
+            [('ok', 'Registro SAG vigente · N° 3121')],
         )
         self.assertIn('Insecticidas y acaricidas', self.tarjeta(self.acarex))
 
     def test_producto_sin_registro_sag_no_habla_de_listas(self):
         bloque = self.tarjeta(self.alga)
         self.assertEqual(datos_de_la_tarjeta(bloque), [('Fabricante', 'Mar Chile')])
-        self.assertEqual(estados_de_la_tarjeta(bloque), [('aviso', 'Sin dosis documentada')])
+        self.assertEqual(estados_de_la_tarjeta(bloque), [])
         self.assertNotIn('SAG', bloque)
 
     def test_producto_con_dosis_verificada(self):
@@ -584,7 +582,7 @@ class TarjetasDeProductoTests(CatalogoBase):
         vacio = self.curado('Otros', 'Producto sin datos')
         bloque = self.tarjeta(vacio)
         self.assertEqual(datos_de_la_tarjeta(bloque), [])
-        self.assertEqual(estados_de_la_tarjeta(bloque), [('aviso', 'Sin dosis documentada')])
+        self.assertEqual(estados_de_la_tarjeta(bloque), [])
         # Se revisa lo que la persona lee (en el HTML, «--» aparece en el nombre de las clases de los estados).
         texto = texto_visible(bloque)
         for relleno in ('--', 'No registrado', 'None'):
@@ -609,42 +607,40 @@ class FichaTecnicaTests(CatalogoBase):
     def ficha(self, producto):
         return self.get('/productos/%d/' % producto.pk)
 
-    def test_tiene_siempre_las_cinco_secciones_en_orden(self):
+    def test_las_secciones_van_en_orden_y_las_vacias_no_se_dibujan(self):
         for producto in (self.humus, self.herbimax, self.alga, self.urea, self.semilla):
             with self.subTest(producto=producto.nombre):
-                self.assertEqual(secciones_de(self.ficha(producto).content.decode()), SECCIONES_DE_LA_FICHA)
+                secciones = secciones_de(self.ficha(producto).content.decode())
+                self.assertTrue(es_subsecuencia(secciones, SECCIONES_DE_LA_FICHA), secciones)
+                self.assertEqual(secciones[-1], SECCIONES_DE_LA_FICHA[-1])
+        self.assertEqual(secciones_de(self.ficha(self.herbimax).content.decode()), SECCIONES_DE_LA_FICHA)
 
-    def test_lista_organica_vigente_sin_dosis_dice_exactamente_que_falta(self):
+    def test_lista_organica_vigente_sin_dosis_no_lleva_avisos_y_remite_a_la_etiqueta(self):
         respuesta = self.ficha(self.humus)
         html = respuesta.content.decode()
-        self.assertEqual(
-            avisos_de(html), [('aviso', 'Sin dosis de aplicación documentada', AVISO_LISTA_ORGANICA_SIN_DOSIS)]
-        )
-        self.assertIn(AVISO_LISTA_ORGANICA_SIN_DOSIS, texto_visible(html))
-        self.assertEqual([chip['texto'] for chip in respuesta.context['status_chips']],
-                         ['Lista SAG orgánica vigente', 'Sin dosis documentada'])
+        self.assertEqual(avisos_de(html), [])
+        self.assertIn(SEGUN_ETIQUETA, texto_visible(html))
+        self.assertEqual([chip['texto'] for chip in respuesta.context['status_chips']], ['Lista SAG orgánica vigente'])
 
     def test_estar_en_la_lista_no_verifica_la_dosis(self):
         html = texto_visible(self.ficha(self.humus).content.decode())
         self.assertNotIn('Dosis verificada', html)
-        self.assertIn('Información no verificada', html)
+        self.assertIn('Registro oficial del SAG', html)
 
     def test_producto_historico_conserva_su_registro_y_lo_dice(self):
-        html = self.ficha(self.historico).content.decode()
-        avisos = avisos_de(html)
-        self.assertEqual(len(avisos), 1)
-        self.assertEqual(avisos[0][0], 'aviso')
-        self.assertTrue(avisos[0][2].startswith(FRASE_HISTORICA), avisos[0][2])
-        self.assertNotIn('Producto incluido en la lista SAG orgánica vigente', avisos[0][2])
-        self.assertEqual(self.ficha(self.historico).context['status_chips'][0]['texto'], 'Ya no figura en la lista SAG')
+        respuesta = self.ficha(self.historico)
+        self.assertEqual(avisos_de(respuesta.content.decode()), [])
+        self.assertIn('No vigente: ya no figura en la lista SAG', texto_visible(respuesta.content.decode()))
+        self.assertEqual(respuesta.context['status_chips'][0]['texto'], 'Ya no figura en la lista SAG')
 
-    def test_plaguicida_sin_datos_dice_cada_dato_que_falta_una_sola_vez(self):
+    def test_plaguicida_sin_datos_remite_a_la_etiqueta_sin_avisos(self):
         respuesta = self.ficha(self.herbimax)
         html = respuesta.content.decode()
-        self.assertEqual(avisos_de(html), [('aviso', 'Información pendiente de verificar', AVISO_PLAGUICIDA_SIN_DATOS)])
-        # Un fitosanitario sin su etiqueta verificada no se calcula: se explica en vez de dejar un botón apagado.
+        self.assertEqual(avisos_de(html), [])
         texto = texto_visible(html)
-        self.assertIn('Sin botón de cálculo', texto)
+        self.assertEqual(texto.count(SEGUN_ETIQUETA), 3)  # uso, dosis y carencia: una línea cada uno
+        # Un fitosanitario sin su etiqueta verificada no se calcula: se dice cómo, sin un botón apagado.
+        self.assertIn('Para calcular, usa la dosis que indica la etiqueta del producto', texto)
         self.assertNotIn('Calcular cantidad', texto)
         self.assertNotIn('Calcular con mi dosis', texto)
 
@@ -655,7 +651,6 @@ class FichaTecnicaTests(CatalogoBase):
             self.assertNotIn('SAG', mensaje)
         for chip in respuesta.context['status_chips']:
             self.assertNotIn('SAG', chip['texto'])
-        self.assertEqual({grupo['estado'] for grupo in faltantes_de(html)}, {'pendiente', 'no_aplica'})
         procedencia = texto_visible(html)
         self.assertIn('Catálogo de AgroAsesor', procedencia)
         self.assertIn('sin una fuente externa registrada', procedencia)
@@ -666,7 +661,7 @@ class FichaTecnicaTests(CatalogoBase):
         self.assertEqual(avisos_de(html), [])
         texto = texto_visible(html)
         self.assertIn('100 kg/ha', texto)
-        self.assertIn('Dosis verificada con fuente', texto)
+        self.assertIn('Dosis verificada', texto)
         self.assertIn('INIA, boletín de fertilización', texto)
         self.assertIn('Calcular cantidad', texto)
         self.assertIn('insumo=%d' % self.urea.pk, respuesta.context['calc_url'])
@@ -692,13 +687,16 @@ class FichaTecnicaTests(CatalogoBase):
         avisos = avisos_de(self.ficha(self.urea).content.decode())
         self.assertEqual([(nivel, titulo) for nivel, titulo, _ in avisos], [('alerta', 'Producto no vigente')])
 
-    def test_los_datos_que_faltan_se_agrupan_por_motivo(self):
-        grupos = faltantes_de(self.ficha(self.humus).content.decode())
-        self.assertEqual([grupo['estado'] for grupo in grupos], ['no_informado_sag', 'no_informado_sag', 'no_aplica'])
-        for grupo in grupos:
-            self.assertEqual(MENSAJES_DE_DATOS_FALTANTES[grupo['estado']], grupo['mensaje'])
-        self.assertIn('Dosis (por hectárea)', grupos[0]['datos'])
-        self.assertIn('Carencia y reingreso', grupos[2]['datos'])  # un fertilizante no tiene carencia
+    def test_ninguna_ficha_muestra_mensajes_de_datos_faltantes(self):
+        self.curado('Otros', 'Producto sin datos')
+        for producto in Insumo.objects.all():
+            with self.subTest(producto=producto.nombre):
+                html = self.ficha(producto).content.decode()
+                texto = texto_visible(html)
+                for mensaje in MENSAJES_RETIRADOS:
+                    self.assertNotIn(mensaje, texto)
+                self.assertNotIn('class="faltante', html)
+                self.assertEqual([nivel for nivel, _, _ in avisos_de(html) if nivel != 'alerta'], [])
 
     def test_ninguna_ficha_muestra_guiones_ni_no_registrado_ni_campos_vacios(self):
         self.curado('Otros', 'Producto sin datos')
@@ -711,7 +709,7 @@ class FichaTecnicaTests(CatalogoBase):
                     self.assertNotIn(prohibido, texto)
                 self.assertEqual(celdas_vacias(html), [])
                 self.assertEqual(celdas_con_relleno(html), [])
-                self.assertEqual(secciones_de(html), SECCIONES_DE_LA_FICHA)
+                self.assertTrue(es_subsecuencia(secciones_de(html), SECCIONES_DE_LA_FICHA))
 
     def test_la_procedencia_de_la_lista_organica_se_dice_una_sola_vez(self):
         texto = texto_visible(self.ficha(self.humus).content.decode())
@@ -725,14 +723,6 @@ class FichaTecnicaTests(CatalogoBase):
         texto = texto_visible(self.ficha(self.herbimax).content.decode())
         self.assertIn('SAG · Planilla general de plaguicidas vigentes', texto)
         self.assertIn('SAG · Planilla resumida de plaguicidas autorizados', texto)
-
-    def test_cada_mensaje_de_dato_faltante_se_dice_con_sus_propias_palabras(self):
-        # Ya no hay una leyenda aparte que los explique: cada mensaje se entiende solo, en la sección que corresponde.
-        vistos = set()
-        for producto in (self.humus, self.herbimax, self.alga, self.urea):
-            vistos |= {grupo['mensaje'] for grupo in faltantes_de(self.ficha(producto).content.decode())}
-        self.assertEqual(vistos, set(MENSAJES_DE_DATOS_FALTANTES.values()))
-        self.assertNotIn('¿Qué significa cada mensaje', texto_visible(self.ficha(self.humus).content.decode()))
 
     def test_la_ficha_no_repite_lo_que_ya_dice_el_encabezado_ni_lleva_textos_de_relleno(self):
         for producto in (self.humus, self.herbimax, self.alga, self.urea, self.semilla):
@@ -769,7 +759,7 @@ class FichaTecnicaTests(CatalogoBase):
         html = self.ficha(self.herbimax).content.decode()
         self.assertRegex(html, r'<details class="fuentes">')  # sin «open»: cerrado hasta que se toca
         self.assertIn('Vigente: figura en la planilla SAG de plaguicidas', texto_visible(html))
-        self.assertIn('Estado de verificación del producto', texto_visible(html))
+        self.assertIn('Origen de los datos', texto_visible(html))
 
     def test_los_productos_relacionados_son_pocos_y_solo_llevan_el_nombre(self):
         for producto in (self.herbimax, self.urea):

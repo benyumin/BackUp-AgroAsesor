@@ -647,7 +647,7 @@ def informe_producto(producto, ficha, autor=''):
 
     ``ficha`` sale de ``core.catalogo_ficha.ficha_producto``: allí se decide qué se dice de cada dato y, cuando no hay
     dato, por qué (no informado por el SAG, no disponible en la fuente, no aplica o pendiente de verificación), para
-    que la página y el PDF cuenten lo mismo. Un dato que falta se explica; nunca se rellena.
+    que la página y el PDF cuenten lo mismo. Un dato que la fuente no trae no se rellena.
     """
     informe = InformePDF(
         f'Ficha técnica · {producto.nombre}',
@@ -661,26 +661,14 @@ def informe_producto(producto, ficha, autor=''):
     elif ficha['estados']:
         informe.estado(' · '.join(estado['texto'] for estado in ficha['estados']), 'ok')
 
-    for numero_seccion, seccion in enumerate(ficha['secciones'], start=1):
+    secciones = [seccion for seccion in ficha['secciones'] if seccion['campos'] or seccion['procedencia']]
+    for numero_seccion, seccion in enumerate(secciones, start=1):
         contenido = [
             informe.datos(
                 [(campo['etiqueta'], _valor_de_campo(campo)) for campo in seccion['campos']],
                 columnas=1 if seccion['clave'] in {'seguridad', 'fuentes'} else 2,
             )
         ]
-        if seccion['faltantes']:
-            contenido.append(
-                informe.observaciones(
-                    [
-                        (
-                            falta['mensaje'],
-                            f"{falta['datos']} {falta['nota']}".strip(),
-                            'aviso' if falta['estado'] == 'pendiente' else 'neutro',
-                        )
-                        for falta in seccion['faltantes']
-                    ]
-                )
-            )
         if seccion['procedencia']:
             contenido.append(Paragraph('<b>Procedencia de los datos</b>', ESTILOS['subseccion']))
             contenido.append(

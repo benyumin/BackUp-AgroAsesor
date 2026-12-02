@@ -45,25 +45,7 @@ def normalizar_categoria(valor):
 # Textos que se dicen siempre igual
 # ---------------------------------------------------------------------------------------------------------------
 
-FRASE_LISTA_VIGENTE = 'Producto incluido en la lista SAG orgánica vigente.'
-FRASE_SIN_DOSIS = 'La fuente consultada no documenta una dosis de aplicación.'
-FRASE_ETIQUETA = 'Consulte la etiqueta o ficha técnica autorizada antes de utilizarlo.'
-FRASE_HISTORICA_LISTA = 'Este producto conserva su registro histórico, pero ya no figura en la lista SAG vigente.'
-FRASE_HISTORICA_PLANILLA = 'Este producto conserva su registro histórico, pero ya no figura en la planilla SAG vigente.'
-
-MOTIVOS = {
-    'no_informado_sag': 'No informado por el SAG',
-    'no_disponible_fuente': 'No disponible en la fuente consultada',
-    'no_aplica': 'No aplica',
-    'pendiente': 'Pendiente de verificación',
-}
-LEYENDA = (
-    (MOTIVOS['no_informado_sag'], 'La lista o planilla oficial del SAG no trae este dato.'),
-    (MOTIVOS['no_disponible_fuente'],
-     'La fuente registrada para este producto (etiqueta, fabricante, INIA…) no lo documenta.'),
-    (MOTIVOS['no_aplica'], 'Este dato no corresponde a este tipo de producto.'),
-    (MOTIVOS['pendiente'], 'Falta registrarlo o verificarlo con una fuente confiable, como la etiqueta autorizada.'),
-)
+SEGUN_ETIQUETA = 'Según la etiqueta autorizada del producto'
 SECCIONES = (
     ('identificacion', 'Identificación'),
     ('uso', 'Uso documentado'),
@@ -106,13 +88,6 @@ def _partes(valor):
     return [parte.strip() for parte in str(valor or '').replace('\r', '').split('\n') if parte.strip()]
 
 
-def _unir_ni(partes):
-    partes = list(partes)
-    if len(partes) > 1:
-        return ', '.join(partes[:-1]) + ' ni ' + partes[-1]
-    return partes[0] if partes else ''
-
-
 def _registro(insumo, relacion):
     try:
         return getattr(insumo, relacion)
@@ -149,13 +124,6 @@ class _Producto:
             self.dosis = 'sin_verificar'
         else:
             self.dosis = 'sin_dosis'
-        # ¿De dónde debería venir un dato que falta? Define con qué palabras se dice que no está.
-        if self.lista or self.plag:
-            self.motivo = 'no_informado_sag'
-        elif insumo.fuente_nombre or insumo.dosis_fuente or self.estado == 'verified':
-            self.motivo = 'no_disponible_fuente'
-        else:
-            self.motivo = 'pendiente'
 
     @property
     def historico(self):
@@ -183,8 +151,7 @@ class _Producto:
         return {
             'verificada': ('ok', 'Dosis verificada'),
             'sin_verificar': ('aviso', 'Dosis pendiente de verificación'),
-            'sin_dosis': ('aviso', 'Sin dosis documentada'),
-        }[self.dosis]
+        }.get(self.dosis)
 
     def chips(self, completo=False):
         """Estados que lleva el producto, en orden: lista o planilla del SAG, dosis y, si corresponde, alertas."""
@@ -237,16 +204,14 @@ def tarjeta_producto(insumo):
 
 
 class _Seccion:
-    def __init__(self, clave, titulo, motivo):
-        self.clave, self.titulo, self.motivo = clave, titulo, motivo
+    def __init__(self, clave, titulo):
+        self.clave, self.titulo = clave, titulo
         self.campos, self.nota, self.nota_seguridad = [], '', ''
-        self._faltantes = {}  # motivo -> {'datos': [...], 'nota': '', 'enlace': None}
 
     def campo(self, etiqueta, valor, ancho=False, tono='', nota='', url='', lineas=None, solo_pdf=False):
         """Agrega un dato solo si tiene contenido. ``lineas`` (varias líneas) se dibuja como lista.
 
-        ``solo_pdf``: la página ya lo dice en su encabezado o en sus estados (nombre, categoría, titular, número SAG);
-        el PDF sí lo imprime, porque allí no hay encabezado de página.
+        ``solo_pdf``: la página ya lo dice en su encabezado o en sus estados; el PDF sí lo imprime.
         """
         partes = [_texto(parte) for parte in (lineas or []) if _texto(parte)]
         valor = '; '.join(partes) if partes else _texto(valor)
@@ -255,23 +220,8 @@ class _Seccion:
                                 'url': url, 'lineas': partes if len(partes) > 1 else [], 'solo_pdf': solo_pdf})
         return bool(valor)
 
-    def falta(self, *etiquetas, motivo=None, nota='', enlace=None):
-        grupo = self._faltantes.setdefault(motivo or self.motivo, {'datos': [], 'nota': '', 'enlace': None})
-        grupo['datos'].extend(etiquetas)
-        grupo['nota'] = grupo['nota'] or nota
-        grupo['enlace'] = grupo['enlace'] or enlace
-
-    @property
-    def sin_nada(self):
-        return not self.campos and not self._faltantes
-
     def como_dict(self, procedencia=None):
-        faltantes = [
-            {'estado': motivo, 'mensaje': MOTIVOS[motivo], 'datos': ' · '.join(grupo['datos']) + '.',
-             'nota': grupo['nota'], 'enlace': grupo['enlace']}
-            for motivo, grupo in self._faltantes.items()
-        ]
-        return {'clave': self.clave, 'titulo': self.titulo, 'campos': self.campos, 'faltantes': faltantes,
+        return {'clave': self.clave, 'titulo': self.titulo, 'campos': self.campos,
                 'visibles': sum(1 for campo in self.campos if not campo['solo_pdf']),
                 'nota': self.nota, 'nota_seguridad': self.nota_seguridad, 'procedencia': procedencia or []}
 
@@ -338,8 +288,8 @@ def _procedencia(v):
 
 
 def _aviso(v):
-    """Como máximo un aviso por ficha: rojo si el producto no se puede usar, amarillo si falta un dato real."""
-    p = v.p
+    """Solo cuando el producto no se puede usar (cancelado, restringido o no vigente). Lo que la fuente no trae no se
+    anuncia como problema: la ficha muestra lo que hay y remite a la etiqueta."""
     if v.estado == 'cancelled':
         return {'nivel': 'alerta', 'titulo': 'Registro cancelado',
                 'mensaje': 'El estado del registro es «Registro cancelado»: no se usa en los cálculos de AgroAsesor.'}
@@ -350,48 +300,7 @@ def _aviso(v):
     if not v.vigente:
         return {'nivel': 'alerta', 'titulo': 'Producto no vigente',
                 'mensaje': 'Este producto está marcado como no vigente: no se usa en los cálculos de AgroAsesor.'}
-    sin_dosis = v.dosis == 'sin_dosis'
-    a_verificar = v.dosis == 'sin_verificar'
-    if v.fito:
-        faltan = []
-        if sin_dosis:
-            faltan.append('una dosis de aplicación')
-        elif a_verificar:
-            faltan.append('una dosis de aplicación verificada')
-        if not _lista_de_texto(p.cultivos_autorizados):
-            faltan.append('los cultivos autorizados')
-        if not _lista_de_texto(p.objetivos_control):
-            faltan.append('los objetivos de control')
-        if not p.periodo_carencia:
-            faltan.append('el período de carencia')
-        if not p.tiempo_reingreso:
-            faltan.append('el tiempo de reingreso')
-        if not faltan:
-            return None
-        if v.plag:
-            if v.plag.en_planilla_vigente:
-                inicio = f'Plaguicida con registro SAG vigente (N° {v.plag.numero_sag}). '
-            else:
-                inicio = FRASE_HISTORICA_PLANILLA + ' '
-            mensaje = f'{inicio}La fuente consultada no documenta {_unir_ni(faltan)}. {FRASE_ETIQUETA}'
-        else:
-            mensaje = f'Este producto no tiene registrados {_unir_ni(faltan)}. {FRASE_ETIQUETA}'
-        return {'nivel': 'aviso', 'titulo': 'Información pendiente de verificar', 'mensaje': mensaje}
-    if not (sin_dosis or a_verificar):
-        return None
-    if v.lista:
-        if v.historico:
-            inicio, titulo = FRASE_HISTORICA_LISTA + ' ', 'Registro histórico'
-        else:
-            inicio = FRASE_LISTA_VIGENTE + ' '
-            titulo = 'Sin dosis de aplicación documentada' if sin_dosis else 'Dosis pendiente de verificación'
-        cuerpo = FRASE_SIN_DOSIS if sin_dosis else 'La dosis registrada aún no está verificada con una fuente confiable.'
-        return {'nivel': 'aviso', 'titulo': titulo, 'mensaje': f'{inicio}{cuerpo} {FRASE_ETIQUETA}'}
-    if sin_dosis:
-        return {'nivel': 'aviso', 'titulo': 'Sin dosis de aplicación documentada',
-                'mensaje': f'Este producto no tiene una dosis de aplicación registrada. {FRASE_ETIQUETA}'}
-    return {'nivel': 'aviso', 'titulo': 'Dosis pendiente de verificación',
-            'mensaje': f'La dosis registrada aún no está verificada con una fuente confiable. {FRASE_ETIQUETA}'}
+    return None
 
 
 def _identificacion(v, s):
@@ -400,32 +309,22 @@ def _identificacion(v, s):
     s.campo('Nombre comercial', p.nombre, solo_pdf=True)
     s.campo('Categoría', p.tipo.nombre, solo_pdf=True)
     if v.plag:
-        etiqueta, valor = 'Titular de la autorización', v.plag.titular or p.fabricante
-    elif v.lista:
-        etiqueta, valor = 'Fabricante / distribuidor', v.lista.fabricante or p.fabricante
-    else:
-        etiqueta, valor = 'Fabricante', p.fabricante
-    if not s.campo(etiqueta, valor, solo_pdf=True) and not v.semilla:
-        s.falta(etiqueta)
-    if v.plag:
+        s.campo('Titular de la autorización', v.plag.titular or p.fabricante, solo_pdf=True)
         s.campo('Ingrediente activo', '', ancho=True, lineas=_partes(v.plag.sustancias_activas or p.ingrediente_activo))
     elif v.lista:
+        s.campo('Fabricante / distribuidor', v.lista.fabricante or p.fabricante, solo_pdf=True)
         s.campo('Sustancia activa', '', ancho=True, lineas=_partes(v.lista.sustancia_activa or p.composicion_nutricional))
-    elif v.fito:
-        if not s.campo('Ingrediente activo', '', ancho=True, lineas=_partes(p.ingrediente_activo)):
-            s.falta('Ingrediente activo')
-    elif not v.semilla:
-        tiene = s.campo('Composición', '', ancho=True, lineas=_partes(p.composicion_nutricional))
-        tiene = s.campo('Ingrediente activo', '', ancho=True, lineas=_partes(p.ingrediente_activo)) or tiene
-        if not tiene:
-            s.falta('Composición')
+    else:
+        s.campo('Fabricante', p.fabricante, solo_pdf=True)
+        s.campo('Ingrediente activo', '', ancho=True, lineas=_partes(p.ingrediente_activo))
+        if not v.fito:
+            s.campo('Composición', '', ancho=True, lineas=_partes(p.composicion_nutricional))
     if v.fito:
         s.campo('Concentración', (v.plag.concentracion if v.plag else '') or p.concentracion)
         s.campo('Formulación', (v.plag.formulacion if v.plag else '') or p.formulacion)
         # Con registro de la planilla, el número ya está en el estado «Registro SAG vigente · N° …».
-        if not s.campo('Autorización SAG (N°)', (v.plag.numero_sag if v.plag else '') or p.numero_autorizacion_sag,
-                       solo_pdf=bool(v.plag)):
-            s.falta('Autorización SAG (N°)')
+        s.campo('Autorización SAG (N°)', (v.plag.numero_sag if v.plag else '') or p.numero_autorizacion_sag,
+                solo_pdf=bool(v.plag))
     if v.semilla:
         s.campo('Variedad', p.variedad_semilla)
         s.campo('Tipo de semilla', p.tipo_semilla)
@@ -436,54 +335,42 @@ def _uso(v, s):
     p = v.p
     if v.lista:
         s.campo('Función declarada (SAG)', v.lista.funcion)
-        # La columna «Observaciones» de la lista es texto libre (a veces un nombre anterior, a veces una prohibición):
-        # se muestra tal cual y con su nombre real, sin clasificarla como restricción.
+        # «Observaciones» de la lista es texto libre: se muestra tal cual y con su nombre real.
         s.campo('Observaciones del SAG', v.lista.observaciones, ancho=True)
     if v.plag:
         s.campo('Aptitud declarada (SAG)', v.plag.aptitud)
     if v.semilla and p.cultivo_id:
         s.campo('Cultivo', p.cultivo.nombre)
-    cultivos = _lista_de_texto(p.cultivos_autorizados)
-    objetivos = _lista_de_texto(p.objetivos_control)
-    if v.fito:
-        if not s.campo('Cultivos autorizados (etiqueta)', ', '.join(cultivos), ancho=True):
-            s.falta('Cultivos autorizados (etiqueta)')
-        if not s.campo('Objetivos de control (plagas, malezas, enfermedades)', ', '.join(objetivos), ancho=True):
-            s.falta('Objetivos de control (plagas, malezas, enfermedades)')
-    else:
-        s.campo('Cultivos autorizados', ', '.join(cultivos), ancho=True)
+    cultivos = ', '.join(_lista_de_texto(p.cultivos_autorizados))
+    objetivos = ', '.join(_lista_de_texto(p.objetivos_control))
+    s.campo('Cultivos autorizados', cultivos, ancho=True)
+    s.campo('Objetivos de control (plagas, malezas, enfermedades)', objetivos, ancho=True)
+    if v.fito and not (cultivos or objetivos):
+        s.campo('Cultivos y objetivos de control', SEGUN_ETIQUETA, ancho=True)
     if not (v.lista or v.plag):
         s.campo('Descripción', p.descripcion, ancho=True)
-    if s.sin_nada:
-        s.falta('Usos y cultivos documentados')
 
 
 def _dosis(v, s):
     p = v.p
-    etiqueta = 'Dosis de etiqueta (por hectárea)' if v.fito else 'Dosis (por hectárea)'
     if p.dosis_hectarea:
-        s.campo(etiqueta, _cantidad(p.dosis_hectarea, p.unidad_dosis))
+        s.campo('Dosis de etiqueta (por hectárea)' if v.fito else 'Dosis (por hectárea)',
+                _cantidad(p.dosis_hectarea, p.unidad_dosis))
         if v.dosis == 'verificada':
-            s.campo('Estado de verificación de la dosis', 'Dosis verificada con fuente', tono='ok')
             s.campo('Fuente de la dosis', p.dosis_fuente, ancho=True, url=p.fuente_url)
-        else:
-            s.campo('Estado de verificación de la dosis', 'Dosis sin verificar con una fuente confiable', tono='aviso')
         if p.dosis_maxima_hectarea:
             s.campo('Dosis máxima (por hectárea)', _cantidad(p.dosis_maxima_hectarea, p.unidad_dosis_maxima))
-    else:
-        s.falta(etiqueta)
-    if not s.campo('Modo de aplicación (etiqueta)', p.modo_aplicacion, ancho=True):
-        s.falta('Modo de aplicación (etiqueta)')
+        s.campo('Modo de aplicación', p.modo_aplicacion, ancho=True)
+    elif p.modo_aplicacion:
+        s.campo('Modo de aplicación', p.modo_aplicacion, ancho=True)
+        s.campo('Dosis', SEGUN_ETIQUETA)
+    elif not v.semilla:
+        s.campo('Dosis y modo de aplicación', SEGUN_ETIQUETA, ancho=True)
     if v.categoria == 'fertilizer':
-        nutrientes = (('Nitrógeno (N)', p.nitrogeno_pct), ('Fósforo (P₂O₅)', p.fosforo_p2o5_pct),
-                      ('Potasio (K₂O)', p.potasio_k2o_pct))
-        presentes = [(nombre, valor) for nombre, valor in nutrientes if valor is not None]
-        for nombre, valor in presentes:
-            s.campo(nombre, f'{formato_cl(valor, 2)} %')
-        if not presentes:
-            s.falta('Contenido de nutrientes (N · P₂O₅ · K₂O)')
-        else:
-            s.falta(*[nombre for nombre, valor in nutrientes if valor is None])
+        for nombre, valor in (('Nitrógeno (N)', p.nitrogeno_pct), ('Fósforo (P₂O₅)', p.fosforo_p2o5_pct),
+                              ('Potasio (K₂O)', p.potasio_k2o_pct)):
+            if valor is not None:
+                s.campo(nombre, f'{formato_cl(valor, 2)} %')
     if v.semilla:
         s.campo('Plantas objetivo (por m²)', formato_cl(p.plantas_objetivo_m2, 2) if p.plantas_objetivo_m2 else '')
         s.campo('Peso de mil semillas (g)', formato_cl(p.peso_mil_semillas_g, 2) if p.peso_mil_semillas_g else '')
@@ -494,22 +381,15 @@ def _dosis(v, s):
 def _seguridad(v, s):
     p = v.p
     if v.fito:
-        if not s.campo('Período de carencia', p.periodo_carencia):
-            s.falta('Período de carencia')
-        if not s.campo('Tiempo de reingreso', p.tiempo_reingreso):
-            s.falta('Tiempo de reingreso')
-    if not s.campo('Restricciones de uso', p.restricciones, ancho=True):
-        con_observacion = bool(v.lista and _texto(v.lista.observaciones))
-        s.falta('Restricciones de uso',
-                nota='Revisa las observaciones del SAG en «Uso documentado».' if con_observacion else '')
-    if not s.campo('Precauciones ambientales', p.precauciones_ambientales, ancho=True):
-        s.falta('Precauciones ambientales')
+        carencia = s.campo('Período de carencia', p.periodo_carencia)
+        reingreso = s.campo('Tiempo de reingreso', p.tiempo_reingreso)
+        if not (carencia or reingreso):
+            s.campo('Carencia y reingreso', SEGUN_ETIQUETA)
+    s.campo('Restricciones de uso', p.restricciones, ancho=True)
+    s.campo('Precauciones ambientales', p.precauciones_ambientales, ancho=True)
     if v.fito:
-        if not s.campo('Riesgo para polinizadores', p.advertencia_polinizadores, ancho=True):
-            s.falta('Riesgo para polinizadores')
+        s.campo('Riesgo para polinizadores', p.advertencia_polinizadores, ancho=True)
         s.nota_seguridad = NOTA_SEGURIDAD
-    else:
-        s.falta('Carencia y reingreso', motivo='no_aplica')
 
 
 def _vigencia(v):
@@ -544,28 +424,21 @@ def _vigencia(v):
 
 def _fuentes(v, s):
     p = v.p
-    if not s.campo('Vigencia', _vigencia(v), ancho=True):
-        s.falta('Vigencia')
+    s.campo('Vigencia', _vigencia(v), ancho=True)
     if v.lista and v.lista.fecha_autorizacion:
         s.campo('Fecha de autorización (SAG)', fecha_cl(v.lista.fecha_autorizacion))
-    tono = {'verified': 'ok', 'unverified': 'aviso'}.get(v.estado, 'alerta')
-    s.campo('Estado de verificación del producto', ESTADOS_DE_VERIFICACION[v.estado], ancho=True, tono=tono)
-    s.campo('Fecha de verificación', fecha_cl(p.fecha_verificacion) if v.estado == 'verified' else '')
-    if v.fito:
-        pendientes = []
-        for etiqueta, url in (('Etiqueta autorizada', p.etiqueta_url), ('Hoja de datos de seguridad', p.hoja_seguridad_url)):
-            if url:
-                s.campo(etiqueta, 'Ver documento', url=url)
-            else:
-                pendientes.append(etiqueta)
-        if pendientes:
-            enlace = None
-            if v.plag or v.lista:
-                enlace = {'texto': 'Ver fuente oficial del SAG',
-                          'url': (v.plag.url_fuente if v.plag else '') or URL_SAG_PLAGUICIDAS}
-            s.falta(*pendientes, motivo='pendiente', enlace=enlace)
-    if not (v.lista or v.plag) and not (p.fuente_nombre or p.dosis_fuente):
-        s.falta('Fuente externa del producto')
+    if v.lista or v.plag:
+        s.campo('Origen de los datos', 'Registro oficial del SAG', ancho=True, tono='ok')
+    elif v.estado == 'verified':
+        s.campo('Estado de verificación del producto', ESTADOS_DE_VERIFICACION['verified'], ancho=True, tono='ok')
+        s.campo('Fecha de verificación', fecha_cl(p.fecha_verificacion))
+    elif v.estado in ('cancelled', 'restricted'):
+        s.campo('Estado de verificación del producto', ESTADOS_DE_VERIFICACION[v.estado], ancho=True, tono='alerta')
+    s.campo('Etiqueta autorizada', 'Ver documento' if p.etiqueta_url else '', url=p.etiqueta_url)
+    s.campo('Hoja de datos de seguridad', 'Ver documento' if p.hoja_seguridad_url else '', url=p.hoja_seguridad_url)
+    if v.fito and not p.etiqueta_url and (v.plag or v.lista):
+        s.campo('Etiqueta autorizada', 'Consultar en el SAG',
+                url=(v.plag.url_fuente if v.plag else '') or URL_SAG_PLAGUICIDAS)
 
 
 def ficha_producto(insumo, hoy=None):
@@ -573,7 +446,7 @@ def ficha_producto(insumo, hoy=None):
     v = _Producto(insumo)
     secciones = []
     for clave, titulo in SECCIONES:
-        seccion = _Seccion(clave, titulo, v.motivo)
+        seccion = _Seccion(clave, titulo)
         {'identificacion': _identificacion, 'uso': _uso, 'dosis': _dosis, 'seguridad': _seguridad,
          'fuentes': _fuentes}[clave](v, seccion)
         secciones.append(seccion.como_dict(_procedencia(v) if clave == 'fuentes' else None))
@@ -594,7 +467,6 @@ def ficha_producto(insumo, hoy=None):
         'estados': [{'tono': tono, 'texto': texto} for tono, texto in v.chips(completo=True)],
         'aviso': _aviso(v),
         'secciones': secciones,
-        'leyenda': [{'titulo': titulo, 'texto': texto} for titulo, texto in LEYENDA],
         'generada': fecha_cl(hoy) if hoy else '',
         'pie': PIE,
         'resumen': ' · '.join(parte for parte in (_texto(fabricante), _texto(cultivo)) if parte),
