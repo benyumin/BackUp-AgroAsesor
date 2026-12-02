@@ -526,33 +526,19 @@ a.pager-page:focus-visible,
 }
 
 .sheet {
-    padding: 16px 22px 14px;
-}
-
-.sheet-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 12px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--line);
+    display: grid;
+    gap: 14px;
+    padding: 20px 22px 16px;
 }
 
 .sheet-print-title {
     margin: 0;
 }
 
-.sheet-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    justify-content: flex-end;
-}
-
 .sheet-alert {
-    margin: 12px 0 0;
-    padding: 9px 12px;
-    border-radius: 10px;
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 12px;
     border-left: 4px solid var(--amber);
     background: var(--amber-soft);
     color: #5f4f12;
@@ -564,39 +550,38 @@ a.pager-page:focus-visible,
     margin: 2px 0 0;
 }
 
-/* Cada sección: el título a la izquierda y los datos a la derecha, para que la ficha ocupe poco alto. */
-.sheet-section {
-    display: grid;
-    grid-template-columns: 128px minmax(0, 1fr);
-    gap: 4px 18px;
-    padding: 11px 0;
-    border-bottom: 1px solid var(--line);
+/* Los datos van en mosaicos; el título de cada sección queda solo para lectores de pantalla y el PDF. */
+.sheet-section > h3 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
-.sheet-section h3 {
-    margin: 2px 0 0;
-    font-size: 0.74rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    line-height: 1.3;
-    color: var(--green);
+.sheet-datos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px;
 }
 
-.sheet-body {
-    display: grid;
-    gap: 7px;
-    min-width: 0;
+/* Secciones y listas no cortan el mosaico: sus datos se acomodan en la misma grilla. */
+.sheet-section,
+.sheet-grid {
+    display: contents;
 }
 
 .sheet-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px 18px;
     margin: 0;
 }
 
-.sheet-grid > div {
+.sheet-dato {
     min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
 }
 
 .sheet-grid .span-all {
@@ -605,41 +590,107 @@ a.pager-page:focus-visible,
 
 .sheet-grid dt {
     color: var(--muted);
-    font-size: 0.76rem;
+    font-size: 0.7rem;
     font-weight: var(--fw-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
 }
 
 .sheet-grid dd {
-    margin: 1px 0 0;
-    font-size: 0.92rem;
+    margin: 3px 0 0;
+    color: var(--ink, #0f1b2d);
+    font-size: 0.95rem;
     font-weight: var(--fw-semibold);
+    line-height: 1.35;
     overflow-wrap: anywhere;
 }
 
 .sheet-grid a {
-    color: var(--green-dark);
-}
-
-.sheet-grid .ok {
     color: var(--green);
 }
 
-.sheet-grid .warn {
-    color: #8a6d12;
+/* Una sola línea para lo que solo trae la etiqueta del producto (dosis, cultivos, carencia). */
+.sheet-etiqueta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    font-size: 0.9rem;
+}
+
+.sheet-etiqueta p {
+    margin: 0;
+}
+
+.sheet-etiqueta span {
+    color: var(--muted);
+}
+
+.sheet-etiqueta svg,
+.sheet-etiqueta i {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--green);
+}
+
+.sheet-etiqueta a {
+    margin-left: auto;
+    flex: none;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--paper, #fff);
+    color: var(--green);
+    font-weight: var(--fw-semibold);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.sheet-etiqueta a:hover {
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--green-light);
 }
 
 .safety-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin: 0;
-    padding: 6px 10px;
-    border-left: 3px solid var(--red);
-    background: #fdf3f1;
-    border-radius: 8px;
+    color: var(--muted);
     font-size: 0.84rem;
 }
 
+.safety-note svg,
+.safety-note i {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--green);
+}
+
 .sheet-foot {
-    margin: 10px 0 0;
-    font-size: 0.78rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 12px;
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+}
+
+.ficha-hero .toolbar .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ficha-hero .toolbar svg {
+    width: 16px;
+    height: 16px;
 }
 
 .sheet-aside {
@@ -753,16 +804,21 @@ a.pager-page:focus-visible,
         grid-template-columns: 1fr;
     }
 
-    .sheet-grid {
+    .sheet-datos {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .sheet {
-        padding: 14px 16px 12px;
+        padding: 14px 14px 12px;
     }
 
-    .sheet-section {
-        grid-template-columns: 1fr;
+    .sheet-etiqueta {
+        flex-wrap: wrap;
+    }
+
+    .sheet-etiqueta svg,
+    .sheet-etiqueta i {
+        display: none;
     }
 
     .product-card footer .button {
@@ -1099,10 +1155,15 @@ a.pager-page:focus-visible,
 }
 
 .sheet-estados {
-    justify-content: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-/* Ficha: avisos y datos que faltan. */
+/* Ficha: aviso rojo y tono de los datos. */
 .sheet-alert strong {
     display: block;
 }
@@ -1125,23 +1186,11 @@ a.pager-page:focus-visible,
     color: #8f2f24;
 }
 
-.campo-nota {
-    display: block;
-    margin-top: 4px;
-    color: var(--muted);
-    font-size: 0.8rem;
-    line-height: 1.35;
-}
-
 .dato-lista {
     display: grid;
     gap: 2px;
     margin: 0;
     padding-left: 1.1em;
-}
-
-.section-note {
-    margin: 0;
 }
 
 /* «De dónde salen los datos»: cerrado por defecto; el resumen ya dice si el producto está vigente. */

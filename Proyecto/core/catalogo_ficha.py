@@ -53,8 +53,8 @@ SECCIONES = (
     ('seguridad', 'Seguridad y medio ambiente'),
     ('fuentes', 'Fuentes y vigencia'),
 )
-NOTA_SEGURIDAD = 'Sigue siempre la etiqueta: equipo de protección, carencia, reingreso y triple lavado de envases.'
-PIE = 'Información orientativa; verifica la etiqueta vigente y consulta a un profesional.'
+NOTA_SEGURIDAD = 'Usa equipo de protección y respeta la carencia y el reingreso de la etiqueta.'
+PIE = 'Información orientativa.'
 URL_SAG_PLAGUICIDAS = 'https://www.sag.gob.cl/plaguicidas'
 ESTADOS_DE_VERIFICACION = {
     'unverified': 'Información no verificada',
@@ -118,6 +118,7 @@ class _Producto:
         self.semilla = self.categoria == 'seed'
         self.estado = insumo.estado_verificacion
         self.vigente = insumo.vigente_en
+        self.en_etiqueta = []  # datos que la fuente no trae y están en la etiqueta del producto
         if insumo.dosis_con_fuente:
             self.dosis = 'verificada'
         elif insumo.dosis_hectarea:
@@ -334,11 +335,11 @@ def _identificacion(v, s):
 def _uso(v, s):
     p = v.p
     if v.lista:
-        s.campo('Función declarada (SAG)', v.lista.funcion)
+        s.campo('Función', v.lista.funcion)
         # «Observaciones» de la lista es texto libre: se muestra tal cual y con su nombre real.
         s.campo('Observaciones del SAG', v.lista.observaciones, ancho=True)
     if v.plag:
-        s.campo('Aptitud declarada (SAG)', v.plag.aptitud)
+        s.campo('Aptitud', v.plag.aptitud)
     if v.semilla and p.cultivo_id:
         s.campo('Cultivo', p.cultivo.nombre)
     cultivos = ', '.join(_lista_de_texto(p.cultivos_autorizados))
@@ -346,7 +347,7 @@ def _uso(v, s):
     s.campo('Cultivos autorizados', cultivos, ancho=True)
     s.campo('Objetivos de control (plagas, malezas, enfermedades)', objetivos, ancho=True)
     if v.fito and not (cultivos or objetivos):
-        s.campo('Cultivos y objetivos de control', SEGUN_ETIQUETA, ancho=True)
+        v.en_etiqueta.append('cultivos')
     if not (v.lista or v.plag):
         s.campo('Descripción', p.descripcion, ancho=True)
 
@@ -363,9 +364,9 @@ def _dosis(v, s):
         s.campo('Modo de aplicación', p.modo_aplicacion, ancho=True)
     elif p.modo_aplicacion:
         s.campo('Modo de aplicación', p.modo_aplicacion, ancho=True)
-        s.campo('Dosis', SEGUN_ETIQUETA)
+        v.en_etiqueta.append('dosis')
     elif not v.semilla:
-        s.campo('Dosis y modo de aplicación', SEGUN_ETIQUETA, ancho=True)
+        v.en_etiqueta.append('dosis')
     if v.categoria == 'fertilizer':
         for nombre, valor in (('Nitrógeno (N)', p.nitrogeno_pct), ('Fósforo (P₂O₅)', p.fosforo_p2o5_pct),
                               ('Potasio (K₂O)', p.potasio_k2o_pct)):
@@ -384,7 +385,7 @@ def _seguridad(v, s):
         carencia = s.campo('Período de carencia', p.periodo_carencia)
         reingreso = s.campo('Tiempo de reingreso', p.tiempo_reingreso)
         if not (carencia or reingreso):
-            s.campo('Carencia y reingreso', SEGUN_ETIQUETA)
+            v.en_etiqueta.append('carencia')
     s.campo('Restricciones de uso', p.restricciones, ancho=True)
     s.campo('Precauciones ambientales', p.precauciones_ambientales, ancho=True)
     if v.fito:
@@ -395,50 +396,57 @@ def _seguridad(v, s):
 def _vigencia(v):
     p = v.p
     if v.lista:
-        fecha = fecha_cl(v.lista.fecha_lista)
         if v.lista.en_lista_vigente:
-            return f'Vigente: figura en la lista SAG orgánica del {fecha}'
-        return f'No vigente: ya no figura en la lista SAG; última lista en que figuró, la del {fecha}'
+            return f'Vigente · lista SAG del {fecha_cl(v.lista.fecha_lista)}'
+        return 'No vigente · ya no figura en la lista SAG'
     if v.plag:
-        fecha = fecha_cl(v.plag.fecha_planilla)
         if not v.plag.en_planilla_vigente:
-            return f'No vigente: ya no figura en la planilla SAG; última planilla en que figuró, la del {fecha}'
-        extra = []
-        if v.plag.anio_primera_autorizacion:
-            extra.append(f'autorizado desde {v.plag.anio_primera_autorizacion}')
-        if v.plag.anio_vencimiento:
-            extra.append(f'vence en {v.plag.anio_vencimiento}')
-        return f'Vigente: figura en la planilla SAG de plaguicidas del {fecha}' + (
-            f' ({"; ".join(extra)})' if extra else '')
-    fechas = ''
-    if p.vigencia_desde:
-        fechas += f' desde {fecha_cl(p.vigencia_desde)}'
+            return 'No vigente · ya no figura en la planilla SAG'
+        desde, hasta = v.plag.anio_primera_autorizacion, v.plag.anio_vencimiento
+        if desde and hasta:
+            return f'Vigente · autorizado {desde}–{hasta}'
+        return f'Vigente · vence en {hasta}' if hasta else 'Vigente'
+    if not p.vigente or not p.vigente_en:
+        return 'No vigente'
     if p.vigencia_hasta:
-        fechas += f' hasta {fecha_cl(p.vigencia_hasta)}'
-    if not p.vigente:
-        return 'No vigente: marcado así por el administrador del catálogo'
-    if not p.vigente_en:
-        return f'No vigente:{fechas}' if fechas else 'No vigente'
-    return f'Vigente{fechas}' if fechas else ''
+        return f'Vigente hasta {fecha_cl(p.vigencia_hasta)}'
+    return ''
 
 
 def _fuentes(v, s):
     p = v.p
-    s.campo('Vigencia', _vigencia(v), ancho=True)
+    s.campo('Vigencia', _vigencia(v))
     if v.lista and v.lista.fecha_autorizacion:
-        s.campo('Fecha de autorización (SAG)', fecha_cl(v.lista.fecha_autorizacion))
-    if v.lista or v.plag:
-        s.campo('Origen de los datos', 'Registro oficial del SAG', ancho=True, tono='ok')
-    elif v.estado == 'verified':
-        s.campo('Estado de verificación del producto', ESTADOS_DE_VERIFICACION['verified'], ancho=True, tono='ok')
-        s.campo('Fecha de verificación', fecha_cl(p.fecha_verificacion))
-    elif v.estado in ('cancelled', 'restricted'):
-        s.campo('Estado de verificación del producto', ESTADOS_DE_VERIFICACION[v.estado], ancho=True, tono='alerta')
-    s.campo('Etiqueta autorizada', 'Ver documento' if p.etiqueta_url else '', url=p.etiqueta_url)
-    s.campo('Hoja de datos de seguridad', 'Ver documento' if p.hoja_seguridad_url else '', url=p.hoja_seguridad_url)
-    if v.fito and not p.etiqueta_url and (v.plag or v.lista):
-        s.campo('Etiqueta autorizada', 'Consultar en el SAG',
-                url=(v.plag.url_fuente if v.plag else '') or URL_SAG_PLAGUICIDAS)
+        s.campo('Autorizado', fecha_cl(v.lista.fecha_autorizacion))
+    if not (v.lista or v.plag):
+        if v.estado == 'verified':
+            s.campo('Verificación', f'Verificado · {fecha_cl(p.fecha_verificacion)}'.rstrip(' ·'), tono='ok')
+        elif v.estado in ('cancelled', 'restricted'):
+            s.campo('Verificación', ESTADOS_DE_VERIFICACION[v.estado], tono='alerta')
+    s.campo('Hoja de seguridad', 'Ver documento' if p.hoja_seguridad_url else '', url=p.hoja_seguridad_url)
+
+
+def _fuente_corta(v):
+    if v.plag:
+        return f'SAG · planilla del {fecha_cl(v.plag.fecha_planilla)}'
+    if v.lista:
+        return f'SAG · lista orgánica del {fecha_cl(v.lista.fecha_lista)}'
+    return _fuente_propia(v.p) or 'Catálogo de AgroAsesor'
+
+
+def _etiqueta(v):
+    """Una sola línea para todo lo que está en la etiqueta y no en la fuente (dosis, cultivos, carencia)."""
+    p = v.p
+    url = p.etiqueta_url or ((v.plag.url_fuente if v.plag else '') or (URL_SAG_PLAGUICIDAS if v.fito else ''))
+    if not v.en_etiqueta and not p.etiqueta_url:
+        return None
+    nombres = {'dosis': 'Dosis', 'cultivos': 'cultivos', 'carencia': 'carencia'}
+    partes = [nombres[clave] for clave in ('dosis', 'cultivos', 'carencia') if clave in v.en_etiqueta]
+    if partes:
+        partes[0] = partes[0].capitalize()
+    titulo = (', '.join(partes[:-1]) + ' y ' + partes[-1]) if len(partes) > 1 else (partes[0] if partes else 'Etiqueta')
+    return {'titulo': titulo, 'texto': SEGUN_ETIQUETA, 'url': url,
+            'enlace': 'Ver etiqueta' if p.etiqueta_url else ('Ver en el SAG' if url else '')}
 
 
 def ficha_producto(insumo, hoy=None):
@@ -466,7 +474,10 @@ def ficha_producto(insumo, hoy=None):
         'subtitulo': ' · '.join(partes),
         'estados': [{'tono': tono, 'texto': texto} for tono, texto in v.chips(completo=True)],
         'aviso': _aviso(v),
+        'etiqueta': _etiqueta(v),
         'secciones': secciones,
+        'fuente': _fuente_corta(v),
+        'procedencia': _procedencia(v),
         'generada': fecha_cl(hoy) if hoy else '',
         'pie': PIE,
         'resumen': ' · '.join(parte for parte in (_texto(fabricante), _texto(cultivo)) if parte),
