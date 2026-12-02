@@ -685,6 +685,8 @@ def informe_producto(producto, ficha, autor=''):
                     ]
                 )
             )
+        if seccion['clave'] == 'fuentes' and ficha['etiqueta']:
+            contenido.insert(0, informe.parrafo(f"{ficha['etiqueta']['titulo']}: {ficha['etiqueta']['texto'].lower()}."))
         for nota in (seccion['nota'], seccion['nota_seguridad']):
             if nota:
                 contenido.append(informe.parrafo(nota, 'chico'))

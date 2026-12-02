@@ -612,8 +612,11 @@ class FichaTecnicaTests(CatalogoBase):
             with self.subTest(producto=producto.nombre):
                 secciones = secciones_de(self.ficha(producto).content.decode())
                 self.assertTrue(es_subsecuencia(secciones, SECCIONES_DE_LA_FICHA), secciones)
-                self.assertEqual(secciones[-1], SECCIONES_DE_LA_FICHA[-1])
-        self.assertEqual(secciones_de(self.ficha(self.herbimax).content.decode()), SECCIONES_DE_LA_FICHA)
+        # Sin dosis ni carencia en la fuente, esas secciones no se dibujan: lo dice la línea de la etiqueta.
+        self.assertEqual(
+            [clave for clave, _ in secciones_de(self.ficha(self.herbimax).content.decode())],
+            ['identificacion', 'uso', 'fuentes'],
+        )
 
     def test_lista_organica_vigente_sin_dosis_no_lleva_avisos_y_remite_a_la_etiqueta(self):
         respuesta = self.ficha(self.humus)
@@ -630,7 +633,7 @@ class FichaTecnicaTests(CatalogoBase):
     def test_producto_historico_conserva_su_registro_y_lo_dice(self):
         respuesta = self.ficha(self.historico)
         self.assertEqual(avisos_de(respuesta.content.decode()), [])
-        self.assertIn('No vigente: ya no figura en la lista SAG', texto_visible(respuesta.content.decode()))
+        self.assertIn('No vigente · ya no figura en la lista SAG', texto_visible(respuesta.content.decode()))
         self.assertEqual(respuesta.context['status_chips'][0]['texto'], 'Ya no figura en la lista SAG')
 
     def test_plaguicida_sin_datos_remite_a_la_etiqueta_sin_avisos(self):
@@ -638,9 +641,10 @@ class FichaTecnicaTests(CatalogoBase):
         html = respuesta.content.decode()
         self.assertEqual(avisos_de(html), [])
         texto = texto_visible(html)
-        self.assertEqual(texto.count(SEGUN_ETIQUETA), 3)  # uso, dosis y carencia: una línea cada uno
+        self.assertEqual(texto.count(SEGUN_ETIQUETA), 1)  # dosis, cultivos y carencia en una sola línea
+        self.assertIn('Dosis, cultivos y carencia', texto)
         # Un fitosanitario sin su etiqueta verificada no se calcula: se dice cómo, sin un botón apagado.
-        self.assertIn('Para calcular, usa la dosis que indica la etiqueta del producto', texto)
+        self.assertIn('Calcula con la dosis de la etiqueta.', texto)
         self.assertNotIn('Calcular cantidad', texto)
         self.assertNotIn('Calcular con mi dosis', texto)
 
@@ -758,8 +762,8 @@ class FichaTecnicaTests(CatalogoBase):
     def test_las_fuentes_estan_plegadas_y_el_resumen_de_vigencia_sigue_a_la_vista(self):
         html = self.ficha(self.herbimax).content.decode()
         self.assertRegex(html, r'<details class="fuentes">')  # sin «open»: cerrado hasta que se toca
-        self.assertIn('Vigente: figura en la planilla SAG de plaguicidas', texto_visible(html))
-        self.assertIn('Origen de los datos', texto_visible(html))
+        self.assertRegex(texto_visible(html), r'Vigente( ·|$)')
+        self.assertIn('Fuente: SAG · planilla del', texto_visible(html))
 
     def test_los_productos_relacionados_son_pocos_y_solo_llevan_el_nombre(self):
         for producto in (self.herbimax, self.urea):
