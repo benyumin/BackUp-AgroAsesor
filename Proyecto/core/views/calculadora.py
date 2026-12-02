@@ -1,9 +1,4 @@
-"""Calculadora agrícola (semillas, insumos y «¿Me alcanza?»).
-
-``calculadoras`` es la página de entrada con las tres tarjetas; ``decisiones`` muestra la calculadora; ``calculate`` recibe el cálculo en JSON y ``calculo_pdf`` entrega el informe
-PDF de un cálculo guardado. Las fórmulas y validaciones están en ``core.calculos`` y el diseño del PDF en
-``core.pdf``.
-"""
+"""Calculadora agrícola (semillas, insumos y «¿Me alcanza?»)."""
 
 import json
 
@@ -22,20 +17,17 @@ from .base import render_page
 @login_required
 @require_POST
 def calculate(request):
-    """Calcula desde la calculadora (POST JSON) y guarda el resultado en el historial del usuario.
-
-    La validación y las fórmulas están en ``core.calculos.ejecutar_calculo``; esta vista solo revisa el formato
-    de la petición, devuelve los errores como JSON y guarda el cálculo. Con ``"preview": true`` calcula sin guardar.
-    """
+    """Calcula desde la calculadora (POST JSON) y guarda el resultado en el historial del usuario."""
     if request.content_type != 'application/json':
         return JsonResponse({'error': 'Envía los datos como JSON.'}, status=415)
     if len(request.body) > 65536:
         return JsonResponse({'error': 'El cálculo supera el tamaño permitido.'}, status=413)
     try:
         payload = json.loads(request.body)
-        calculo = ejecutar_calculo(request.user, payload)
-    except json.JSONDecodeError:
+    except ValueError:
         return JsonResponse({'error': 'El cuerpo JSON no se pudo interpretar.'}, status=400)
+    try:
+        calculo = ejecutar_calculo(request.user, payload)
     except ErrorCalculo as exc:
         return JsonResponse({'error': str(exc)}, status=400)
     if payload.get('preview') is True:

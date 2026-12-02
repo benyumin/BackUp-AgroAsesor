@@ -2452,7 +2452,7 @@ paths:
           - N
           - P2O5
           - K2O
-          - Mg
+          - MgO
           - S
       - in: query
         name: grupo
@@ -2750,7 +2750,7 @@ paths:
                   - N
                   - P2O5
                   - K2O
-                  - Mg
+                  - MgO
                   - S
                   example: P2O5
                 requerimiento_kg_ha:

@@ -222,6 +222,10 @@
   function load(id, forceRefresh) {
     stopCooldown();
     if (!id || !template) {
+      if (controller) controller.abort();
+      if (timer) window.clearTimeout(timer);
+      sequence++;
+      currentId = null;
       clearContent();
       status('Selecciona un predio para ver su pronóstico.', false);
       return;
@@ -271,11 +275,14 @@
   retry.addEventListener('click', function () { load(currentId || selectedId() || firstId(), true); });
 
   if (list && 'MutationObserver' in window) {
+    var lastSelected = selectedId();
     new MutationObserver(function () {
       window.clearTimeout(debounce);
       debounce = window.setTimeout(function () {
         var id = selectedId();
         if (id && id !== currentId) load(id);
+        else if (!id && lastSelected) load(null);
+        lastSelected = id;
       }, 200);
     }).observe(list, { attributes: true, attributeFilter: ['class'], subtree: true });
   }

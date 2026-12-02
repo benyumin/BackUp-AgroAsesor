@@ -1,27 +1,4 @@
-"""Inicio de sesión con Google (OAuth 2.0 + OpenID Connect, flujo «authorization code» con PKCE).
-
-Django sigue siendo quien autentica y guarda la sesión; Google solo confirma el correo de la persona.
-No hay dependencias nuevas ni tablas nuevas: se usa la biblioteca estándar de Python.
-
-Flujo
-1. ``google_iniciar`` (POST con token CSRF): genera ``state``, ``nonce`` y el verificador PKCE, los guarda en la
-   sesión de Django y redirige a la pantalla de consentimiento de Google.
-2. ``google_callback``: comprueba que ``state`` coincide (protege contra CSRF en el retorno), canjea el ``code``
-   directamente con Google por HTTPS (con ``client_secret`` y el verificador PKCE) y valida el ``id_token``:
-   emisor, audiencia (= nuestro client_id), vencimiento, ``nonce`` y ``email_verified``.
-   Como el ``id_token`` llega directo desde el endpoint de tokens de Google por TLS, OpenID Connect Core
-   (§3.1.3.7, punto 6) permite validar el emisor por TLS en vez de verificar la firma.
-3. La cuenta se elige por el ``sub`` de Google (identificador estable), no solo por el correo: ver las reglas en
-   ``core.vinculacion_google``. Si el ``sub`` ya está vinculado, entra a esa cuenta; si no hay ninguna cuenta con ese
-   correo, se pide completar el registro de agricultor (``google_completar``, que crea también el vínculo); si existe
-   una cuenta con ese correo que no se puede reconocer sin dudas, se pide confirmar que es suya (``google_vincular``).
-   Al entrar va a la pantalla de su rol (``core.auth.destino_inicial``); los roles no se tocan.
-
-Configuración (variables de entorno, nunca en el código ni en GitHub):
-    GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET y, opcional, GOOGLE_REDIRECT_URI.
-En Vercel se definen en Settings → Environment Variables (ámbito «Production») y hay que volver a desplegar.
-La URL de retorno que debe autorizarse en Google Cloud es ``<dominio>/cuenta/google/retorno/`` (ver ``direccion_de_retorno``).
-"""
+"""Inicio de sesión con Google (OAuth 2.0 + OpenID Connect, flujo «authorization code» con PKCE)."""
 
 import base64
 import hashlib
@@ -103,11 +80,7 @@ def _avisar_si_falta_configuracion():
 
 
 def google_login_url():
-    """Ruta del botón «Continuar con Google».
-
-    Con credenciales, el botón inicia el flujo real. Sin credenciales solo se muestra en desarrollo (DEBUG), junto a
-    un aviso de configuración; en producción se oculta para no ofrecer un acceso que no funciona.
-    """
+    """Ruta del botón «Continuar con Google»."""
     if google_configurado() or settings.DEBUG:
         return reverse('google_iniciar')
     _avisar_si_falta_configuracion()
@@ -116,10 +89,7 @@ def google_login_url():
 
 def direccion_de_retorno(request):
     """URL exacta a la que Google devuelve a la persona; debe estar autorizada, carácter por carácter, en Google Cloud.
-
-    Prioridad: ``GOOGLE_REDIRECT_URI`` (si se define) → ``SITE_URL`` + ruta de retorno → dirección de la petición
-    (con ``https`` si Django confía en el proxy; ver ``SECURE_PROXY_SSL_HEADER``).
-    """
+    (con ``https`` si Django confía en el proxy; ver ``SECURE_PROXY_SSL_HEADER``)."""
     explicita = str(getattr(settings, 'GOOGLE_REDIRECT_URI', '') or '').strip()
     if explicita:
         return explicita
@@ -339,12 +309,7 @@ def google_completar(request):
 
 @never_cache
 def google_vincular(request):
-    """Confirmar que una cuenta existente es propia antes de vincularla con Google.
-
-    Google ya demostró que la persona controla el correo; aquí demuestra que la cuenta es suya escribiendo su
-    contraseña (con los límites de intentos del inicio de sesión). Si no la conoce, la recupera por correo, lo que
-    reemplaza cualquier contraseña puesta por otra persona y cierra sus sesiones, y vuelve a continuar con Google.
-    """
+    """Confirmar que una cuenta existente es propia antes de vincularla con Google."""
     if request.user.is_authenticated:
         return redirect(destino_inicial(request.user))
     pendiente = request.session.get(CLAVE_VINCULO)

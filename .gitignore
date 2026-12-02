@@ -1,2 +1,5 @@
 .venv/
 __pycache__/
+
+# Carpeta local de diagramas
+.archify/

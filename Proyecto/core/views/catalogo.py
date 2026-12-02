@@ -69,11 +69,7 @@ def _sag_matches(query):
 
 @login_required
 def busqueda(request):
-    """Buscar: una sola búsqueda en el servidor (también atiende al buscador de la barra superior).
-
-    Reutiliza el catálogo y los predios del usuario que la página ya necesita (``catalog_payload`` y
-    ``farm_payload``), así que no suma consultas y nunca muestra predios de otras cuentas.
-    """
+    """Buscar: una sola búsqueda en el servidor (también atiende al buscador de la barra superior)."""
     catalog = catalog_payload()
     catalog['insumos'] = catalog['insumos'] + _sag_matches(request.GET.get('q', ''))
     farm_data = farm_payload(request.user)
@@ -82,9 +78,7 @@ def busqueda(request):
     return render_page(request, 'busqueda.html', 'busqueda', context)
 
 
-# ---------------------------------------------------------------------------
-# Consultar productos: catálogo navegable y ficha técnica imprimible
-# ---------------------------------------------------------------------------
+# --------------------------------------------------------------------------- Consultar productos:
 PRODUCT_STATUS_LABELS = dict(Insumo.ESTADO_VERIFICACION)
 
 
@@ -155,11 +149,7 @@ def _types_by_category():
 
 
 def _calculable_candidates():
-    """Condición en la base de datos que cumple todo producto «calculable» (dosis con fuente y vigente).
-
-    Es un superconjunto: el uso verificado de un fitosanitario (cultivo dentro de la lista autorizada) se revisa
-    después en Python, solo sobre estos pocos productos.
-    """
+    """Condición en la base de datos que cumple todo producto «calculable» (dosis con fuente y vigente)."""
     today = timezone.localdate()
     return (
         Q(vigente=True, estado_verificacion='verified', dosis_verificada=True, dosis_hectarea__gt=0)
@@ -194,7 +184,7 @@ def productos(request):
         'orden': request.GET.get('orden', 'nombre'),
     }
     types = _types_by_category()
-    counts = {key: 0 for key in CATEGORY_LABELS}
+    counts = dict.fromkeys(CATEGORY_LABELS, 0)
     for name, total in Insumo.objects.values_list('tipo__nombre').annotate(total=Count('pk')).order_by():
         counts[category_key(name)] += total
     product_total = sum(counts.values())
@@ -216,7 +206,7 @@ def productos(request):
     if grupo:
         claves = (subtipo,) if subtipo else next(g['categorias'] for g in GRUPOS if g['clave'] == grupo)
         result = result.filter(tipo__nombre__in=[nombre for clave in claves for nombre in types[clave]])
-    if filters['cultivo'].isdigit():
+    if filters['cultivo'].isascii() and filters['cultivo'].isdigit():
         result = result.filter(Q(cultivo__isnull=True) | Q(cultivo_id=filters['cultivo']))
     if filters['estado'] in PRODUCT_STATUS_LABELS:
         result = result.filter(estado_verificacion=filters['estado'])
@@ -323,13 +313,7 @@ SEARCH_LIMIT = 20
 
 @login_required
 def productos_buscar(request):
-    """Búsqueda bajo demanda para las calculadoras (JSON): productos de la lista SAG que no van en ``agro-catalog``.
-
-    ``?q=`` (mínimo 2 letras) busca por nombre, fabricante o sustancia entre los que figuran en la lista vigente;
-    ``?id=`` trae uno (enlaces ``?insumo=``), aunque sea un registro histórico.
-    Nunca devuelve semillas ni fitosanitarios: la lista SAG solo tiene fertilizantes, bioestimulantes y afines, y
-    las semillas siguen saliendo de su propio catálogo. Máximo 20 resultados por consulta.
-    """
+    """Búsqueda bajo demanda para las calculadoras (JSON): productos de la lista SAG que no van en ``agro-catalog``."""
     products = (
         productos_vigentes()
         .filter(importados_de_lista_sag())
@@ -340,7 +324,7 @@ def productos_buscar(request):
     product_id = request.GET.get('id', '')
     needle = ' '.join(request.GET.get('q', '').split())[:80]
     if product_id:
-        if not product_id.isdigit():
+        if not (product_id.isascii() and product_id.isdigit()):
             return JsonResponse({'results': [], 'total': 0})
         products = products.filter(pk=product_id)
     elif len(needle) >= 2:

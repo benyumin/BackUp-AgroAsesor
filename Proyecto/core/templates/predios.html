@@ -3,7 +3,12 @@
 {% load static agro_assets ayudas %}
 {% block title %}Mis predios y potreros · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/predios.css' %}?v=38">
+    <link rel="stylesheet" href="{% static 'css/predios-01-base.css' %}?v=39">
+    <link rel="stylesheet" href="{% static 'css/predios-02-panel.css' %}?v=39">
+    <link rel="stylesheet" href="{% static 'css/predios-03-ficha-mis-predios.css' %}?v=39">
+    <link rel="stylesheet" href="{% static 'css/predios-04-registro-potrero.css' %}?v=39">
+    <link rel="stylesheet" href="{% static 'css/predios-05-potrero-dos-columnas.css' %}?v=39">
+    <link rel="stylesheet" href="{% static 'css/predios-06-compacto-registro.css' %}?v=39">
     <link rel="stylesheet" href="{% static 'css/mapa-google.css' %}?v=2">
     <link rel="stylesheet" href="{% static 'css/clima.css' %}?v=4">
 {% endblock %}
@@ -76,7 +81,7 @@
                        href="{% url 'potrero_create' predio.pk %}"><i data-lucide="plus"></i> Agregar potrero</a>
                     <a class="row-menu-item"
                        role="menuitem"
-                       href="{% url 'predio_detail' predio.pk %}#predio-history"><i data-lucide="history"></i> Ver historial</a>
+                       href="{% url 'predio_detail' predio.pk %}"><i data-lucide="history"></i> Ver predio</a>
                     {% if ui.plot_count %}<a class="row-menu-item"
    role="menuitem"
    href="{% url 'calendario' %}#siembra-registro"><i data-lucide="calendar-days"></i> Ver planificación</a>{% endif %}
@@ -181,7 +186,7 @@
                                            href="{{ ui.task_url }}"><i data-lucide="clipboard-plus"></i> Programar labor</a>
                                         <a class="row-menu-item"
                                            role="menuitem"
-                                           href="{% url 'predio_detail' predio.pk %}?potrero={{ potrero.pk }}#predio-history"><i data-lucide="history"></i> Ver ficha e historial</a>
+                                           href="{% url 'predio_detail' predio.pk %}?potrero={{ potrero.pk }}"><i data-lucide="history"></i> Ver ficha del potrero</a>
                                         <a class="row-menu-item"
                                            role="menuitem"
                                            data-plot-planning="{{ potrero.pk }}"

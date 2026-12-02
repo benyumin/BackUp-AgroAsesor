@@ -32,7 +32,6 @@ Proyecto/
 │   ├── static/          CSS, JS e imágenes
 │   └── tests/           pruebas
 ├── data/                CSV del catálogo agrícola real
-├── data_demo/           catálogo ficticio que usan las pruebas
 └── backend_flask/       API Flask
 ```
 

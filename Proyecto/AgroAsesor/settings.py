@@ -155,10 +155,23 @@ DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
         conn_max_age=600,
-        # SSL obligatorio para PostgreSQL (Supabase), igual que antes. SQLite no admite «sslmode»: sin esta
-        # excepción las pruebas automáticas (que usan SQLite) no pueden ni arrancar.
-        ssl_require=not os.getenv("DATABASE_URL", "").startswith("sqlite"),
+        # SSL obligatorio solo para PostgreSQL (Supabase). SQLite no admite «sslmode»: sin DATABASE_URL se usa el
+        # SQLite por defecto y pedir SSL lo rompe («'sslmode' is an invalid keyword argument»).
+        ssl_require=os.getenv("DATABASE_URL", "").startswith("postgres"),
     )
+}
+
+# Registro mínimo: con DEBUG=False los errores 500 deben verse en los logs de la plataforma (Vercel lee stderr).
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'consola': {'class': 'logging.StreamHandler', 'stream': 'ext://sys.stderr'},
+    },
+    'loggers': {
+        'django': {'handlers': ['consola'], 'level': 'ERROR'},
+        'core': {'handlers': ['consola'], 'level': 'WARNING'},
+    },
 }
 
 # Solo existe UNA base oficial: la del volumen de Docker. Si se arranca sin DJANGO_DB_PATH (por ejemplo con

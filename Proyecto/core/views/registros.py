@@ -1,10 +1,4 @@
-"""Eliminar, archivar y restaurar predios y potreros (las reglas están en ``core.registros``).
-
-* ``registro_confirmar`` (GET): página de confirmación; con ``?formato=json`` entrega lo mismo para la ventana
-  emergente del menú «⋯» (registro-acciones.js).
-* ``registro_accion`` (POST): ejecuta ``eliminar``, ``archivar`` o ``restaurar``. Solo el dueño puede hacerlo.
-* ``archivados``: lista lo archivado para restaurarlo.
-"""
+"""Eliminar, archivar y restaurar predios y potreros (las reglas están en ``core.registros``)."""
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required

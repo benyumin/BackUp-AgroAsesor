@@ -1,0 +1,407 @@
+/* predios.css, parte -0 de 6: jerarquia de acciones, ficha y lista Mis predios. Se carga en orden junto a las otras 5 partes. */
+/* ---------- Jerarquía de acciones: principal > secundaria > terciaria ---------- */
+.terrain-map-actions button.btn-secondary-agro {
+    min-height: 34px;
+    padding: 5px 12px;
+    border-radius: 10px;
+    font-size: .84rem;
+    font-weight: var(--fw-semibold);
+    background: #fff;
+    border: 1px solid #b9cdb4;
+    color: var(--green-dark);
+    box-shadow: none;
+}
+
+.terrain-map-actions button.btn-secondary-agro:hover:not(:disabled) {
+    background: var(--green-soft);
+    border-color: var(--green);
+    box-shadow: none;
+}
+
+.terrain-map-actions button.btn-secondary-agro:disabled {
+    background: #eef0ec;
+    border-color: var(--line);
+    color: #8b968d;
+    opacity: 1;
+}
+
+.terrain-tool-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    margin: 4px 0 12px;
+}
+
+.terrain-tool-label {
+    color: var(--muted);
+    font-size: .8rem;
+    font-weight: var(--fw-semibold);
+    margin-right: 2px;
+}
+
+.detail-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.confirmation-actions .btn-primary-agro,
+.confirmation-actions .btn-secondary-agro {
+    min-height: 42px;
+}
+
+.perimeter-confirmation .confirmation-actions .btn-primary-agro,
+.perimeter-confirmation .confirmation-actions .btn-secondary-agro {
+    width: 100%;
+}
+
+@media (max-width: 760px) {
+    .form-submit-row .btn-primary-agro {
+        width: 100%;
+    }
+}
+
+.terrain-submit.btn-primary-agro {
+    min-height: 46px;
+    padding: 11px 16px;
+}
+
+/* ---------- Mis predios y potreros: tarjetas de predio y panel contextual ---------- */
+/* «Mis predios registrados» muestra solo tarjetas: entre 260 y 340 px de ancho (no se estiran cuando hay pocos
+   predios) y, en celular, una por fila. */
+.farm-picker-list.entity-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 340px));
+    justify-content: start;
+    gap: 12px;
+    padding: 2px;
+    overflow: visible;
+}
+
+@media (max-width: 600px) {
+    .farm-picker-list.entity-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.farm-card .entity-card-select {
+    gap: 4px;
+    padding: 12px 44px 12px 14px;
+}
+
+.farm-card .next-hint {
+    margin-top: 2px;
+    padding-top: 6px;
+}
+
+.farm-plots-group {
+    max-height: none;
+    overflow: visible;
+}
+
+.farm-plot-picker-list {
+    gap: 10px;
+}
+
+.plot-card {
+    align-items: center;
+    gap: 4px;
+}
+
+.plot-card .entity-card-select {
+    padding-right: 12px;
+}
+
+.plot-card .plot-quick-action {
+    flex: 0 0 auto;
+}
+
+.plot-card>.row-menu {
+    margin-right: 8px;
+}
+
+.plot-card .chip-row {
+    margin-top: 2px;
+}
+
+.selected-terrain {
+    transition: box-shadow .2s ease;
+}
+
+.terrain-panel-head h3 {
+    text-transform: uppercase;
+    letter-spacing: .02em;
+}
+
+.drawer-chips {
+    margin: 0 0 8px;
+}
+
+.drawer-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 10px;
+}
+
+.drawer-stat {
+    display: grid;
+    gap: 1px;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: #f8faf7;
+}
+
+.drawer-stat strong {
+    color: var(--green-dark);
+    font-size: 1.25rem;
+    line-height: 1.1;
+}
+
+.drawer-stat span {
+    color: var(--muted);
+    font-size: .72rem;
+    font-weight: var(--fw-semibold);
+}
+
+.drawer-stat.is-alert {
+    background: #fbeceb;
+    border-color: #efc8c2;
+}
+
+.drawer-stat.is-alert strong {
+    color: #9b3a2e;
+}
+
+.empty-state .btn-primary-agro {
+    margin-top: 4px;
+}
+
+@media (max-width: 640px) {
+    .plot-card {
+        flex-wrap: wrap;
+    }
+
+    .plot-card .plot-quick-action {
+        margin: 0 14px 12px;
+    }
+
+    }
+
+/* ---------- Ficha del predio: resumen, siguiente paso y potreros ---------- */
+.detail-summary-row {
+    margin-top: 8px;
+}
+
+.detail-chips {
+    margin-top: 8px;
+}
+
+.terrain-page-heading .detail-head-actions {
+    align-self: flex-start;
+}
+
+.detail-plot {
+    display: grid;
+    gap: 6px;
+}
+
+.detail-plot-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.detail-plot-head p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: .88rem;
+}
+
+.detail-plot h4 {
+    margin: 6px 0 2px;
+    font-size: .9rem;
+}
+
+.crop-dialog-body {
+    display: grid;
+    gap: 14px;
+}
+
+.crop-dialog-actions {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+}
+
+/* ---------- /predios/: mapa a la izquierda; información seleccionada + clima a la derecha ---------- */
+.terrain-workspace {
+    grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr);
+    align-items: start;
+    gap: 16px;
+}
+
+.terrain-workspace .map-card {
+    min-height: 0;
+}
+
+.terrain-workspace .farm-map {
+    height: clamp(420px, 76vh, 720px);
+    min-height: 420px;
+}
+
+.terrain-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-content: start;
+    min-width: 0;
+}
+
+.terrain-side>* {
+    min-width: 0;
+}
+
+.terrain-side .selected-terrain {
+    padding: 16px;
+}
+
+.terrain-side .section-heading {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    margin-bottom: 10px;
+}
+
+.terrain-side .section-heading h2 {
+    font-size: .98rem;
+}
+
+/* Tablet y móvil: si no alcanza el ancho para dos columnas, se apila con el mapa primero. */
+@media (max-width: 1100px) {
+    .terrain-workspace {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .terrain-workspace .map-card {
+        order: -1;
+    }
+
+    .terrain-workspace .farm-map {
+        height: min(56vh, 520px);
+        min-height: 320px;
+    }
+
+    }
+
+/* Tablet con ancho suficiente: bajo el mapa, información y clima van lado a lado. */
+@media (min-width: 760px) and (max-width: 1100px) {
+    .terrain-side {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+
+@media (max-width: 600px) {
+    .terrain-workspace .farm-map {
+        height: 48vh;
+        min-height: 280px;
+    }
+
+    }
+
+/* Migas de pan: dónde estás (Mis predios › Predio › Potrero) y acciones directas por potrero */
+.crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 0.86rem;
+}
+
+.crumbs a {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.crumbs a:hover {
+    color: var(--green-dark);
+    text-decoration: underline;
+}
+
+.crumbs .is-current {
+    color: var(--green-dark);
+    font-weight: var(--fw-semibold);
+}
+
+/* «Volver al predio» (registro de potrero): enlace discreto bajo las migas de pan */
+.back-to-predio {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    width: fit-content;
+    min-height: 40px;
+    margin: -4px 0 2px;
+    color: var(--green);
+    font-size: 0.92rem;
+    font-weight: var(--fw-semibold);
+    line-height: 1.2;
+    text-decoration: none;
+}
+
+.back-to-predio svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    transition: transform 0.15s ease;
+}
+
+.back-to-predio:hover {
+    color: var(--forest-2, var(--green));
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.back-to-predio:hover svg {
+    transform: translateX(-2px);
+}
+
+.back-to-predio:focus-visible {
+    border-radius: 8px;
+    outline: 2px solid var(--green);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .back-to-predio svg {
+        transition: none;
+    }
+}
+
+.plot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0;
+}
+
+/* ---------- Responsive: en celular las tarjetas de predios se apilan (sin franja cortada) ---------- */
+/* Lista de potreros del panel «Información seleccionada»: se ajusta a pantallas de 320 px */
+.overview-plots {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.overview-plot {
+    min-width: 0;
+    flex-wrap: wrap;
+}
+

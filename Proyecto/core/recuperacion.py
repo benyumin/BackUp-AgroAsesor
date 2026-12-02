@@ -1,22 +1,5 @@
 """Recuperación de contraseña por correo.
-
-Se conserva el flujo de Django (rutas ``password_reset*``, plantillas y tokens de un solo uso). Este módulo solo
-corrige lo que fallaba en producción:
-
-* El formulario estándar de Django traga cualquier error de envío (lo deja en el log) y la persona siempre ve «solicitud
-  recibida», aunque el correo nunca salga. Aquí, antes de buscar la cuenta, se comprueba que el correo PUEDE salir
-  (configuración y conexión con el servidor SMTP). Como esa comprobación no depende de la dirección escrita, avisar
-  del fallo no revela si una dirección está registrada: la respuesta ante una cuenta existente y una inexistente es la
-  misma (mensaje neutro). Un rechazo del servidor para un destinatario concreto solo queda en el log, nunca en pantalla.
-* El enlace del correo usa el dominio público (``SITE_URL``) y ``https``, no el que llegue en la petición.
-* Nunca se escriben en el log direcciones de correo, claves ni el enlace con el token.
-* Las cuentas creadas con Google no tienen contraseña utilizable y Django las excluye de la recuperación; aquí
-  también reciben el enlace (para CREAR su primera contraseña), con las condiciones de ``cuentas_sin_contrasena``.
-  Google sigue funcionando igual: la cuenta solo gana un segundo método de acceso.
-
-Variables que necesita el servidor de correo (ver ``.env.example``): EMAIL_HOST, EMAIL_PORT, EMAIL_HOST_USER,
-EMAIL_HOST_PASSWORD, DEFAULT_FROM_EMAIL y, si hace falta, EMAIL_USE_SSL / EMAIL_USE_TLS.
-"""
+* El enlace del correo usa el dominio público (``SITE_URL``) y ``https``, no el que llegue en la petición."""
 
 import logging
 import unicodedata
@@ -69,23 +52,12 @@ def motivo_correo_no_disponible():
 
 
 def mismo_correo(a, b):
-    """Compara dos correos sin distinguir mayúsculas, como Django en la recuperación (Unicode TR 36, §2.11.2(B)(2)).
-
-    ``__iexact`` de la base de datos es más laxo (por ejemplo, algunas bases igualan «ı» con «i»); esta segunda
-    comparación evita enviar el enlace a una cuenta cuyo correo solo se parece al escrito.
-    """
+    """Compara dos correos sin distinguir mayúsculas, como Django en la recuperación (Unicode TR 36, §2.11.2(B)(2))."""
     return unicodedata.normalize('NFKC', a).casefold() == unicodedata.normalize('NFKC', b).casefold()
 
 
 def cuentas_sin_contrasena(email):
-    """Cuentas sin contraseña utilizable (las creadas con Google) que pueden crear una por correo.
-
-    Solo cuentas activas y con ficha de agricultor: la ficha nace en el registro público (con formulario o con Google),
-    así que también entran las cuentas de Google que después se ascendieron a administradoras
-    (``manage.py administradores`` no toca contraseñas). Quedan fuera las cuentas sin ficha creadas desde el servidor
-    sin contraseña (por ejemplo ``createsuperuser --noinput``): ese acceso se decide en el servidor. El enlace llega
-    solo al buzón: abrirlo demuestra que se controla ese correo, igual que al restablecer una contraseña.
-    """
+    """Cuentas sin contraseña utilizable (las creadas con Google) que pueden crear una por correo."""
     model = get_user_model()
     campo = model.get_email_field_name()
     candidatas = model._default_manager.filter(
@@ -155,9 +127,7 @@ class RecuperarContrasenaView(auth_views.PasswordResetView):
     form_class = RecuperarContrasenaForm
 
     def form_valid(self, form):
-        # Límite de solicitudes: por IP se avisa (no revela nada de la cuenta); por correo se responde igual que
-        # siempre («revisa tu correo») pero no se envía otro mensaje, así no se puede inundar un buzón ni saber si
-        # la dirección está registrada.
+        # Límite de solicitudes:
         ip = limites.ip_cliente(self.request)
         bloqueo = limites.espera('recuperar-ip', ip, settings.LIMITE_RECUPERAR_IP)
         if bloqueo:

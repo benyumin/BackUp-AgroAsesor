@@ -1,8 +1,4 @@
-"""Lectura de datos del terreno (predios, potreros, cultivos, zonas, insumos, cálculos) desde la base de Django.
-
-Solo consultas SELECT. La propiedad de los datos se decide SIEMPRE aquí (no en la vista): un agricultor solo ve
-lo suyo; un recurso ajeno responde igual que uno inexistente (404) para no revelar su existencia.
-"""
+"""Lectura de datos del terreno (predios, potreros, cultivos, zonas, insumos, cálculos) desde la base de Django."""
 
 import json
 

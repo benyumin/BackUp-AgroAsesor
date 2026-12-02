@@ -15,9 +15,7 @@ from .models import (
     VariedadSAG,
 )
 
-# Cultivos de referencia para la agricultura de la zona central de Chile, agrupados para que el
-# selector sea fácil de recorrer. Son solo nombres: no incluyen rendimientos, densidades ni dosis,
-# que deben salir de fuentes verificadas cargadas por el administrador.
+# Cultivos de referencia para la agricultura de la zona central de Chile, agrupados para que el selector sea fácil de recorrer.
 CROP_GROUPS = [
     ('Cereales y granos', ['Maíz', 'Trigo', 'Avena', 'Cebada', 'Arroz']),
     ('Leguminosas', ['Poroto', 'Lenteja', 'Garbanzo', 'Arveja', 'Haba']),
@@ -115,12 +113,7 @@ def grouped_crop_choices(crops, empty_label):
 
 
 def crop_picker_data(user):
-    """Cultivos frecuentes y categorías para elegir cultivo en el Centro de decisiones (sin cifras inventadas).
-
-    - frequent: cultivos que la persona ya usó en sus potreros; si aún no hay historial, algunos
-      cultivos del catálogo marcados como «sugeridos» (frequentBasis lo distingue).
-    - groups: clave y nombre corto de cada categoría para los filtros.
-    """
+    """Cultivos frecuentes y categorías para elegir cultivo en el Centro de decisiones (sin cifras inventadas)."""
     crops = list(Cultivo.objects.filter(activo=True))
     by_plain = {_plain(crop.nombre): crop.pk for crop in crops}
 
@@ -180,11 +173,7 @@ def default_zone():
 
 
 def ensure_default_zone():
-    """Asegura la zona «Melipilla» (la zona de trabajo inicial del proyecto). Devuelve (zona, creada).
-
-    Es una etiqueta geográfica, no un dato agronómico: no trae ventanas de siembra, rendimientos ni dosis.
-    Si el administrador la desactivó a propósito, se respeta y no se vuelve a crear.
-    """
+    """Asegura la zona «Melipilla» (la zona de trabajo inicial del proyecto). Devuelve (zona, creada)."""
     zone = default_zone()
     if zone:
         return zone, False
@@ -463,11 +452,7 @@ def catalog_payload():
 
 
 def empty_catalog_payload():
-    """Misma forma que ``catalog_payload()`` con el catálogo vacío, sin consultar la base de datos.
-
-    La usan las pantallas que no leen ``agro-catalog`` (ver ``CATALOG_TEMPLATES`` en ``views/base.py``): la etiqueta
-    sigue en la página con las mismas claves, pero no se repiten las consultas del catálogo en cada clic.
-    """
+    """Misma forma que ``catalog_payload()`` con el catálogo vacío, sin consultar la base de datos."""
     return {
         'fromDb': True,
         'stats': {

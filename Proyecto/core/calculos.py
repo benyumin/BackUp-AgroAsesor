@@ -1,31 +1,4 @@
-"""Cálculos agrícolas de la calculadora (semillas, insumos y «¿Me alcanza?»).
-
-Este módulo es la «lógica de negocio» de la calculadora: recibe los datos que envía la pantalla, los valida y
-devuelve el resultado. No sabe nada de HTTP ni de plantillas; la vista ``core.views.calculadora.calculate`` solo
-lee el JSON, llama a :func:`ejecutar_calculo` y guarda el resultado en ``CalculoAgricola``.
-
-Operaciones disponibles (campo ``operation`` del JSON):
-
-``dose``                  cantidad = superficie (ha) × dosis por hectárea.
-``coverage``              «¿Me alcanza?»: cuánta superficie cubre lo que la persona tiene.
-``seed_population``       dosis de semilla a partir de población, peso de mil semillas, germinación y pureza.
-``fertilizer_nutrition``  kilos de fertilizante para aportar una necesidad de nutriente (N, P₂O₅ o K₂O).
-
-Unidades: kg ↔ g y L ↔ mL se convierten entre sí (ver :data:`UNIDADES`); masa, volumen y unidades no se mezclan.
-La cantidad disponible de «¿Me alcanza?» puede venir en otra unidad compatible (``stock_unit``) y se convierte a la
-unidad de la dosis antes de comparar. Una unidad que no está en la tabla se compara solo por igualdad de texto.
-
-Precisión: todas las operaciones se hacen con ``Decimal`` sobre los valores tal como llegan (la superficie se
-guarda con 4 decimales en el potrero). Solo se convierte a ``float`` al armar la respuesta JSON; el redondeo para
-mostrar lo hace la pantalla.
-
-Procedencia del dato (``origin``), para no presentar una simulación como recomendación:
-
-``documented``  la dosis coincide con un valor del catálogo que tiene fuente verificada;
-``catalog``     coincide con un valor del catálogo que no tiene respaldo completo;
-``adjusted``    la persona cambió un valor que el catálogo sí tenía;
-``simulation``  el catálogo no tenía valor y la persona lo ingresó a mano.
-"""
+"""Cálculos agrícolas de la calculadora (semillas, insumos y «¿Me alcanza?»)."""
 
 import math
 from dataclasses import dataclass
@@ -35,6 +8,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .catalog import category_key
+from .formato import a_separadores_chilenos, sin_ceros_sobrantes
 from .models import Cultivo, Insumo, Potrero, RegistroListaSAG
 
 ORIGIN_LABELS = {
@@ -110,11 +84,7 @@ MAXIMO_INGRESO = Decimal('999999.999')
 
 
 def numero_positivo(valor, etiqueta, permitir_cero=False, maximo=None):
-    """Convierte ``valor`` en ``Decimal`` y exige que sea mayor que 0 (o 0 o mayor con ``permitir_cero``).
-
-    Rechaza textos, infinitos, NaN y números absurdamente grandes. ``etiqueta`` es el nombre del dato en el mensaje
-    de error, por ejemplo «La superficie». Con ``maximo`` también rechaza lo que lo supere.
-    """
+    """Convierte ``valor`` en ``Decimal`` y exige que sea mayor que 0 (o 0 o mayor con ``permitir_cero``)."""
     try:
         numero = Decimal(str(valor))
     except (InvalidOperation, TypeError, ValueError):
@@ -168,8 +138,7 @@ def convertir(valor, desde, hacia):
 
 def formato_superficie(valor):
     """Superficie con hasta 4 decimales (la precisión con que se guarda), sin ceros sobrantes: «0,1496»."""
-    texto = f'{Decimal(valor):,.4f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
-    return texto.rstrip('0').rstrip(',')
+    return sin_ceros_sobrantes(a_separadores_chilenos(f'{Decimal(valor):,.4f}'))
 
 
 def _potrero_del_usuario(usuario, plot_id):
@@ -198,17 +167,7 @@ def cantidad_por_dosis(superficie_ha, dosis_por_ha):
 
 
 def dosis_semilla_por_poblacion(plantas_m2, peso_mil_semillas_g, germinacion_pct, pureza_pct):
-    """Kilos de semilla por hectárea para lograr una población objetivo.
-
-    Derivación (sin factores adicionales de pérdida en campo):
-
-    * plantas por hectárea           = plantas/m² × 10.000
-    * semillas a sembrar por hectárea = plantas por hectárea ÷ (germinación × pureza), con ambos como fracción
-    * kg por hectárea                = semillas × peso de mil semillas (g) ÷ 1.000 ÷ 1.000
-
-    Simplificando: ``kg/ha = plantas/m² × PMS (g) ÷ (100 × germinación × pureza)``.
-    Ejemplo: 300 plantas/m², PMS 45 g, 90 % y 98 % → 300 × 45 ÷ (100 × 0,90 × 0,98) = 153,06 kg/ha.
-    """
+    """Kilos de semilla por hectárea para lograr una población objetivo."""
     return plantas_m2 * peso_mil_semillas_g / (Decimal('100') * (germinacion_pct / 100) * (pureza_pct / 100))
 
 
@@ -283,13 +242,7 @@ def _dosis_y_unidad(datos, producto, cultivo, nombre_cultivo):
 
 
 def referencia_del_catalogo(producto, cultivo, tipo, densidad_cultivo=False):
-    """Dosis de referencia que tiene el catálogo para este cálculo, o ``None`` si no hay.
-
-    Primero la del producto elegido; si no hay producto y es un cálculo de semillas (o «¿Me alcanza?» con
-    ``densidad_cultivo``), la densidad de siembra del cultivo.
-    Devuelve un diccionario con ``valor``, ``unidad``, ``respaldada`` (tiene fuente completa), ``fuente``, ``url`` y
-    ``fecha``.
-    """
+    """Dosis de referencia que tiene el catálogo para este cálculo, o ``None`` si no hay."""
     if producto and producto.dosis_hectarea is not None and producto.unidad_dosis:
         return {
             'valor': producto.dosis_hectarea,
@@ -312,11 +265,7 @@ def referencia_del_catalogo(producto, cultivo, tipo, densidad_cultivo=False):
 
 
 def estado_sag(producto):
-    """Estado del producto en la lista SAG orgánica.
-
-    ``'vigente'`` si figura en la última lista importada, ``'historico'`` si figuró pero ya no aparece
-    (``en_lista_vigente`` falso; el registro se conserva) y ``''`` si no tiene registro SAG.
-    """
+    """Estado del producto en la lista SAG orgánica."""
     if producto is None:
         return ''
     vigente = RegistroListaSAG.objects.filter(insumo=producto).values_list('en_lista_vigente', flat=True).first()
@@ -326,11 +275,7 @@ def estado_sag(producto):
 
 
 def clasificar_origen(dosis, unidad, referencia):
-    """Origen de la dosis usada (``documented``, ``catalog``, ``adjusted`` o ``simulation``) y su fuente.
-
-    Solo una dosis idéntica a una referencia con fuente verificada cuenta como «documentada». Cualquier otro caso es
-    una simulación con datos de la persona, aunque el número coincida con el catálogo.
-    """
+    """Origen de la dosis usada (``documented``, ``catalog``, ``adjusted`` o ``simulation``) y su fuente."""
     procedencia = {'verified': False, 'source': '', 'source_url': '', 'source_date': ''}
     if referencia is None:
         return 'simulation', procedencia
@@ -560,12 +505,7 @@ def _calcular_por_nutriente(datos, superficie):
 
 
 def ejecutar_calculo(usuario, datos):
-    """Valida ``datos`` (el JSON de la pantalla) y calcula. Lanza :class:`ErrorCalculo` si algo no es válido.
-
-    Pasos: 1) tipo de cálculo y categoría válidos; 2) superficie > 0; 3) el potrero es de ``usuario`` y la
-    superficie no supera la registrada; 4) cálculo según la operación; 5) la categoría corresponde a la operación.
-    Devuelve un :class:`Calculo` con el resultado y los datos de entrada que se guardan.
-    """
+    """Valida ``datos`` (el JSON de la pantalla) y calcula. Lanza :class:`ErrorCalculo` si algo no es válido."""
     if not isinstance(datos, dict):
         raise ErrorCalculo('Los datos del cálculo deben ser un objeto JSON.')
     operacion = datos.get('operation')

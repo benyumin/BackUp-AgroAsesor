@@ -1,22 +1,4 @@
-"""Pronóstico del tiempo de un predio, consultado a Open-Meteo (https://open-meteo.com).
-
-Open-Meteo es gratuito, no pide clave de API (uso no comercial) y sus datos tienen licencia CC BY 4.0: hay que citarlo.
-Este módulo no usa la base de datos ni las vistas: recibe coordenadas, consulta al proveedor, valida y normaliza.
-
-Qué se muestra y de dónde sale:
-
-* ``actual``: el instante más reciente que estima el modelo (bloque ``current`` de Open-Meteo, cada 15 minutos).
-  NO es una medición de una estación: es una estimación de un modelo meteorológico.
-* ``pronostico``: valores diarios futuros (bloque ``daily``): temperatura mínima y máxima, probabilidad máxima de
-  precipitación, lluvia acumulada y viento máximo. La probabilidad de precipitación existe solo en el pronóstico
-  (Open-Meteo no la entrega como valor «actual»), por eso no aparece junto a los valores actuales.
-
-Si el proveedor no responde o entrega algo inesperado se lanza ``ClimaError``. Nunca se rellena con valores supuestos:
-un dato fuera de rango o ausente se informa como ``None``.
-
-Ubicación del predio: si tiene polígono, se usa su centro representativo (ver ``centro_representativo``) sin modificar
-la geometría guardada; si no, las coordenadas guardadas del predio; si tampoco existen, no se consulta nada.
-"""
+"""Pronóstico del tiempo de un predio, consultado a Open-Meteo (https://open-meteo.com)."""
 
 import http.client
 import json
@@ -117,12 +99,7 @@ def _punto_valido(punto):
 
 
 def _centroide(puntos):
-    """Centroide del polígono ponderado por área.
-
-    Se trabaja en una proyección plana local (equirectangular) alrededor del centro de los vértices: la longitud se
-    escala por cos(latitud) para que las distancias este-oeste y norte-sur sean comparables. Para predios (hectáreas
-    a pocos kilómetros) el error es despreciable. Si el área es casi cero se usa el promedio de los vértices.
-    """
+    """Centroide del polígono ponderado por área."""
     lng0 = sum(p[0] for p in puntos) / len(puntos)
     lat0 = sum(p[1] for p in puntos) / len(puntos)
     k = math.cos(math.radians(lat0))
@@ -153,15 +130,7 @@ def _punto_interior_mas_ancho(puntos, lat):
 
 
 def centro_representativo(geojson, latitud, longitud):
-    """Punto con el que se consulta el tiempo de un predio. Devuelve un dict o ``None`` si no hay ubicación.
-
-    1. Con polígono: centroide ponderado por área. Si el predio es cóncavo y el centroide cae fuera del polígono, se
-       usa el punto medio del tramo más ancho del polígono a esa misma latitud (siempre queda dentro).
-    2. Sin polígono utilizable: las coordenadas guardadas del predio (``latitud`` y ``longitud``), si ambas existen.
-    3. Sin ninguna: ``None``. No se inventa ni se usa una ubicación fija.
-
-    La geometría guardada nunca se modifica.
-    """
+    """Punto con el que se consulta el tiempo de un predio. Devuelve un dict o ``None`` si no hay ubicación."""
     puntos = None
     if geojson:
         try:
@@ -196,10 +165,6 @@ def redondear(valor, decimales=DECIMALES_COORDENADA):
     return round(float(valor), decimales)
 
 
-def clave_cache(latitud, longitud, decimales=DECIMALES_COORDENADA):
-    return f'clima:v1:{redondear(latitud, decimales):.{decimales}f}:{redondear(longitud, decimales):.{decimales}f}'
-
-
 def construir_url(latitud, longitud, decimales=DECIMALES_COORDENADA, clave_api=None):
     consulta = {
         'latitude': f'{redondear(latitud, decimales):.{decimales}f}',
@@ -225,11 +190,7 @@ def _abrir(url, timeout):
 
 
 def espera_por_limite(exc):
-    """Segundos de pausa que indica Open-Meteo al responder 429, o ``None`` si no lo dice con claridad.
-
-    Primero la cabecera ``Retry-After`` (segundos o fecha HTTP); si no, el texto del aviso («Minutely/Hourly/Daily API
-    request limit exceeded»). Sin ninguno de los dos el llamador usa su pausa por defecto.
-    """
+    """Segundos de pausa que indica Open-Meteo al responder 429, o ``None`` si no lo dice con claridad."""
     try:
         cabecera = str(exc.headers.get('Retry-After') or '').strip()
     except AttributeError:
@@ -271,7 +232,7 @@ def consultar(latitud, longitud, timeout=TIMEOUT_SEGUNDOS, decimales=DECIMALES_C
         if isinstance(exc.reason, (TimeoutError, socket.timeout)):
             raise ClimaError('tiempo_agotado', 'Open-Meteo tardó demasiado en responder.', 504) from exc
         raise ClimaError('proveedor_no_disponible', 'No se pudo conectar con Open-Meteo en este momento.') from exc
-    except (TimeoutError, socket.timeout) as exc:
+    except TimeoutError as exc:
         raise ClimaError('tiempo_agotado', 'Open-Meteo tardó demasiado en responder.', 504) from exc
     except (OSError, http.client.HTTPException) as exc:
         raise ClimaError('proveedor_no_disponible', 'No se pudo conectar con Open-Meteo en este momento.') from exc

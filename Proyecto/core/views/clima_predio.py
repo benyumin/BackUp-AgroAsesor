@@ -1,8 +1,4 @@
-"""Endpoint JSON con el tiempo de un predio (Open-Meteo). Solo lectura: no escribe en la base de datos del agricultor.
-
-La consulta al proveedor, la caché compartida entre instancias, la pausa por límite y los «datos anteriores» viven en
-``core.clima_compartido``. Aquí solo se comprueba quién pregunta y de qué predio, y se arma la respuesta.
-"""
+"""Endpoint JSON con el tiempo de un predio (Open-Meteo). Solo lectura: no escribe en la base de datos del agricultor."""
 
 from django.http import JsonResponse
 from django.utils.cache import add_never_cache_headers

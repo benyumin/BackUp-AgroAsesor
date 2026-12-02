@@ -1,29 +1,6 @@
-"""Plantilla común de los informes PDF de AgroAsesor (ReportLab).
-
-Todos los PDF de la plataforma (cálculos, calendario, ficha de producto y reportes) se arman con
-:class:`InformePDF`, de modo que comparten la misma identidad gráfica:
-
-* hoja A4 (vertical u horizontal) con márgenes de 18 mm;
-* encabezado con la marca, título, subtítulo y fecha de generación en la primera página, y un encabezado
-  reducido en las siguientes;
-* tipografía Outfit (la misma de la web), incluida en ``core/pdf/fuentes`` bajo licencia OFL;
-* colores de la plataforma: verde ``#0B6B4B``, verde suave ``#E6F7EF``, tinta ``#0F1B2D`` y grises neutros;
-* pie de página con el nombre de la plataforma, la nota de que el contenido es orientativo y «Página X de Y».
-
-Cada sección se agrupa con ``KeepTogether`` para que un título no quede separado de su contenido ni una tabla
-corta se parta entre dos páginas. Las tablas largas (reportes) sí pueden continuar en la página siguiente y
-repiten su fila de títulos.
-
-Uso::
-
-    informe = InformePDF('Informe de cálculo de semillas', 'Potrero chico · Fundo Yarek')
-    informe.estado('Simulación con datos ingresados', 'aviso')
-    informe.seccion('Información del terreno', informe.datos([('Predio', 'Fundo Yarek'), ...]))
-    contenido = informe.generar()   # bytes de un PDF válido
-"""
+"""Plantilla común de los informes PDF de AgroAsesor (ReportLab)."""
 
 import io
-from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -48,6 +25,8 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+
+from ..formato import numero_chileno
 
 # ---------------------------------------------------------------------------------------------------------------
 # Identidad visual
@@ -110,18 +89,7 @@ def texto(valor, vacio='—'):
 
 def numero(valor, decimales=2):
     """Número en formato chileno (1.234,56) sin ceros sobrantes. ``None`` o texto inválido → «—»."""
-    try:
-        cifra = Decimal(str(valor))
-    except (InvalidOperation, TypeError, ValueError):
-        return '—'
-    if not cifra.is_finite():
-        return '—'
-    redondeado = round(cifra, decimales)
-    cuerpo = f'{redondeado:,.{decimales}f}' if decimales else f'{redondeado:,.0f}'
-    cuerpo = cuerpo.replace(',', 'X').replace('.', ',').replace('X', '.')
-    if decimales:
-        cuerpo = cuerpo.rstrip('0').rstrip(',')
-    return '0' if cuerpo in {'-0', ''} else cuerpo
+    return numero_chileno(valor, decimales)
 
 
 def fecha(valor, con_hora=False):

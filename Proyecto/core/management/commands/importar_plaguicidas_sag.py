@@ -1,17 +1,5 @@
 """Importa los insecticidas, herbicidas y fungicidas vigentes del SAG (planillas XLSX oficiales).
-
-Uso:
-    python manage.py importar_plaguicidas_sag "data/sag/Planilla general plaguicidas vigentes (26-10-26).xlsx" \
-        "data/sag/Plaguicidas Autorizados - resumen al 01-10-2025.xlsx"             # simulación
-    ... --aplicar                                                                   # guarda
-
-Fuente: https://www.sag.gob.cl/ambitos-de-accion/listado-de-plaguicidas-autorizados-prohibidos-restringidos-y-cancelados-etiquetas-y-hds
-
-- El primer archivo es la planilla general de vigentes (el SAG la publica en .xls: ábrela en Excel y guárdala como
-  .xlsx). El segundo es la planilla resumida, que aporta la aptitud y la formulación.
-- Sin ``--aplicar`` solo muestra qué haría. Con ``--aplicar`` la importación es atómica.
-- No inventa dosis, cultivos ni carencia. Ver reglas completas en ``core/sag_plaguicidas.py``.
-"""
+Fuente: https://www.sag.gob.cl/ambitos-de-accion/listado-de-plaguicidas-autorizados-prohibidos-restringidos-y-cancelados-etiquetas-y-hds"""
 
 from datetime import datetime
 from pathlib import Path

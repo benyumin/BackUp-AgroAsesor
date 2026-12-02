@@ -1,8 +1,4 @@
-"""Piezas comunes a todas las pantallas: menú lateral, ruta guiada del inicio y armado de la página.
-
-``render_page`` es el único lugar que arma el contexto común (menú, usuario, datos del mapa, ruta guiada) y
-renderiza una plantilla; todas las vistas que muestran una página completa terminan llamándolo.
-"""
+"""Piezas comunes a todas las pantallas: menú lateral, ruta guiada del inicio y armado de la página."""
 
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
@@ -43,15 +39,10 @@ def build_menu_admin(current):
 
 
 def build_menu(request, current):
-    """Menú lateral agrupado por propósito: mi campo, trabajo del campo, herramientas e informes.
-
-    Cada pantalla aparece una sola vez. Se quitaron tres entradas que repetían otra: «Mapa» (es la misma página
-    «Mis predios»), «Toma de decisiones» (es la misma página de las calculadoras) y «Buscar» (ya está el buscador
-    de la barra superior). Las pantallas y sus direcciones siguen existiendo.
-    """
+    """Menú lateral agrupado por propósito: mi campo, trabajo del campo, herramientas e informes."""
     if es_administrador(request.user):
         return build_menu_admin(current)
-    items = [
+    return [
         {'section': 'Mi terreno'},
         {'label': 'Inicio', 'icon': 'house', 'href': reverse('dashboard'), 'active': current == 'dashboard'},
         {'label': 'Mis predios', 'icon': 'map-pinned', 'href': reverse('predios'), 'active': current == 'predios'},
@@ -84,7 +75,6 @@ def build_menu(request, current):
         {'section': 'Informes'},
         {'label': 'Reportes', 'icon': 'file-text', 'href': reverse('reportes'), 'active': current == 'reportes'},
     ]
-    return items
 
 
 # El progreso de planificación (seis etapas) se muestra solo en Inicio y Mis predios. Actividades, Calendario,
@@ -286,16 +276,7 @@ def journey_payload(user, current):
 
 
 def render_page(request, template, current, extra=None):
-    """Renderiza ``template`` con el contexto común de AgroAsesor.
-
-    ``current`` es la clave de la pantalla activa en el menú (por ejemplo ``'predios'``) y ``extra`` el contexto
-    propio de la vista. Sin sesión redirige al inicio de sesión; el panel de administración exige ser personal.
-
-    Los predios del usuario (``farm_data`` → ``agro-farms``) y el catálogo (``catalog`` → ``agro-catalog``) se
-    calculan solo si ``template`` está en ``FARM_DATA_TEMPLATES`` / ``CATALOG_TEMPLATES``, o los entrega la vista en
-    ``extra``. Las demás pantallas reciben la misma estructura vacía (``empty_farm_payload`` /
-    ``empty_catalog_payload``): las etiquetas siguen en la página con las mismas claves, sin consultar la base.
-    """
+    """Renderiza ``template`` con el contexto común de AgroAsesor."""
     if not request.user.is_authenticated:
         return redirect('login')
     es_admin = es_administrador(request.user)

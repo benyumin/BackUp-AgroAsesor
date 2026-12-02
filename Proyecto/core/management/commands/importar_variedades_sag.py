@@ -1,14 +1,5 @@
 """Importa el Registro de variedades aptas para certificación del SAG (XLSX oficial).
-
-Uso:
-    python manage.py importar_variedades_sag "data/sag/registro_de_variedades_aptas_para_certificacion_ABRIL 2026.xlsx"
-    ... --aplicar   # guarda
-
-Fuente: https://www.sag.gob.cl/content/registro-de-variedades-aptas-para-certificacion
-
-- Solo guarda las especies que corresponden a un cultivo de la aplicación; las demás se informan y se omiten.
-- Sin ``--aplicar`` solo muestra qué haría. Con ``--aplicar`` la importación es atómica.
-"""
+Fuente: https://www.sag.gob.cl/content/registro-de-variedades-aptas-para-certificacion"""
 
 from pathlib import Path
 

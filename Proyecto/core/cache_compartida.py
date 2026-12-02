@@ -1,19 +1,4 @@
-"""Almacén de JSON firmado en la base de datos, compartido por todas las instancias del servidor.
-
-En Vercel cada instancia serverless tiene su propia memoria: una caché local (``LocMemCache``) casi nunca se reutiliza.
-La base de datos (Supabase) sí es común a todas, así que aquí se guardan los pronósticos del clima y las pausas por
-límite de consultas.
-
-Seguridad (las tablas de Supabase nacen abiertas a la API pública; ver la migración 0024, que además activa RLS):
-
-* Solo se guarda JSON (nunca ``pickle``, que permitiría ejecutar código si alguien alterara una fila).
-* Cada fila lleva una firma HMAC-SHA256 con una llave derivada de ``SECRET_KEY``. Una fila alterada, creada desde fuera
-  de la aplicación o copiada con otra clave/fechas no valida y se ignora como si no existiera.
-* La ubicación nunca se guarda: la clave de una zona es un código HMAC opaco (``clave_opaca``) y la carga es solo el
-  pronóstico público. No hay usuarios, predios ni coordenadas.
-
-Todas las funciones reciben el tiempo como segundos desde 1970 (enteros) para poder probarlas sin esperar.
-"""
+"""Almacén de JSON firmado en la base de datos, compartido por todas las instancias del servidor."""
 
 import hashlib
 import hmac

@@ -1,12 +1,4 @@
-"""Carga los cultivos base (solo nombres) y la zona «Melipilla» para poder trabajar desde el primer día.
-
-Uso:
-    python manage.py cargar_cultivos_base
-
-Es seguro repetirlo: solo crea los que faltan y nunca modifica ni borra los existentes. No carga
-rendimientos, densidades, dosis ni ventanas de siembra; esos datos deben registrarse con su fuente
-desde el administrador.
-"""
+"""Carga los cultivos base (solo nombres) y la zona «Melipilla» para poder trabajar desde el primer día."""
 
 from django.core.management.base import BaseCommand
 

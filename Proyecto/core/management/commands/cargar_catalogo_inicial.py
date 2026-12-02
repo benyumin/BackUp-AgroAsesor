@@ -1,21 +1,4 @@
-"""Carga INICIAL del catálogo desde data/*.csv (cultivos, zona, insumos de referencia…).
-
-Uso:
-    python manage.py cargar_catalogo_inicial            # carga data/ solo si la base aún no tiene cultivos
-    python manage.py cargar_catalogo_inicial --simular  # muestra qué haría, sin guardar
-    python manage.py cargar_catalogo_inicial --forzar   # vuelve a pasar por los CSV aunque ya haya cultivos
-
-Cómo decide:
-- Si la base ya tiene cultivos, no hace nada: reiniciar Django o el contenedor no vuelve a importar y un registro
-  borrado a propósito no reaparece. (Antes lo decidía una huella de los CSV guardada en una tabla de control,
-  ``CargaCatalogo``; se eliminó para no mantener una tabla solo para eso.)
-- Si no tiene cultivos, o con ``--forzar``, ejecuta ``importar_catalogo <carpeta> --aplicar`` (atómico).
-
-Garantías (las da importar_catalogo sin --actualizar):
-- No duplica: un registro con el mismo nombre (y tipo, en insumos) se deja como está.
-- No sobrescribe: los registros existentes, incluidos los editados o creados por personas, no se modifican.
-- No elimina nada.
-"""
+"""Carga INICIAL del catálogo desde data/*.csv (cultivos, zona, insumos de referencia…)."""
 
 from io import StringIO
 from pathlib import Path

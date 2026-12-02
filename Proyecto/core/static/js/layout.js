@@ -86,9 +86,7 @@
     },
   };
 
-  // Un formulario que ya se envió no se vuelve a enviar: un doble clic (o un toque repetido en el celular) creaba el
-  // registro dos veces y dejaba dos avisos iguales. Si otra función cancela el envío (validación, dibujo en curso),
-  // no se bloquea nada.
+  // Un formulario que ya se envió no se vuelve a enviar:
   const SENDING_RESET_MS = 15000;
   function releaseForm(form) {
     delete form.dataset.sending;

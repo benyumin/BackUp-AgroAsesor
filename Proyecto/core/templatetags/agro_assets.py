@@ -1,8 +1,4 @@
-"""Librerías del navegador (íconos, mapa, PDF, fuentes): copia local primero, CDN solo si falta.
-
-Si existe ``core/static/vendor/<archivo>`` (lo crea ``descargar-librerias.ps1``), la página lo usa y deja de
-depender de internet para dibujar íconos, menús y mapas. Si no existe, usa el CDN como hasta ahora.
-"""
+"""Librerías del navegador (íconos, mapa, PDF, fuentes): copia local primero, CDN solo si falta."""
 
 from decimal import Decimal, InvalidOperation
 
@@ -21,11 +17,7 @@ def vendor(archivo, cdn):
 
 @register.filter
 def cifra(valor, decimales=2):
-    """Número en formato chileno sin ceros de relleno: 12.5 → «12,5», 32000 → «32.000», 0.0125 → «0,0125».
-
-    ``decimales`` es el máximo que se muestra; los valores menores que 1 se muestran con hasta cuatro
-    decimales para no esconder superficies chicas.
-    """
+    """Número en formato chileno sin ceros de relleno: 12.5 → «12,5», 32000 → «32.000», 0.0125 → «0,0125»."""
     try:
         numero = Decimal(str(valor))
         decimales = int(decimales)

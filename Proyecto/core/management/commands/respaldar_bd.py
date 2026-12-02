@@ -1,8 +1,4 @@
-"""Hace una copia de seguridad consistente de la base de datos oficial.
-
-Uso (Docker):  docker exec agroasesor_hugo python manage.py respaldar_bd
-Los respaldos quedan en la carpeta «backups» junto al docker-compose.yml.
-"""
+"""Hace una copia de seguridad consistente de la base de datos oficial."""
 
 from django.core.management.base import BaseCommand
 

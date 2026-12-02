@@ -1,8 +1,4 @@
-"""Reportes del campo: resumen, cuaderno de campo, historial de cultivos y cálculos, con filtros y PDF/CSV.
-
-``describe_calculation`` convierte un ``CalculoAgricola`` guardado (JSON de entrada y resultado) en un texto legible;
-lo usan el inicio y los reportes.
-"""
+"""Reportes del campo: resumen, cuaderno de campo, historial de cultivos y cálculos, con filtros y PDF/CSV."""
 
 import csv
 import re
@@ -109,6 +105,7 @@ def describe_calculation(calculation):
         origin_kind = 'usuario'
         origin = source or 'Dato ingresado por el usuario'
     return {
+        'id': calculation.pk,
         'date': timezone.localtime(calculation.creado),
         'farm': calculation.potrero.predio.nombre,
         'plot': calculation.potrero.nombre,
@@ -502,7 +499,7 @@ def reportes(request):
             for key, label, help_text in REPORT_TYPES
         ],
         'report_type': report_type,
-        'report_title': dict((key, label) for key, label, _help in REPORT_TYPES)[report_type],
+        'report_title': {key: label for key, label, _help in REPORT_TYPES}[report_type],
         'report_filters': filters,
         'report_farms': farms,
         'report_plots': plots_all,
