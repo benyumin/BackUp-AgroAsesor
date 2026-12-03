@@ -863,24 +863,27 @@
     }
 }
 
-/* ---------- Mapa real del potrero (calc-mapa.js) ---------- */
-#tool-llevar .calc-mapa {
+/* ---------- Mapa real del potrero (calc-mapa.js), arriba del resultado en las tres herramientas ---------- */
+.decision-center .calc-mapa {
+    position: relative;
+    order: -2; /* primero en la columna, también cuando el resultado se adelanta (order: -1) */
     margin: 0 0 14px;
     overflow: hidden;
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: 18px;
+    background: #fff;
 }
 
-#tool-llevar .calc-mapa[hidden] {
+.decision-center .calc-mapa[hidden] {
     display: none;
 }
 
-#tool-llevar .calc-mapa-lienzo {
-    height: 220px;
+.decision-center .calc-mapa-lienzo {
+    height: 260px;
     background: #e8ece9;
 }
 
-#tool-llevar .map-view-switch {
+.decision-center .calc-mapa .map-view-switch {
     display: flex;
     gap: 4px;
     padding: 4px;
@@ -890,7 +893,7 @@
     box-shadow: 0 2px 8px rgba(30, 45, 32, .2);
 }
 
-#tool-llevar .map-view-switch button {
+.decision-center .calc-mapa .map-view-switch button {
     min-height: 32px;
     padding: 6px 10px;
     border: 0;
@@ -903,14 +906,19 @@
     cursor: pointer;
 }
 
-#tool-llevar .map-view-switch button.is-active {
+.decision-center .calc-mapa .map-view-switch button.is-active {
     background: var(--green-dark);
     color: #fff;
 }
 
-#tool-llevar .map-view-switch button:focus-visible {
+.decision-center .calc-mapa .map-view-switch button:focus-visible {
     outline: 3px solid #79a97e;
     outline-offset: 2px;
+}
+
+/* En el mapa chico no se tapa el potrero con el aviso del mapa base (ese aviso ya sale en «Mis predios»). */
+.decision-center .calc-mapa .map-base-notice {
+    display: none;
 }
 
 /* ---------- Paso 2: superficie y cantidad por hectárea, sin líneas de relleno ---------- */
@@ -946,8 +954,8 @@
     font-size: .8rem;
 }
 
-/* ---------- Paso final: pie del formulario con el botón a la vista ---------- */
-#tool-llevar .calc-go {
+/* ---------- Paso final (Calcular / Comprobar): pie del formulario con el botón a la vista ---------- */
+.decision-center .calc-go {
     display: block;
     margin: 6px -16px 0;
     padding: 14px 16px !important;
@@ -955,11 +963,11 @@
     background: #f7f9f8;
 }
 
-#tool-llevar .calc-go::before {
+.decision-center .calc-go::before {
     display: none;
 }
 
-#tool-llevar .calc-go .calc-step-body {
+.decision-center .calc-go .calc-step-body {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -968,28 +976,29 @@
     opacity: 1;
 }
 
-#tool-llevar .calc-go .calc-step-head p {
+.decision-center .calc-go .calc-step-head p {
     display: block;
     margin: 0;
     color: var(--muted);
     font-size: .86rem;
 }
 
-#tool-llevar .calc-go .error:empty {
+.decision-center .calc-go .error:empty {
     display: none;
 }
 
-#tool-llevar .calc-go .calc-actions {
+.decision-center .calc-go .calc-actions {
     margin: 0;
 }
 
-#tool-llevar .calc-go .calc-submit {
+.decision-center .calc-go .calc-submit {
     min-width: 200px;
 }
 
 /* Deshabilitado: gris legible (antes era un verde pálido con texto casi invisible). */
-#tool-llevar .calc-submit:disabled,
-#tool-llevar #calc-pdf:disabled {
+.decision-center .calc-submit:disabled,
+.decision-center #calc-pdf:disabled,
+.decision-center .calc-result-card button:disabled {
     border-color: #d5ddd8;
     background: #e6eae8;
     color: #5b6b63;
@@ -997,7 +1006,12 @@
     cursor: not-allowed;
 }
 
-/* En la tarjeta chica no se tapa el potrero con el aviso del mapa base (ese aviso ya sale en «Mis predios»). */
-#tool-llevar .calc-mapa .map-base-notice {
+/* ¿Me alcanza?: el potrero y el cultivo ya se ven en sus tarjetas y en el mapa; sin el resumen repetido. */
+.decision-center #tool-alcanza .calc-summary {
+    display: none !important;
+}
+
+/* Los «Máximo …» se validan al calcular: sin líneas fijas bajo cada campo. */
+.decision-center .calc-max {
     display: none;
 }

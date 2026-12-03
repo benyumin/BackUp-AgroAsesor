@@ -225,7 +225,8 @@
       }
     }
     const T = window.AgroTerrenoMini;
-    if (spec.terrain && T) {
+    const mapaReal = window.AgroCalcMapa && window.AgroCalcMapa.activo();
+    if (spec.terrain && T && !(mapaReal && spec.bar !== undefined)) {
       // Dibujo del potrero (el mismo de Semillas e Insumos) con la parte que alcanzas a cubrir en verde.
       const figure = el('figure', 'calc-terreno');
       figure.innerHTML = T.svg(spec.terrain) + '<figcaption>' + T.legend(spec.terrain) + '</figcaption>';

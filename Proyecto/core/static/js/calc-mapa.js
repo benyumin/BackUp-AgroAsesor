@@ -1,4 +1,4 @@
-/* Mapa real del potrero en la tarjeta «Resultado» de la calculadora de semillas e insumos.
+/* Mapa real del potrero elegido en las calculadoras (Semillas, Insumos y ¿Me alcanza?).
  *
  * Usa el mismo mapa base que «Mis predios» (agro-basemap.js: Google Maps o el mapa de respaldo) con el selector
  * Normal / Satélite. Muestra el contorno del predio (punteado), los otros potreros (gris) y el potrero elegido
@@ -6,11 +6,7 @@
  */
 (function () {
   'use strict';
-  const root = document.getElementById('tool-llevar');
-  const box = document.getElementById('calc-mapa');
-  const lienzo = document.getElementById('calc-mapa-lienzo');
-  const select = document.getElementById('calc-plot');
-  if (!root || !box || !lienzo || !select || !window.L || !window.AgroBasemap) return;
+  if (!window.L || !window.AgroBasemap) return;
 
   const leer = (id, vacio) => {
     try {
@@ -23,6 +19,7 @@
   const config = leer('maps-config', {});
   const VERDE = '#0b6b4b';
   const ROJO = '#c0392b';
+  const activos = [];
 
   // [[lng, lat], ...] desde un GeoJSON (Feature o Polygon) o una lista de coordenadas → [[lat, lng], ...] para Leaflet.
   function anillo(valor) {
@@ -33,14 +30,7 @@
     return coords.map((punto) => [punto[1], punto[0]]);
   }
 
-  let mapa = null;
-  let capas = null;
-  let potreroActual = '';
-  let enError = false;
-
-  function crearMapa() {
-    mapa = L.map(lienzo, Object.assign({}, window.AgroBasemap.MAP_OPTIONS, { scrollWheelZoom: false }));
-    const base = window.AgroBasemap.create(mapa, config, {});
+  function selectorDeVista(base) {
     const control = L.control({ position: 'topright' });
     control.onAdd = () => {
       const contenedor = L.DomUtil.create('div', 'leaflet-control map-view-switch');
@@ -68,48 +58,91 @@
       elegir('satellite');
       return contenedor;
     };
-    control.addTo(mapa);
-    capas = L.layerGroup().addTo(mapa);
+    return control;
   }
 
-  function dibujar() {
-    const potrero = (datos.plots || []).find((item) => String(item.id) === select.value);
-    const forma = potrero && anillo(potrero.geojson || potrero.coordinates);
-    if (!forma) {
-      box.hidden = true;
-      potreroActual = '';
-      return;
+  // box: contenedor del mapa · select: lista de potreros del formulario · hayError(): ¿el resultado excede un límite?
+  function montar(box, select, hayError) {
+    const lienzo = box && box.querySelector('.calc-mapa-lienzo');
+    if (!lienzo || !select) return null;
+    let mapa = null;
+    let capas = null;
+    let potreroActual = '';
+    let enError = false;
+    let ancho = 0;
+
+    function dibujar() {
+      const potrero = (datos.plots || []).find((item) => String(item.id) === select.value);
+      const forma = potrero && anillo(potrero.geojson || potrero.coordinates);
+      if (!forma) {
+        box.hidden = true;
+        potreroActual = '';
+        return;
+      }
+      box.hidden = false;
+      // Herramienta oculta (otra pestaña): se dibuja cuando se muestre.
+      if (!lienzo.offsetWidth) {
+        potreroActual = '';
+        return;
+      }
+      const cambioTamano = lienzo.offsetWidth !== ancho;
+      ancho = lienzo.offsetWidth;
+      if (!mapa) {
+        mapa = L.map(lienzo, window.AgroBasemap.MAP_OPTIONS);
+        selectorDeVista(window.AgroBasemap.create(mapa, config, {})).addTo(mapa);
+        capas = L.layerGroup().addTo(mapa);
+      }
+      capas.clearLayers();
+      const predio = (datos.predios || []).find((item) => String(item.id) === String(potrero.predio));
+      const contorno = predio && anillo(predio.geojson);
+      if (contorno) {
+        L.polygon(contorno, { color: '#ffffff', weight: 2, dashArray: '6 5', fill: false, interactive: false }).addTo(capas);
+      }
+      (datos.plots || [])
+        .filter((item) => String(item.predio) === String(potrero.predio) && String(item.id) !== String(potrero.id))
+        .forEach((item) => {
+          const otro = anillo(item.geojson || item.coordinates);
+          if (otro) L.polygon(otro, { color: '#94a3b8', weight: 1, fillOpacity: 0.15, interactive: false }).addTo(capas);
+        });
+      const color = enError ? ROJO : VERDE;
+      const capa = L.polygon(forma, { color, weight: 3, fillColor: color, fillOpacity: 0.3, interactive: false }).addTo(capas);
+      mapa.invalidateSize();
+      if (potreroActual !== select.value || cambioTamano) mapa.fitBounds(capa.getBounds(), { padding: [18, 18], maxZoom: 17 });
+      potreroActual = select.value;
     }
-    box.hidden = false;
-    if (!mapa) crearMapa();
-    capas.clearLayers();
-    const predio = (datos.predios || []).find((item) => String(item.id) === String(potrero.predio));
-    const contorno = predio && anillo(predio.geojson);
-    if (contorno) {
-      L.polygon(contorno, { color: '#ffffff', weight: 2, dashArray: '6 5', fill: false, interactive: false }).addTo(capas);
+
+    function revisar() {
+      const error = Boolean(hayError());
+      if (select.value !== potreroActual || error !== enError || (lienzo.offsetWidth && lienzo.offsetWidth !== ancho)) {
+        enError = error;
+        dibujar();
+      }
     }
-    (datos.plots || [])
-      .filter((item) => String(item.predio) === String(potrero.predio) && String(item.id) !== String(potrero.id))
-      .forEach((item) => {
-        const otro = anillo(item.geojson || item.coordinates);
-        if (otro) L.polygon(otro, { color: '#94a3b8', weight: 1, fillOpacity: 0.15, interactive: false }).addTo(capas);
-      });
-    const color = enError ? ROJO : VERDE;
-    const capa = L.polygon(forma, { color, weight: 3, fillColor: color, fillOpacity: 0.3, interactive: false }).addTo(capas);
-    mapa.invalidateSize();
-    if (potreroActual !== select.value) mapa.fitBounds(capa.getBounds(), { padding: [18, 18], maxZoom: 17 });
-    potreroActual = select.value;
+    dibujar();
+    return { revisar, visible: () => !box.hidden };
   }
 
-  root.addEventListener('calc:update', () => {
-    const error = Boolean(document.querySelector('#calc-result .calc-exceso'));
-    if (select.value !== potreroActual || error !== enError) {
-      enError = error;
-      dibujar();
-    }
-  });
-  select.addEventListener('change', dibujar);
-  dibujar();
+  // Semillas e Insumos (calc-panel.js avisa cada cambio con «calc:update»).
+  const llevar = document.getElementById('tool-llevar');
+  const mapaLlevar = montar(document.getElementById('calc-mapa'), document.getElementById('calc-plot'), () =>
+    document.querySelector('#calc-result .calc-exceso'),
+  );
+  if (llevar && mapaLlevar) {
+    llevar.addEventListener('calc:update', mapaLlevar.revisar);
+    document.getElementById('calc-plot').addEventListener('change', mapaLlevar.revisar);
+    activos.push(mapaLlevar);
+  }
 
-  window.AgroCalcMapa = { activo: () => !box.hidden };
+  // ¿Me alcanza? (tool-flow.js): se revisa tras cada cambio del formulario.
+  const cover = document.getElementById('cover-form');
+  const mapaCover = cover && montar(document.getElementById('cover-mapa'), cover.querySelector('[data-role="plot"]'), () => false);
+  if (mapaCover) {
+    ['change', 'input', 'click'].forEach((tipo) =>
+      cover.addEventListener(tipo, () => window.setTimeout(mapaCover.revisar, 0)),
+    );
+    // Al cambiar de herramienta el mapa estaba oculto: se recalcula su tamaño al mostrarse.
+    document.addEventListener('click', () => window.setTimeout(mapaCover.revisar, 0));
+  }
+
+  window.AgroCalcMapa = { activo: () => activos.some((item) => item.visible()) };
 })();
