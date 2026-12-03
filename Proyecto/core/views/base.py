@@ -8,6 +8,7 @@ from django.utils.cache import add_never_cache_headers
 from ..auth import es_administrador
 from ..catalog import (
     catalog_payload,
+    catalog_payload_cultivos,
     crop_picker_data,
     empty_catalog_payload,
 )
@@ -94,9 +95,17 @@ JOURNEY_PAGES = {'dashboard'}  # en «Mis predios» cada tarjeta ya muestra su s
 FARM_DATA_TEMPLATES = frozenset(
     {'predios.html', 'terreno_form.html', 'decisiones.html', 'dashboard.html', 'busqueda.html'}
 )
-CATALOG_TEMPLATES = frozenset(
-    {'predios.html', 'decisiones.html', 'calendario.html', 'activity_form.html', 'busqueda.html'}
-)
+CATALOG_TEMPLATES = frozenset({'decisiones.html', 'calendario.html', 'activity_form.html', 'busqueda.html'})
+# Pantallas que solo eligen un cultivo (y su variedad): reciben el catálogo liviano.
+CROP_CATALOG_TEMPLATES = frozenset({'predios.html'})
+
+
+def _catalogo_para(template):
+    if template in CATALOG_TEMPLATES:
+        return catalog_payload()
+    if template in CROP_CATALOG_TEMPLATES:
+        return catalog_payload_cultivos()
+    return empty_catalog_payload()
 
 
 def journey_payload(user, current):
@@ -297,8 +306,7 @@ def render_page(request, template, current, extra=None):
         'home_url': reverse('admin_panel') if es_admin else reverse('dashboard'),
         'current': current,
         'query': request.GET.get('q', ''),
-        'catalog': extra.get('catalog')
-        or (catalog_payload() if template in CATALOG_TEMPLATES else empty_catalog_payload()),
+        'catalog': extra.get('catalog') or _catalogo_para(template),
         'farm_data': extra.get('farm_data')
         or (farm_payload(request.user) if template in FARM_DATA_TEMPLATES else empty_farm_payload()),
         'pending_activities': ActividadAgricola.objects.filter(

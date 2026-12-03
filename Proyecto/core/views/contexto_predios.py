@@ -4,7 +4,7 @@ from decimal import Decimal
 from urllib.parse import urlencode
 
 from django.conf import settings
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -12,6 +12,7 @@ from ..models import (
     ActividadAgricola,
     Potrero,
     Predio,
+    TemporadaCultivo,
 )
 from ..seasons import (
     PLAN_TOTAL,
@@ -38,8 +39,29 @@ def map_config():
     }
 
 
+# Potreros y temporadas con su cultivo en la misma consulta (antes: una consulta extra por cada relación).
+PREFETCH_POTREROS = (
+    Prefetch('potreros', queryset=Potrero.objects.select_related('cultivo')),
+    Prefetch('potreros__temporadas', queryset=TemporadaCultivo.objects.select_related('cultivo')),
+)
+
+
 def _task_summary(user, today):
-    """Labores pendientes/vencidas por potrero y predio, y la próxima de cada potrero (solo lectura)."""
+    """Labores pendientes/vencidas por potrero y predio, y la próxima de cada potrero (solo lectura).
+
+    Se calcula una vez por petición: las tarjetas y el mapa de «Mis predios» comparten el resultado."""
+    memo = getattr(user, '_agro_resumen_labores', None)
+    if memo and memo[0] == today:
+        return memo[1]
+    resultado = _calcular_resumen_labores(user, today)
+    try:
+        user._agro_resumen_labores = (today, resultado)
+    except AttributeError:
+        pass
+    return resultado
+
+
+def _calcular_resumen_labores(user, today):
     from django.utils.formats import date_format
 
     plots, farms = {}, {}
@@ -213,7 +235,7 @@ def farm_cards(user, predios=None):
         predios = (
             Predio.objects.filter(propietario=user)
             .annotate(potreros_count=Count('potreros', filter=POTREROS_VIGENTES))
-            .prefetch_related('potreros__cultivo', 'potreros__temporadas__cultivo')
+            .prefetch_related(*PREFETCH_POTREROS)
         )
     cards = []
     for farm in predios:
@@ -236,7 +258,7 @@ def farm_payload(user):
     plots = list(
         Potrero.objects.filter(predio__propietario=user)
         .select_related('predio__zona', 'cultivo')
-        .prefetch_related('temporadas__cultivo')
+        .prefetch_related(Prefetch('temporadas', queryset=TemporadaCultivo.objects.select_related('cultivo')))
     )
     assigned_by_farm = {}
     for plot in plots:
@@ -253,15 +275,8 @@ def farm_payload(user):
         (max(Decimal('0'), predio.superficie_ha - assigned_by_farm.get(predio.pk, Decimal('0'))) for predio in predios),
         Decimal('0'),
     )
-    crop_count = (
-        Potrero.objects.filter(
-            predio__propietario=user,
-            cultivo__activo=True,
-        )
-        .values('cultivo_id')
-        .distinct()
-        .count()
-    )
+    # Cultivos activos distintos, contados con los potreros ya cargados (sin otra consulta).
+    crop_count = len({plot.cultivo_id for plot in plots if plot.cultivo_id and plot.cultivo.activo})
     distribution_pct = assigned_area / total_farm_area * 100 if total_farm_area else Decimal('0')
     task_plots, task_farms = _task_summary(user, timezone.localdate())
     plots_by_farm = {}

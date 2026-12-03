@@ -42,7 +42,7 @@ from ..seasons import (
     vigente_season,
 )
 from .base import render_page
-from .contexto_predios import POTREROS_VIGENTES, farm_cards, farm_payload, map_config
+from .contexto_predios import POTREROS_VIGENTES, PREFETCH_POTREROS, farm_cards, farm_payload, map_config
 
 
 @login_required
@@ -52,7 +52,7 @@ def predios(request):
         .annotate(
             potreros_count=Count('potreros', filter=POTREROS_VIGENTES),
         )
-        .prefetch_related('potreros__cultivo', 'potreros__temporadas__cultivo')
+        .prefetch_related(*PREFETCH_POTREROS)
     )
     selected_predio_id = request.GET.get('predio', '').strip()
     if selected_predio_id and selected_predio_id.isascii() and selected_predio_id.isdigit():
