@@ -38,6 +38,7 @@
   }
   // Fondo del mapa: Google Maps si hay clave configurada; si no (o si Google la rechaza) el mapa de respaldo.
   const base = window.AgroBasemap.create(map, config, {
+    nativo: true, // solo consulta: zoom y gestos propios de Google Maps
     onTileError: () => showMapStatus('No se cargaron algunas teselas del mapa. Comprueba la conexión o cambia la vista.'),
     onTileLoad: () => showMapStatus(''),
   });

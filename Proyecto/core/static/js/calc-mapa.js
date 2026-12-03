@@ -89,7 +89,7 @@
       ancho = lienzo.offsetWidth;
       if (!mapa) {
         mapa = L.map(lienzo, window.AgroBasemap.MAP_OPTIONS);
-        selectorDeVista(window.AgroBasemap.create(mapa, config, {})).addTo(mapa);
+        selectorDeVista(window.AgroBasemap.create(mapa, config, { nativo: true })).addTo(mapa);
         capas = L.layerGroup().addTo(mapa);
       }
       capas.clearLayers();

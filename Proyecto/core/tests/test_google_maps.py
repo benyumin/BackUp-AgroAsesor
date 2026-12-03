@@ -144,9 +144,19 @@ class GoogleMapsScriptTests(TestCase):
         self.assertIn('pane.style.zIndex = 150;', js)
         self.assertIn("map.on('moveend zoomend viewreset resize', syncGoogle);", js)
         self.assertIn('state.gmap.moveCamera({ center: { lat: center.lat, lng: center.lng }, zoom: map.getZoom() });', js)
-        for viejo in ("gestureHandling: 'greedy'", 'followGoogle', 'fromGoogle', 'agroGoogleMaster'):
+        for viejo in ('followGoogle', 'fromGoogle', 'agroGoogleMaster'):
             self.assertNotIn(viejo, js)
         self.assertNotIn('agroGoogleMaster', fuente('js', 'predios-map.js'))
+
+    def test_mapas_de_consulta_usan_el_zoom_de_google_y_google_dibuja_los_poligonos(self):
+        js = fuente('js', 'agro-basemap.js')
+        self.assertIn('if (opts.nativo) return useGoogleNativo(maps);', js)
+        self.assertIn("gestureHandling: 'greedy',", js)  # gestos y zoom suave de Google Maps
+        self.assertIn('new maps.Polygon(', js)  # el polígono lo pinta Google: no se separa del terreno
+        self.assertIn("gmap.addListener('idle', seguir);", js)
+        self.assertIn('nativo: !form,', fuente('js', 'predios-map.js'))  # los formularios de dibujo siguen con Leaflet
+        self.assertIn('nativo: true,', fuente('js', 'predio-detail.js'))
+        self.assertIn('{ nativo: true }', fuente('js', 'calc-mapa.js'))
         for archivo in ('predios-map.js', 'predio-detail.js'):
             self.assertIn('window.AgroBasemap.MAP_OPTIONS', fuente('js', archivo))
 

@@ -279,4 +279,4 @@
     {{ predio.geojson|json_script:'predio-detail-geometry' }}
 {% endif %}
 {% endblock %}
-{% block extra_js %}{% if predio.geojson %}<script src="{% vendor 'leaflet/leaflet.js' 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' %}"></script>{% endif %}{% if predio.geojson %}<script src="{% static 'js/agro-basemap.js' %}?v=6"></script>{% endif %}<script src="{% static 'js/predio-detail.js' %}?v=7"></script>{% endblock %}
+{% block extra_js %}{% if predio.geojson %}<script src="{% vendor 'leaflet/leaflet.js' 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' %}"></script>{% endif %}{% if predio.geojson %}<script src="{% static 'js/agro-basemap.js' %}?v=7"></script>{% endif %}<script src="{% static 'js/predio-detail.js' %}?v=8"></script>{% endblock %}

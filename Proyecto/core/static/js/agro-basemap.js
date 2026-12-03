@@ -65,7 +65,7 @@
 
   // Rueda: cada «clic» de la rueda es un nivel de zoom, centrado en el puntero. Si llegan más clics mientras dura la
   // animación (0,25 s), se acumulan y se aplican seguidos: ningún giro de la rueda se pierde.
-  function enableFastWheel(map) {
+  function enableFastWheel(map, isGoogleNative) {
     const container = map.getContainer();
     let pending = 0;
     let queued = 0;
@@ -84,6 +84,7 @@
     }
 
     L.DomEvent.on(container, 'wheel', (event) => {
+      if (isGoogleNative()) return; // zoom propio de Google (suave, como en Google Maps)
       L.DomEvent.preventDefault(event); // la rueda sobre el mapa hace zoom, no desplaza la página
       pending += L.DomEvent.getWheelDelta(event);
       if (Math.abs(pending) < WHEEL_STEP_DELTA) return;
@@ -96,9 +97,148 @@
     map.on('zoomend', () => window.setTimeout(step, 0));
   }
 
+  // ---------- Modo «nativo» (mapas solo de consulta) ----------
+  // Google maneja los gestos y el zoom como en Google Maps, y dibuja él mismo cada polígono de Leaflet (un espejo):
+  // así el terreno y los potreros nunca se separan. Leaflet sigue siendo el modelo (capas, estilos, clics), oculto.
+  function anillos(latlngs, salida) {
+    if (!Array.isArray(latlngs) || !latlngs.length) return salida;
+    if (latlngs[0] instanceof L.LatLng) salida.push(latlngs.map((p) => ({ lat: p.lat, lng: p.lng })));
+    else latlngs.forEach((item) => anillos(item, salida));
+    return salida;
+  }
+
+  function espejo(maps, gmap, map) {
+    const pares = new Map();
+    let orden = 10;
+
+    function estilo(layer) {
+      const o = layer.options || {};
+      return {
+        strokeColor: o.color || '#3388ff',
+        strokeOpacity: o.dashArray ? 0 : o.stroke === false ? 0 : (o.opacity ?? 1),
+        strokeWeight: o.weight ?? 3,
+        fillColor: o.fillColor || o.color || '#3388ff',
+        fillOpacity: o.fill === false ? 0 : (o.fillOpacity ?? 0.2),
+        clickable: o.interactive !== false,
+      };
+    }
+
+    function trazoPunteado(layer, paths) {
+      const o = layer.options || {};
+      if (!o.dashArray || o.stroke === false) return [];
+      const icono = { path: 'M 0,-1 0,1', strokeColor: o.color || '#3388ff', strokeOpacity: o.opacity ?? 1, scale: o.weight ?? 2 };
+      return paths.map(
+        (path) =>
+          new maps.Polyline({
+            map: gmap,
+            path: path.concat([path[0]]),
+            strokeOpacity: 0,
+            clickable: false,
+            zIndex: orden,
+            icons: [{ icon: icono, offset: '0', repeat: (o.weight ?? 2) * 5 + 'px' }],
+          }),
+      );
+    }
+
+    function dibujar(layer) {
+      (pares.get(layer) || []).forEach((item) => item.setMap(null));
+      let objetos = [];
+      if (layer instanceof L.CircleMarker) {
+        const o = layer.options || {};
+        const c = layer.getLatLng();
+        objetos = [
+          new maps.Marker({
+            map: gmap,
+            position: { lat: c.lat, lng: c.lng },
+            clickable: o.interactive !== false,
+            zIndex: orden,
+            icon: {
+              path: maps.SymbolPath.CIRCLE,
+              scale: o.radius ?? 8,
+              strokeColor: o.color || '#3388ff',
+              strokeWeight: o.weight ?? 2,
+              fillColor: o.fillColor || o.color || '#3388ff',
+              fillOpacity: o.fillOpacity ?? 0.6,
+            },
+          }),
+        ];
+      } else if (layer instanceof L.Polygon) {
+        const paths = anillos(layer.getLatLngs(), []);
+        if (!paths.length) return;
+        objetos = [new maps.Polygon(Object.assign({ map: gmap, paths, zIndex: orden }, estilo(layer)))].concat(
+          trazoPunteado(layer, paths),
+        );
+      } else if (layer instanceof L.Polyline) {
+        const o = layer.options || {};
+        objetos = anillos(layer.getLatLngs(), []).map(
+          (path) =>
+            new maps.Polyline({
+              map: gmap,
+              path,
+              strokeColor: o.color || '#3388ff',
+              strokeOpacity: o.opacity ?? 1,
+              strokeWeight: o.weight ?? 3,
+              clickable: false,
+              zIndex: orden,
+            }),
+        );
+      } else {
+        return;
+      }
+      objetos.forEach((objeto) => {
+        if (!objeto.get || objeto.get('clickable') === false) return;
+        objeto.addListener('click', (event) => {
+          const latlng = L.latLng(event.latLng.lat(), event.latLng.lng());
+          layer.fire('click', { latlng, originalEvent: event.domEvent }, true);
+        });
+      });
+      pares.set(layer, objetos);
+    }
+
+    function agregar(layer) {
+      if (!(layer instanceof L.Path) || pares.has(layer)) return;
+      ['setStyle', 'setLatLngs', 'setLatLng', 'setRadius', 'redraw'].forEach((nombre) => {
+        const original = layer[nombre];
+        if (typeof original !== 'function') return;
+        layer[nombre] = function () {
+          const resultado = original.apply(this, arguments);
+          if (pares.has(layer)) dibujar(layer);
+          return resultado;
+        };
+      });
+      const alFrente = layer.bringToFront;
+      layer.bringToFront = function () {
+        orden += 1;
+        if (pares.has(layer)) dibujar(layer);
+        return alFrente.apply(this, arguments);
+      };
+      dibujar(layer);
+    }
+
+    map.eachLayer(agregar);
+    map.on('layeradd', (event) => agregar(event.layer));
+    map.on('layerremove', (event) => {
+      (pares.get(event.layer) || []).forEach((item) => item.setMap(null));
+      pares.delete(event.layer);
+    });
+  }
+
+  let estilosListos = false;
+  function estilosNativos() {
+    if (estilosListos) return;
+    estilosListos = true;
+    const css = document.createElement('style');
+    css.textContent =
+      '.leaflet-container.has-google-nativo .leaflet-overlay-pane{visibility:hidden}' +
+      '.leaflet-container.is-google-moving .leaflet-marker-pane,' +
+      '.leaflet-container.is-google-moving .leaflet-shadow-pane,' +
+      '.leaflet-container.is-google-moving .leaflet-tooltip-pane{opacity:0}';
+    document.head.appendChild(css);
+  }
+
   function create(map, config, options) {
     const opts = options || {};
-    enableFastWheel(map); // la rueda siempre la maneja Leaflet (también sobre Google)
+    enableFastWheel(map, () => state.engine === 'google' && Boolean(opts.nativo));
     const notice = (message, kind) => {
       if (opts.onNotice) opts.onNotice(message, kind || 'info');
       // Aviso visible sobre el mapa (no se oculta el problema detrás del mapa de respaldo).
@@ -155,7 +295,7 @@
       state.provisional = Boolean(provisional);
       map.off('moveend zoomend viewreset resize', syncGoogle);
       map.off('zoomanim', animateGoogle);
-      map.getContainer().classList.remove('has-google-base');
+      map.getContainer().classList.remove('has-google-base', 'has-google-nativo', 'is-google-moving');
       // Leaflet vuelve a manejar los gestos y muestra sus botones + y −.
       GESTURES.forEach((name) => map[name] && map[name].enable());
       map.options.zoomSnap = MAP_OPTIONS.zoomSnap;
@@ -196,6 +336,7 @@
     }
 
     function useGoogle(maps) {
+      if (opts.nativo) return useGoogleNativo(maps);
       // Si el respaldo provisional estaba a la vista, sus teselas se retiran: desde aquí el fondo es Google.
       Object.keys(tiles).forEach((view) => {
         if (map.hasLayer(tiles[view])) map.removeLayer(tiles[view]);
@@ -228,6 +369,78 @@
       map.on('moveend zoomend viewreset resize', syncGoogle);
       map.on('zoomanim', animateGoogle);
       syncGoogle();
+      apply();
+    }
+
+    // Mapas solo de consulta: Google manda (gestos, zoom suave y botones + y − de Google) y dibuja los polígonos.
+    // Leaflet se ajusta a la vista de Google cuando el mapa se detiene; sus etiquetas se ocultan mientras se mueve.
+    function useGoogleNativo(maps) {
+      const container = map.getContainer();
+      Object.keys(tiles).forEach((view) => {
+        if (map.hasLayer(tiles[view])) map.removeLayer(tiles[view]);
+      });
+      state.provisional = false;
+      const holder = document.createElement('div');
+      holder.className = 'agro-google-base';
+      holder.style.cssText = 'position:absolute;inset:0;z-index:0';
+      container.insertBefore(holder, container.firstChild);
+      state.holder = holder;
+      let start = { center: { lat: -33.6866, lng: -71.2167 }, zoom: 12 };
+      try {
+        const center = map.getCenter();
+        start = { center: { lat: center.lat, lng: center.lng }, zoom: map.getZoom() };
+      } catch (error) {
+        /* sin vista todavía */
+      }
+      const mapOptions = {
+        center: start.center,
+        zoom: start.zoom,
+        mapTypeId: GOOGLE_TYPES[state.view],
+        disableDefaultUI: true,
+        zoomControl: true,
+        gestureHandling: 'greedy',
+        clickableIcons: false,
+        maxZoom: MAX_ZOOM,
+      };
+      if (config.google_map_id) mapOptions.mapId = config.google_map_id;
+      const gmap = new maps.Map(holder, mapOptions);
+      state.gmap = gmap;
+      state.engine = 'google';
+      container.classList.add('has-google-base', 'has-google-nativo');
+      GESTURES.forEach((name) => map[name] && map[name].disable());
+      map.options.zoomSnap = 0;
+      if (state.zoomControl) state.zoomControl.remove();
+      if (map.attributionControl) map.attributionControl.remove();
+
+      let siguiendo = false;
+      function seguir() {
+        const center = gmap.getCenter();
+        const zoom = gmap.getZoom();
+        container.classList.remove('is-google-moving');
+        if (!center || !Number.isFinite(zoom)) return;
+        siguiendo = true;
+        try {
+          map.setView([center.lat(), center.lng()], zoom, { animate: false });
+        } finally {
+          siguiendo = false;
+        }
+      }
+      // Leaflet → Google: solo cuando el programa mueve el mapa (encuadrar un predio, elegir un potrero).
+      function empujar() {
+        if (siguiendo) return;
+        try {
+          const center = map.getCenter();
+          gmap.moveCamera({ center: { lat: center.lat, lng: center.lng }, zoom: map.getZoom() });
+        } catch (error) {
+          /* sin vista todavía */
+        }
+      }
+      gmap.addListener('idle', seguir);
+      gmap.addListener('bounds_changed', () => container.classList.add('is-google-moving'));
+      map.on('moveend zoomend viewreset', empujar);
+      empujar();
+      estilosNativos();
+      espejo(maps, gmap, map);
       apply();
     }
 
