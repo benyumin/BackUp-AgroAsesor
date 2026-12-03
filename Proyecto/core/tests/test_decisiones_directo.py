@@ -100,17 +100,17 @@ class NoJourneyBlockTests(DecisionesBase):
             self.assertNotIn('journey', self.client.get('/decisiones/').context)
 
     def test_journey_is_configured_only_for_home_and_my_farms(self):
-        self.assertEqual(views.JOURNEY_PAGES, {'dashboard', 'predios'})
+        self.assertEqual(views.JOURNEY_PAGES, {'dashboard'})
         self.assertNotIn('decisiones', views.JOURNEY_PAGES)
 
     def test_home_and_my_farms_keep_the_compact_progress_and_the_other_sections_do_not_show_it(self):
         self.login(self.owner)
-        for url in ('/', '/predios/'):
+        for url in ('/',):
             with self.subTest(url=url):
                 html = self.client.get(url).content.decode()
                 self.assertIn('class="journey no-print"', html)
                 self.assertIn('Progreso de planificación', html)
-        for url in ('/calendario/', '/reportes/', '/actividades/', '/calculadoras/', '/productos/'):
+        for url in ('/predios/', '/calendario/', '/reportes/', '/actividades/', '/calculadoras/', '/productos/'):
             with self.subTest(url=url):
                 self.assertNotIn('class="journey no-print"', self.client.get(url).content.decode())
 

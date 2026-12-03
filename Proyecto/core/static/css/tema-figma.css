@@ -174,19 +174,11 @@
     gap: 4px;
 }
 
-/* Títulos de grupo del menú: mi campo, trabajo del campo, herramientas e informes. */
-.app-body .sidebar .nav-section {
-    margin: 14px 0 2px;
-    padding: 0 14px;
-    color: #94a3b8;
-    font-size: .68rem;
-    font-weight: var(--fw-semibold);
-    letter-spacing: .1em;
-    text-transform: uppercase;
-}
-
-.app-body .sidebar .nav-section:first-child {
-    margin-top: 0;
+/* Separador fino entre grupos del menú (sin títulos). */
+.app-body .sidebar .nav-separator {
+    margin: 10px 14px;
+    border: 0;
+    border-top: 1px solid #e6eaee;
 }
 
 .app-body .sidebar .nav-link {
@@ -222,16 +214,6 @@
     background: #e6f7ef;
     color: #0b6b4b;
     font-weight: var(--fw-medium);
-}
-
-/* Punto verde del ítem activo (los grupos desplegables ya llevan su flecha). */
-.app-body .sidebar a.nav-link.is-active::after {
-    content: "";
-    width: 7px;
-    height: 7px;
-    margin-left: auto;
-    border-radius: 50%;
-    background: #0b9a66;
 }
 
 .app-body .topbar {
