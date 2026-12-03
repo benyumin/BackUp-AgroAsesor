@@ -23,7 +23,8 @@ services:
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-${VITE_GOOGLE_MAPS_API_KEY:-}}
       GOOGLE_MAPS_MAP_ID: ${GOOGLE_MAPS_MAP_ID:-}
       DJANGO_DB_PATH: /data/db.sqlite3
-      DATABASE_URL: ${DATABASE_URL:?Falta DATABASE_URL en el archivo .env}
+      # Vacío = SQLite en el volumen (no necesita credenciales). No pongas aquí la base de Supabase de producción.
+      DATABASE_URL: ${DATABASE_URL:-}
       DJANGO_BACKUP_DIR: /backups
       # Correo (recuperar contraseña). Los valores reales van en .env; sin .env sale por la consola.
       EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}

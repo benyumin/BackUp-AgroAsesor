@@ -3,10 +3,19 @@
 Página web para que agricultores registren sus predios y potreros en un mapa, planifiquen labores y
 calculen semillas e insumos usando solo datos con fuente verificada.
 
-- **Django + SQLite**: toda la página (cuentas, predios, mapa, calendario, actividades, calculadoras,
+- **Django**: toda la página (cuentas, predios, mapa, calendario, actividades, calculadoras,
   reportes y panel de administración).
 - **`backend_flask/`**: API Flask de solo lectura que Django usa por detrás en `/api/v1/`.
   Ver [backend_flask/README.md](backend_flask/README.md).
+
+## Base de datos
+
+| Dónde corre | Base | Credenciales |
+|---|---|---|
+| Página publicada (Vercel) | Supabase (PostgreSQL), vía `DATABASE_URL` | configuradas en Vercel, no en el repositorio |
+| Docker o local | SQLite (se crea sola) | no necesita ninguna |
+
+Las credenciales reales nunca se suben a Git: `.env.example` solo muestra los nombres de las variables.
 
 ## Estructura
 
@@ -14,9 +23,9 @@ calculen semillas e insumos usando solo datos con fuente verificada.
 Proyecto/
 ├── AgroAsesor/          configuración de Django (settings, urls)
 ├── core/                la aplicación
-│   ├── models.py        tablas: predios, potreros, temporadas, actividades, catálogo, cálculos
+│   ├── models/          tablas: predios, potreros, temporadas, actividades, catálogo, cálculos
 │   ├── views/           páginas y respuestas JSON (un módulo por área)
-│   ├── forms.py         formularios y validaciones
+│   ├── forms/           formularios y validaciones
 │   ├── validators.py    nombre, teléfono, comuna y otros datos de entrada
 │   ├── agronomy.py      ventanas de siembra/cosecha y evaluación de fechas del calendario
 │   ├── catalog.py       catálogo de cultivos e insumos para las páginas
@@ -42,9 +51,13 @@ cd Proyecto
 docker compose up -d --build
 ```
 
-Luego abre http://localhost:8000/.
+No necesita `.env` ni credenciales. Luego abre http://localhost:8000/ y crea una cuenta de administrador
+(ver la tabla de abajo).
 
-La base de datos oficial es `/data/db.sqlite3`, dentro del volumen `agroasesor_hugo_agroasesor_data`.
+**No pongas la `DATABASE_URL` de Supabase en el `.env` de Docker**: el contenedor trabajaría sobre la base de
+producción (en ese caso no migra ni carga nada al arrancar).
+
+La base de datos de Docker es `/data/db.sqlite3`, dentro del volumen `agroasesor_hugo_agroasesor_data`.
 Sobrevive a `docker compose down`, a reconstruir la imagen y a reiniciar el PC. **Nunca** uses
 `docker compose down -v` ni borres ese volumen: se pierde la base. Cada vez que el contenedor arranca
 hace un respaldo en `backups/` (guarda los últimos 20), aplica las migraciones, borra las sesiones vencidas y carga el catálogo de `data/`.
