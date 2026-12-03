@@ -149,8 +149,8 @@
                 src="{% vendor 'lucide.min.js' 'https://unpkg.com/lucide@0.468.0/dist/umd/lucide.js' %}"
                 onload="window.lucide&&window.lucide.createIcons()"></script>
         {% block extra_js %}{% endblock %}
-        {# Navegación sin esperas: al dejar el mouse sobre un enlace interno el navegador prepara esa página en segundo plano
-           (Speculation Rules; los navegadores que no lo soportan lo ignoran). Nunca se preparan acciones ni descargas. #}
+        {% comment %}Navegación sin esperas: al dejar el mouse sobre un enlace interno el navegador prepara esa página en segundo plano
+           (Speculation Rules; los navegadores que no lo soportan lo ignoran). Nunca se preparan acciones ni descargas.{% endcomment %}
         <script type="speculationrules">
         {"prerender": [{"where": {"and": [{"href_matches": "/*"},
           {"not": {"href_matches": ["/logout/*", "/admin/*", "/cuenta/*", "/api/*", "/*/eliminar/*", "/*pdf*", "/*\\?*formato=*"]}},
