@@ -442,8 +442,9 @@ class ClimaEndpointTests(TestCase):
         self.assertIn('data-weather-url="/api/predios/0/clima/"', html)
         self.assertIn('https://open-meteo.com/', html)
         self.assertIn('CC BY 4.0', html)
-        # El crédito es una línea chica al pie de la tarjeta, con enlace y licencia.
-        self.assertIn('<p class="weather-source">Datos: <a href="https://open-meteo.com/"', html)
+        # El crédito es un ícono ⓘ junto al título, con enlace y licencia (CC BY 4.0 exige atribuir).
+        self.assertRegex(html, r'<a class="weather-info"\s+href="https://open-meteo\.com/"')
+        self.assertNotIn('weather-source', html)
         self.assertNotIn('weather-provider', html)
         self.assertNotIn('weather-credit', html)
         self.assertRegex(html, r'css/clima\.css\?v=\d+')

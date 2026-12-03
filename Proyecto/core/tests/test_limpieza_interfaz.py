@@ -76,7 +76,8 @@ class LimpiezaInterfazTests(TestCase):
         js = (CORE / 'static' / 'js' / 'predios-map.js').read_text(encoding='utf-8')
         for retirado in ('Próxima acción', 'nextAction', 'Definir planificación', 'drawer-next'):
             self.assertNotIn(retirado, js)
-        for vigente in ("'Planificar siembra'", "'Calcular semillas'", "'Calcular fertilizantes'", "'Abrir predio'"):
+        # Las herramientas del potrero están en su acción principal y en el menú ⋯ de la tarjeta.
+        for vigente in ("'Calcular semillas'", "'Abrir predio'"):
             self.assertIn(vigente, js)
         self.assertIn('assign.dataset.assignCrop = plot.id;', js)  # sin cultivo: botón «Asignar cultivo» en el aviso
         self.assertNotIn('drawer-next', css_predios())

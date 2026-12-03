@@ -247,12 +247,18 @@ a.weather-provider:hover {
     }
 }
 
-.weather-source {
-    margin: 10px 0 0;
+.weather-info {
+    display: inline-flex;
+    margin-left: auto;
     color: #94a3b8;
-    font-size: .72rem;
 }
 
-.weather-source a {
-    color: inherit;
+.weather-info:hover,
+.weather-info:focus-visible {
+    color: var(--green-dark);
+}
+
+.weather-info i[data-lucide] {
+    width: 16px;
+    height: 16px;
 }

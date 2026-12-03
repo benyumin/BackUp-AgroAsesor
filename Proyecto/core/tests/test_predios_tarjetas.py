@@ -122,20 +122,21 @@ class PanelSeleccionadoCompactoTests(SimpleTestCase):
         inicio = fuente.index('function setSelectedTerrain(')
         return fuente[inicio : fuente.index('function updateMeasurements(', inicio)]
 
-    def test_lo_esencial_va_a_la_vista_y_el_resto_queda_plegado(self):
+    def test_solo_lo_esencial_sin_pliegues_extra(self):
         js = self.panel()
         for presente in ("'terrain-keys'", "'Superficie'", "'Cultivo'", "'Siembra'", "'Cosecha'", "'Planificación'",
-                         "'Más datos y herramientas'", "'Más datos'", "'Historial de cultivos ('", "el('progress', 'terrain-meter')"):
+                         "el('progress', 'terrain-meter')", "plot.variety ? ' · ' + plot.variety : ''"):
             self.assertIn(presente, js)
-        self.assertNotIn('.open =', js)  # ningún pliegue arranca abierto: el panel no se alarga solo
+        # «Más datos y herramientas» e «Historial de cultivos» salieron: el detalle está en «Ver ficha» y el menú ⋯.
+        for retirado in ('Más datos y herramientas', 'Historial de cultivos', "el('details', 'terrain-fold')"):
+            self.assertNotIn(retirado, js)
         self.assertNotIn("el('hr')", js)
         for retirado in ('Predio del potrero', 'terrain-season-history', 'drawer-area', 'drawer-place', 'Ver ficha e historial'):
             self.assertNotIn(retirado, js)
 
-    def test_las_herramientas_y_los_enlaces_siguen_disponibles(self):
+    def test_las_acciones_principales_siguen_disponibles(self):
         js = self.panel()
-        for enlace in ("'Planificar siembra'", "'Calcular semillas'", "'Calcular fertilizantes'", "'Abrir predio'", "'Ver ficha'"):
-            self.assertIn(enlace, js)
+        self.assertIn("'Ver ficha'", js)
         self.assertIn('assign.dataset.assignCrop = plot.id;', js)
         self.assertIn('plotNext.href = plot.primaryUrl || plot.seedsUrl;', js)
 
@@ -147,13 +148,10 @@ class PanelSeleccionadoCompactoTests(SimpleTestCase):
     def test_las_fechas_vacias_no_se_repiten_como_texto_largo(self):
         js = self.panel()
         self.assertIn("'Sin fechas registradas'", js)
-        self.assertIn("if (season.sowingDate) parts.push(", js)
-        self.assertIn("if (season.harvestDate) parts.push(", js)
 
     def test_estilos_del_panel_compacto(self):
         css = css_predios()
-        for regla in ('.terrain-keys {', '.terrain-key {', '.terrain-key.is-wide {', '.terrain-meter {', '.terrain-fold {', '.terrain-fold > summary {'):
+        for regla in ('.terrain-keys {', '.terrain-key {', '.terrain-key.is-wide {', '.terrain-meter {'):
             self.assertIn(regla, css)
         for huerfana in ('terrain-season-history', '.drawer-area', '.drawer-place'):
             self.assertNotIn(huerfana, css)
-        self.assertIn('.terrain-fold-body', css)
