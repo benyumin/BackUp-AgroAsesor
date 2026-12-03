@@ -451,26 +451,13 @@
     const emptyState = document.getElementById('selected-terrain-empty');
     if (!details || !emptyState) return;
     details.replaceChildren();
-    const list = (parent) => {
-      const dl = el('dl', 'terrain-facts');
-      parent.appendChild(dl);
-      return (label, value) => dl.append(el('dt', '', label), el('dd', '', value));
-    };
-    // Panel compacto: lo esencial a la vista (superficie, cultivo, fechas, avance y UNA acción principal) y el resto
-    // plegado, para no alargar la página en el celular. Las acciones habituales están en el menú «⋯» de cada tarjeta.
+    // Panel compacto: lo esencial a la vista (superficie, cultivo, fechas, avance y UNA acción principal). Las acciones
+    // habituales están en el menú «⋯» de cada tarjeta y el detalle completo en «Ver ficha».
     const key = (parent, label, value, wide) => {
       const tile = el('div', 'terrain-key' + (wide ? ' is-wide' : ''));
       tile.append(el('span', '', label), el('strong', '', value));
       parent.appendChild(tile);
       return tile;
-    };
-    const fold = (title) => {
-      const box = el('details', 'terrain-fold');
-      box.appendChild(el('summary', '', title));
-      const body = el('div', 'terrain-fold-body');
-      box.appendChild(body);
-      details.appendChild(box);
-      return body;
     };
     const farmPlots = farmData.plots.filter((item) => String(item.predio) === String(farm.id));
     const assignedArea = farmPlots.reduce((sum, item) => sum + Number(item.areaHa || 0), 0);
@@ -491,7 +478,7 @@
       const keys = el('div', 'terrain-keys');
       key(keys, 'Superficie', fmtHa(plot.areaHa, 2) + ' ha', !plot.crop);
       if (plot.crop) {
-        key(keys, 'Cultivo', plot.crop);
+        key(keys, 'Cultivo', plot.crop + (plot.variety ? ' · ' + plot.variety : ''));
         if (plot.sowing || plot.harvest) {
           key(keys, 'Siembra', plot.sowing ? fmtDate(plot.sowing) : 'Sin fecha');
           key(keys, 'Cosecha', plot.harvest ? fmtDate(plot.harvest) : 'Sin fecha');
@@ -531,62 +518,7 @@
       plotOpen.href = plot.detailUrl;
       plotActions.appendChild(plotOpen);
       details.appendChild(plotActions);
-
-      const more = fold('Más datos y herramientas');
-      const addMore = list(more);
-      addMore('Superficie', fmtHa(plot.areaM2, 0) + ' m²');
-      if (plot.perimeterM !== null && plot.perimeterM !== undefined) addMore('Perímetro', formatLength(plot.perimeterM));
-      if (plot.crop) {
-        addMore('Variedad', plot.variety || 'No registrada');
-        addMore('Temporada', plot.season || 'Sin rótulo');
-        addMore('Estado', plot.status || 'No disponible');
-      }
-      addMore('Predio', farm.name + ' · ' + fmtHa(farm.area, 2) + ' ha');
-      addMore('Ubicación', farm.location || 'No registrada');
-      const crops = [...new Set(farmPlots.map((item) => item.crop).filter(Boolean))];
-      addMore('Cultivos del predio', crops.length ? crops.join(', ') : 'Sin cultivos asignados');
-      const tools = el('div', 'terrain-tool-links');
-      tools.appendChild(el('span', 'terrain-tool-label', 'Usar este potrero en:'));
-      const addLink = (label, href) => {
-        const link = el('a', 'btn-ghost-agro btn-compact', label);
-        link.href = href;
-        tools.appendChild(link);
-        return link;
-      };
-      addLink('Planificar siembra', plotActionUrl('calendar', plot, farm));
-      addLink('Calcular semillas', plotActionUrl('seeds', plot, farm));
-      addLink('Calcular fertilizantes', plotActionUrl('inputs', plot, farm));
-      more.appendChild(tools);
-      const farmOpen = el('a', 'btn-ghost-agro btn-compact', 'Abrir predio');
-      farmOpen.href = farm.detailUrl;
-      more.appendChild(farmOpen);
-
-      const seasons = plot.seasons || [];
-      const history = fold('Historial de cultivos (' + seasons.length + ')');
-      if (seasons.length) {
-        const ol = el('ol', 'season-list');
-        seasons.forEach((season, index) => {
-          const item = el('li', index === 0 ? 'is-current' : '');
-          item.append(
-            el(
-              'strong',
-              '',
-              (season.season ? season.season + ' · ' : '') +
-                season.crop +
-                (season.variety ? ' · ' + season.variety : ''),
-            ),
-          );
-          const parts = [index === 0 ? 'Actual' : 'Anterior', season.statusLabel];
-          if (season.sowingDate) parts.push('siembra ' + fmtDate(season.sowingDate));
-          if (season.harvestDate) parts.push('cosecha ' + fmtDate(season.harvestDate));
-          item.append(el('span', '', parts.join(' · ')));
-          if (season.notes) item.append(el('small', '', season.notes));
-          ol.appendChild(item);
-        });
-        history.appendChild(ol);
-      } else {
-        history.appendChild(el('p', 'muted', 'Aún no hay temporadas registradas para este potrero.'));
-      }
+      // Lo demás (perímetro, temporadas anteriores, herramientas) está en «Ver ficha» y en el menú ⋯ del potrero.
     } else {
       const farmHead = el('div', 'terrain-panel-head');
       farmHead.append(el('span', 'terrain-eyebrow', 'Predio seleccionado'), el('h3', '', farm.name));

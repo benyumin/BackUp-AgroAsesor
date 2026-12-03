@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'css/predios-05-potrero-dos-columnas.css' %}?v=39">
     <link rel="stylesheet" href="{% static 'css/predios-06-compacto-registro.css' %}?v=39">
     <link rel="stylesheet" href="{% static 'css/mapa-google.css' %}?v=3">
-    <link rel="stylesheet" href="{% static 'css/clima.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'css/clima.css' %}?v=6">
 {% endblock %}
 {% block content %}
 <div class="predios-page">
@@ -246,6 +246,13 @@
                  aria-labelledby="weather-title">
             <div class="weather-head">
                 <h2 id="weather-title">Clima</h2>
+                {# Crédito que exige la licencia CC BY 4.0 de Open-Meteo, discreto: un ícono con su enlace. #}
+                <a class="weather-info"
+                   href="https://open-meteo.com/"
+                   target="_blank"
+                   rel="noopener"
+                   title="Datos del clima: Open-Meteo (CC BY 4.0)"
+                   aria-label="Datos del clima: Open-Meteo (licencia CC BY 4.0)"><i data-lucide="info" aria-hidden="true"></i></a>
             </div>
             <p class="weather-place" id="weather-place" hidden></p>
             <p class="weather-status" id="weather-status" role="status" aria-live="polite">Consultando el pronóstico…</p>
@@ -254,7 +261,6 @@
                     type="button"
                     id="weather-retry"
                     hidden>Reintentar</button>
-            <p class="weather-source">Datos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)</p>
         </section>
     </section>
 </div>
@@ -363,6 +369,6 @@
 <script src="{% vendor 'leaflet/leaflet.js' 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' %}"></script>
 <script src="{% vendor 'leaflet/leaflet-geoman.min.js' 'https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.0/dist/leaflet-geoman.min.js' %}"></script>
 <script src="{% static 'js/agro-basemap.js' %}?v=8"></script>
-<script src="{% static 'js/predios-map.js' %}?v=39"></script>
+<script src="{% static 'js/predios-map.js' %}?v=40"></script>
 <script src="{% static 'js/predio-clima.js' %}?v=5"></script>
 {% endblock %}

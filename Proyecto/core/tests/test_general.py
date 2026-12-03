@@ -3386,7 +3386,7 @@ class VisualVarietyTests(TestCase):
         source = (Path(__file__).resolve().parent.parent / 'static' / 'js' / 'predios-map.js').read_text(
             encoding='utf-8'
         )
-        for marker in ("'Abrir predio'", "'Labores pendientes'", "'Potreros'", "'Planificar siembra'"):
+        for marker in ("'Abrir predio'", "'Labores pendientes'", "'Potreros'"):
             self.assertIn(marker, source)
         # El recuadro «Próxima acción» ya no se genera (llevaba a una página con error).
         for gone in ('Próxima acción', 'nextAction', 'drawer-next', 'Definir planificación'):
