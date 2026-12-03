@@ -104,7 +104,7 @@ class PredioForm(forms.ModelForm):
             self.initial['zona'] = preferred.pk  # el valor inicial del modelo (vacío) pisaría al del campo
         if has_zones:
             self.fields['zona'].help_text = (
-                'Define las ventanas de siembra y las referencias que se usan para tu predio'
+                'Zona agrícola en la que está tu predio'
                 + (f'. Por defecto: {preferred.nombre}.' if preferred and not (instance and instance.pk) else '.')
             )
         else:

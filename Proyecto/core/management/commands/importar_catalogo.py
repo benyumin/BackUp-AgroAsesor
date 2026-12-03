@@ -11,7 +11,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from core.catalog import ensure_insumo_categories
-from core.models import Cultivo, Insumo, ReferenciaAgronomica, TipoInsumo, Zona
+from core.models import Cultivo, Insumo, TipoInsumo, Zona
 
 TEMPLATE = {
     "_instrucciones": (
@@ -42,44 +42,6 @@ TEMPLATE = {
         {"nombre": "Herbicida"},
         {"nombre": "Fungicida"},
         {"nombre": "Insecticida"},
-    ],
-    "referencias": [
-        {
-            "cultivo": "",
-            "zona": "",
-            "variedad": "",
-            "anio_referencia": None,
-            "nombre_cientifico": "",
-            "familia_botanica": "",
-            "tipo_cultivo": "",
-            "siembra_inicio_mes": None,
-            "siembra_inicio_dia": None,
-            "siembra_fin_mes": None,
-            "siembra_fin_dia": None,
-            "cosecha_inicio_mes": None,
-            "cosecha_inicio_dia": None,
-            "cosecha_fin_mes": None,
-            "cosecha_fin_dia": None,
-            "duracion_ciclo_dias": None,
-            "rendimiento_ton_ha": None,
-            "condicion_siembra": "",
-            "requerimientos": "",
-            "profundidad_siembra": "",
-            "etapas_fenologicas": "",
-            "condiciones_crecimiento": "",
-            "manejo_general": "",
-            "indicadores_madurez": "",
-            "consideraciones_cosecha": "",
-            "plagas": "",
-            "enfermedades": "",
-            "malezas": "",
-            "manejo_integrado": "",
-            "institucion_fuente": "",
-            "documento_fuente": "",
-            "url_fuente": "",
-            "fecha_consulta_fuente": None,
-            "estado": "draft",
-        }
     ],
     "insumos": [
         {
@@ -134,12 +96,9 @@ CSV_SECTIONS = {
     'zonas': 'zonas',
     'cultivos': 'cultivos',
     'insumos': 'insumos',
-    'calendario': 'referencias',
-    'rendimientos': 'referencias',
 }
 BOOL_FIELDS = {'activo', 'vigente', 'dosis_verificada'}
 LIST_FIELDS = {'cultivos_autorizados', 'objetivos_control'}
-INT_FIELDS = {'anio_referencia', 'duracion_ciclo_dias'}
 
 
 def _csv_value(path, line, key, value):
@@ -153,8 +112,6 @@ def _csv_value(path, line, key, value):
             raise ValueError
         if key in LIST_FIELDS:
             return [item.strip() for item in value.split('|') if item.strip()]
-        if key in INT_FIELDS or key.endswith(('_mes', '_dia')):
-            return int(value)
         if key in DECIMAL_FIELDS:
             return value.replace(',', '.') if ',' in value and '.' not in value else value
     except ValueError:
@@ -189,28 +146,19 @@ def _read_csv(path):
 
 
 def load_csv_sources(paths):
-    """Convierte uno o varios CSV al mismo formato del JSON. calendario y rendimientos se fusionan por referencia."""
-    data, references = {}, {}
+    """Convierte uno o varios CSV al mismo formato del JSON."""
+    data = {}
     for path in paths:
         section = CSV_SECTIONS.get(path.stem.casefold())
         if section is None:
             raise CommandError(f'«{path.name}» no es un archivo reconocido ({", ".join(sorted(CSV_SECTIONS))}).')
-        rows = _read_csv(path)
-        if section == 'referencias':
-            for row in rows:
-                key = (row.get('cultivo', ''), row.get('zona', ''), row.get('variedad', ''), row.get('anio_referencia'))
-                references.setdefault(key, {}).update(row)
-        else:
-            data.setdefault(section, []).extend(rows)
-    if references:
-        data['referencias'] = list(references.values())
+        data.setdefault(section, []).extend(_read_csv(path))
     return data
 
 
 DATE_FIELDS = {
     'densidad_verificada',
     'rendimiento_verificado',
-    'fecha_consulta_fuente',
     'fecha_verificacion',
     'vigencia_desde',
     'vigencia_hasta',
@@ -371,17 +319,6 @@ class Command(BaseCommand):
         for record in data.get('tipos_insumo', []):
             if record.get('nombre'):
                 self._save('Tipos de insumo', TipoInsumo, {'nombre': record['nombre']}, {})
-        for record in data.get('referencias', []):
-            if not record.get('cultivo') or not record.get('zona'):
-                continue
-            values = _clean_values(ReferenciaAgronomica, record, {'cultivo', 'zona', 'variedad', 'anio_referencia'})
-            lookup = {
-                'cultivo': self._get(Cultivo, record['cultivo'], 'El cultivo'),
-                'zona': self._get(Zona, record['zona'], 'La zona'),
-                'variedad': (record.get('variedad') or '').strip(),
-                'anio_referencia': record.get('anio_referencia'),
-            }
-            self._save('Referencias agronómicas', ReferenciaAgronomica, lookup, values)
         for record in data.get('insumos', []):
             if not record.get('nombre'):
                 continue

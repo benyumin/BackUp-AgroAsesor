@@ -5,7 +5,6 @@ Se re-exportan todos aquí para que `from core.models import X` siga funcionando
 from .catalogo import (  # noqa: F401
     Zona,
     Cultivo,
-    ReferenciaAgronomica,
     TipoInsumo,
     Insumo,
 )

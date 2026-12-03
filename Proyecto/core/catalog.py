@@ -9,7 +9,6 @@ from .models import (
     Insumo,
     TipoInsumo,
     Zona,
-    ReferenciaAgronomica,
     Potrero,
     TemporadaCultivo,
     VariedadSAG,
@@ -224,14 +223,6 @@ def category_key(type_name):
 def crop_varieties():
     varieties = {}
     for crop_id, variety in (
-        ReferenciaAgronomica.objects.exclude(
-            estado=ReferenciaAgronomica.Estado.RETIRADA,
-        )
-        .exclude(variedad='')
-        .values_list('cultivo_id', 'variedad')
-    ):
-        varieties.setdefault(str(crop_id), set()).add(variety)
-    for crop_id, variety in (
         Insumo.objects.exclude(cultivo=None)
         .exclude(
             variedad_semilla='',
@@ -347,21 +338,6 @@ def catalog_payload():
         .order_by('nombre')
     )
     zonas = list(Zona.objects.order_by('nombre'))
-    regional_yields = [
-        reference
-        for reference in ReferenciaAgronomica.objects.filter(
-            estado=ReferenciaAgronomica.Estado.VERIFICADA,
-            cultivo__activo=True,
-            zona__activo=True,
-        )
-        .select_related('cultivo', 'zona')
-        .order_by(
-            'cultivo__nombre',
-            'zona__nombre',
-            'variedad',
-        )
-        if reference.tiene_fuente_verificada and reference.rendimiento_ton_ha is not None
-    ]
 
     categories = [category_key(insumo.tipo.nombre) for insumo in insumos]
     return {
@@ -433,21 +409,6 @@ def catalog_payload():
             for cultivo in cultivos
             if cultivo.rendimiento_ton_ha is not None
         },
-        'regionalYieldReferences': [
-            {
-                'cropId': str(reference.cultivo_id),
-                'crop': reference.cultivo.nombre,
-                'zoneId': str(reference.zona_id),
-                'zone': reference.zona.nombre,
-                'variety': reference.variedad,
-                'rate': _num(reference.rendimiento_ton_ha),
-                'source': reference.institucion_fuente,
-                'document': reference.documento_fuente,
-                'url': reference.url_fuente,
-                'verifiedAt': reference.fecha_consulta_fuente.isoformat(),
-            }
-            for reference in regional_yields
-        ],
     }
 
 
@@ -473,7 +434,6 @@ def empty_catalog_payload():
         'semillas': [],
         'yields': {},
         'yieldReferences': {},
-        'regionalYieldReferences': [],
     }
 
 

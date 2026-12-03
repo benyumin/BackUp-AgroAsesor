@@ -22,7 +22,6 @@ from core.models import (
     Insumo,
     Potrero,
     Predio,
-    ReferenciaAgronomica,
     TemporadaCultivo,
     TipoInsumo,
     Zona,
@@ -119,10 +118,10 @@ class PantallasConDatosTests(DatosPorPantallaBase):
 
 
 class CatalogoVacioTests(TestCase):
-    """Sin cultivos, insumos, zonas ni referencias (cuenta con un predio sin potreros)."""
+    """Sin cultivos, insumos ni zonas (cuenta con un predio sin potreros)."""
 
     def setUp(self):
-        for model in (ReferenciaAgronomica, Insumo, Cultivo):
+        for model in (Insumo, Cultivo):
             model.objects.all().delete()
         user = User.objects.create_user('agricultor', email='a@example.com', password='Clave-segura-123')
         Predio.objects.create(propietario=user, nombre='Campo', ubicacion='X', superficie_ha=10)
@@ -179,7 +178,7 @@ class PantallasSinDatosTests(DatosPorPantallaBase):
         with CaptureQueriesContext(connection) as queries:
             self.client.get('/calculadoras/')
         sql = ' '.join(query['sql'] for query in queries)
-        for table in ('core_cultivo', 'core_insumo', 'core_zona', 'core_referenciaagronomica', 'core_temporadacultivo'):
+        for table in ('core_cultivo', 'core_insumo', 'core_zona', 'core_temporadacultivo'):
             self.assertNotIn(table, sql)
 
 

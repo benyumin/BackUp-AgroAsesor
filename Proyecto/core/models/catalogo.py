@@ -1,10 +1,9 @@
-"""Catálogo agronómico: zonas, cultivos, referencias, tipos de insumo e insumos."""
+"""Catálogo agronómico: zonas, cultivos, tipos de insumo e insumos."""
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.utils import timezone
 from decimal import Decimal
-from datetime import date
 
 
 class Zona(models.Model):
@@ -32,156 +31,6 @@ class Cultivo(models.Model):
 
     def __str__(self):
         return self.nombre
-
-
-class ReferenciaAgronomica(models.Model):
-    class Estado(models.TextChoices):
-        BORRADOR = 'draft', 'Borrador'
-        VERIFICADA = 'verified', 'Verificada con fuente'
-        RETIRADA = 'retired', 'Retirada'
-
-    cultivo = models.ForeignKey(
-        Cultivo,
-        on_delete=models.PROTECT,
-        related_name='referencias_agronomicas',
-    )
-    zona = models.ForeignKey(
-        Zona,
-        on_delete=models.PROTECT,
-        related_name='referencias_agronomicas',
-    )
-    anio_referencia = models.PositiveSmallIntegerField(
-        null=True,
-        blank=True,
-        validators=[MinValueValidator(1900), MaxValueValidator(2100)],
-        help_text='Déjalo vacío para una ventana recurrente anual.',
-    )
-    variedad = models.CharField(max_length=150, blank=True)
-    nombre_cientifico = models.CharField(max_length=180, blank=True)
-    familia_botanica = models.CharField(max_length=150, blank=True)
-    tipo_cultivo = models.CharField(max_length=100, blank=True)
-    condicion_siembra = models.TextField(blank=True)
-    requerimientos = models.TextField(blank=True)
-    profundidad_siembra = models.CharField(max_length=100, blank=True)
-    etapas_fenologicas = models.TextField(blank=True)
-    condiciones_crecimiento = models.TextField(blank=True)
-    manejo_general = models.TextField(blank=True)
-    indicadores_madurez = models.TextField(blank=True)
-    consideraciones_cosecha = models.TextField(blank=True)
-    plagas = models.TextField(blank=True)
-    enfermedades = models.TextField(blank=True)
-    malezas = models.TextField(blank=True)
-    manejo_integrado = models.TextField(blank=True)
-    siembra_inicio_mes = models.PositiveSmallIntegerField(null=True, blank=True)
-    siembra_inicio_dia = models.PositiveSmallIntegerField(null=True, blank=True)
-    siembra_fin_mes = models.PositiveSmallIntegerField(null=True, blank=True)
-    siembra_fin_dia = models.PositiveSmallIntegerField(null=True, blank=True)
-    cosecha_inicio_mes = models.PositiveSmallIntegerField(null=True, blank=True)
-    cosecha_inicio_dia = models.PositiveSmallIntegerField(null=True, blank=True)
-    cosecha_fin_mes = models.PositiveSmallIntegerField(null=True, blank=True)
-    cosecha_fin_dia = models.PositiveSmallIntegerField(null=True, blank=True)
-    duracion_ciclo_dias = models.PositiveSmallIntegerField(null=True, blank=True)
-    rendimiento_ton_ha = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        null=True,
-        blank=True,
-        validators=[MinValueValidator(Decimal('0.01'))],
-    )
-    institucion_fuente = models.CharField(max_length=255, blank=True)
-    documento_fuente = models.CharField(max_length=255, blank=True)
-    url_fuente = models.URLField(blank=True)
-    fecha_consulta_fuente = models.DateField(null=True, blank=True)
-    estado = models.CharField(
-        max_length=12,
-        choices=Estado.choices,
-        default=Estado.BORRADOR,
-    )
-    creado = models.DateTimeField(auto_now_add=True)
-    actualizado = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ['cultivo__nombre', 'zona__nombre', 'variedad', 'pk']
-        constraints = [
-            models.UniqueConstraint(
-                'cultivo',
-                'zona',
-                'anio_referencia',
-                models.functions.Lower('variedad'),
-                name='uniq_agro_ref_crop_zone_variety',
-            ),
-        ]
-
-    def clean(self):
-        super().clean()
-        errors = {}
-        for prefix, label in (
-            ('siembra', 'siembra'),
-            ('cosecha', 'cosecha'),
-        ):
-            start_month = getattr(self, f'{prefix}_inicio_mes')
-            start_day = getattr(self, f'{prefix}_inicio_dia')
-            end_month = getattr(self, f'{prefix}_fin_mes')
-            end_day = getattr(self, f'{prefix}_fin_dia')
-            values = (start_month, start_day, end_month, end_day)
-            if any(value is not None for value in values) and not all(value is not None for value in values):
-                errors[f'{prefix}_inicio_mes'] = f'Completa las fechas de inicio y término de la ventana de {label}.'
-                continue
-            if all(value is not None for value in values):
-                try:
-                    date(2000, start_month, start_day)
-                    date(2000, end_month, end_day)
-                except ValueError:
-                    errors[f'{prefix}_inicio_mes'] = f'La ventana de {label} contiene una fecha inválida.'
-
-        duplicates = (
-            type(self)
-            .objects.filter(
-                cultivo_id=self.cultivo_id,
-                zona_id=self.zona_id,
-                anio_referencia=self.anio_referencia,
-                variedad__iexact=self.variedad.strip(),
-            )
-            .exclude(pk=self.pk)
-        )
-        if self.cultivo_id and self.zona_id and duplicates.exists():
-            errors['variedad'] = 'Ya existe una referencia para este cultivo, zona y variedad.'
-        if self.duracion_ciclo_dias == 0:
-            errors['duracion_ciclo_dias'] = 'La duración del ciclo debe ser mayor que cero.'
-        if self.rendimiento_ton_ha is not None and self.rendimiento_ton_ha <= 0:
-            errors['rendimiento_ton_ha'] = 'El rendimiento debe ser mayor que cero.'
-        if self.estado == self.Estado.VERIFICADA and not all(
-            (
-                self.institucion_fuente,
-                self.documento_fuente,
-                self.url_fuente,
-                self.fecha_consulta_fuente,
-            )
-        ):
-            errors['estado'] = (
-                'Para verificar esta referencia registra institución, documento, ' 'URL y fecha de consulta.'
-            )
-        if errors:
-            raise ValidationError(errors)
-
-    def save(self, *args, **kwargs):
-        self.variedad = self.variedad.strip()
-        return super().save(*args, **kwargs)
-
-    @property
-    def tiene_fuente_verificada(self):
-        return self.estado == self.Estado.VERIFICADA and all(
-            (
-                self.institucion_fuente,
-                self.documento_fuente,
-                self.url_fuente,
-                self.fecha_consulta_fuente,
-            )
-        )
-
-    def __str__(self):
-        context = f' · {self.variedad}' if self.variedad else ''
-        return f'{self.cultivo} · {self.zona}{context}'
 
 
 class TipoInsumo(models.Model):

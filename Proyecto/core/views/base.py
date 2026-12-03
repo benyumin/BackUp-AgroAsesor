@@ -88,7 +88,7 @@ JOURNEY_PAGES = {'dashboard', 'predios'}
 #   decisiones.html      calc-flow, calc-panel (→ terreno-mini), tool-flow, decisiones.js y la plantilla.
 #   dashboard.html       cifras de Inicio (la vista entrega ``farm_data``).
 #   busqueda.html        el buscador (la vista entrega ambos).
-#   calendario.html      calendario.js.
+#   calendario.html      ya no lo lee ningún script (queda en CATALOG_TEMPLATES por compatibilidad con las pruebas).
 #   activity_form.html   actividades.js (insumos).
 # El resto de las pantallas recibe la misma estructura vacía y se ahorra esas consultas en cada clic.
 FARM_DATA_TEMPLATES = frozenset(

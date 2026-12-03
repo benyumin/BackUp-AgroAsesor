@@ -26,10 +26,7 @@ from .calculadora import (  # noqa: F401
     decisiones,
 )
 from .calendario import (  # noqa: F401
-    calendar_reference_payload,
     calendario,
-    calendario_pdf,
-    evaluate_calendar_date,
 )
 from .catalogo import (  # noqa: F401
     ACTIVITY_TYPE_BY_CATEGORY,
