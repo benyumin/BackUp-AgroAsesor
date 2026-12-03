@@ -1268,9 +1268,9 @@
 /* Contenido */
 .perfil-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     gap: 16px;
-    align-items: start;
+    align-items: stretch;
 }
 
 .perfil-card {
@@ -1388,8 +1388,8 @@
     height: 18px;
 }
 
-/* Tu cuenta */
-.perfil-account dl {
+/* Seguridad y acceso */
+.perfil-rows {
     display: grid;
     margin: 0;
 }
@@ -1458,6 +1458,125 @@
     height: 8px;
     border-radius: 50%;
     background: var(--green);
+}
+
+.perfil-field-wide {
+    grid-column: 1 / -1;
+}
+
+.perfil-row .btn-sm {
+    flex: 0 0 auto;
+}
+
+.perfil-ellipsis {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.perfil-metodos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.perfil-metodo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 0.85rem;
+    font-weight: var(--fw-semibold);
+}
+
+.perfil-metodo svg {
+    width: 15px;
+    height: 15px;
+}
+
+/* Información de cuenta: franja compacta al final */
+.perfil-info {
+    margin-top: 16px;
+    padding: 16px 26px;
+}
+
+.perfil-info-title {
+    margin: 0 0 10px;
+    font-size: 1rem;
+}
+
+.perfil-info-items {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.perfil-info-items > div {
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #f7f9f8;
+}
+
+.perfil-info-items dt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.perfil-info-items dt svg {
+    width: 15px;
+    height: 15px;
+}
+
+.perfil-info-items dd {
+    margin: 4px 0 0;
+    font-weight: var(--fw-semibold);
+}
+
+.perfil-ayudas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.perfil-ayudas svg {
+    width: 14px;
+    height: 14px;
+}
+
+.perfil-ayudas .text-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: var(--fw-semibold);
+    cursor: pointer;
+}
+
+@media (max-width: 640px) {
+    .perfil-info-items {
+        grid-template-columns: 1fr;
+    }
+
+    .perfil-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .perfil-row {
+        flex-wrap: wrap;
+    }
 }
 
 @media (max-width: 1100px) {

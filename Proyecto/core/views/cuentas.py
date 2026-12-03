@@ -21,6 +21,7 @@ from ..forms import (
 from ..google_auth import google_configurado, google_login_url
 from ..models import (
     AceptacionPoliticas,
+    IdentidadGoogle,
 )
 from .base import render_page
 
@@ -123,7 +124,23 @@ def perfil(request):
         form.save()
         messages.success(request, 'Tus datos se guardaron correctamente.')
         return redirect('perfil')
-    return render_page(request, 'perfil.html', 'perfil', {'form': form, 'tiene_ficha': form.ficha is not None})
+    return render_page(
+        request,
+        'perfil.html',
+        'perfil',
+        {'form': form, 'tiene_ficha': form.ficha is not None, 'acceso': _acceso(request.user)},
+    )
+
+
+def _acceso(user):
+    """Cómo entra la persona, con datos reales: identidad de Google vinculada y/o contraseña utilizable."""
+    identidad = IdentidadGoogle.objects.filter(usuario=user).only('correo', 'ultimo_acceso').first()
+    return {
+        'google': identidad is not None,
+        'google_correo': identidad.correo if identidad else '',
+        'google_ultimo': identidad.ultimo_acceso if identidad else None,
+        'clave': user.has_usable_password(),
+    }
 
 
 @administrador_requerido

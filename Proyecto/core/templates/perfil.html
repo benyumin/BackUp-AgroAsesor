@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Mi perfil · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/activities.css' %}?v=12">
+    <link rel="stylesheet" href="{% static 'css/activities.css' %}?v=13">
 {% endblock %}
 {% block content %}
     {% with a=form.initial.nombre_completo|yesno:"1,0" b=form.initial.telefono|yesno:"1,0" c=form.initial.comuna|yesno:"1,0" %}
@@ -53,14 +53,14 @@
                         <span class="perfil-ico"><i data-lucide="user" aria-hidden="true"></i></span>
                         <div>
                             <h2 id="perfil-datos">Datos personales</h2>
-                            <p>Información básica de tu perfil en AgroAsesor.</p>
+                            <p>Tu nombre y cómo contactarte.</p>
                         </div>
                     </div>
                     {% if not tiene_ficha %}<p class="callout">Completa tu teléfono y tu comuna para terminar tu registro como agricultor.</p>{% endif %}
                     {% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
 
                     <div class="perfil-fields">
-                        <div class="field{% if form.nombre_completo.errors %} has-error{% endif %}">
+                        <div class="field perfil-field-wide{% if form.nombre_completo.errors %} has-error{% endif %}">
                             <label for="{{ form.nombre_completo.id_for_label }}">{{ form.nombre_completo.label }}{% if form.nombre_completo.field.required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
                             <div class="perfil-input">
                                 <i class="perfil-input-ico" data-lucide="user" aria-hidden="true"></i>
@@ -69,16 +69,6 @@
                             {% if form.nombre_completo.help_text %}<small class="help">{{ form.nombre_completo.help_text }}</small>{% endif %}
                             {% for error in form.nombre_completo.errors %}<small class="error" role="alert">{{ error }}</small>{% endfor %}
                         </div>
-                    </div>
-
-                    <div class="perfil-section-head perfil-section-next">
-                        <span class="perfil-ico"><i data-lucide="phone" aria-hidden="true"></i></span>
-                        <div>
-                            <h2>Contacto</h2>
-                            <p>Medios de contacto para comunicaciones y soporte.</p>
-                        </div>
-                    </div>
-                    <div class="perfil-fields">
                         <div class="field{% if form.telefono.errors %} has-error{% endif %}">
                             <label for="{{ form.telefono.id_for_label }}">{{ form.telefono.label }}{% if form.telefono.field.required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
                             <div class="perfil-input">
@@ -105,51 +95,72 @@
                 </form>
             </section>
 
-            <aside class="perfil-card perfil-account" aria-labelledby="perfil-cuenta">
+            <section class="perfil-card perfil-security" aria-labelledby="perfil-seguridad">
                 <div class="perfil-section-head">
-                    <span class="perfil-ico"><i data-lucide="settings" aria-hidden="true"></i></span>
+                    <span class="perfil-ico"><i data-lucide="shield-check" aria-hidden="true"></i></span>
                     <div>
-                        <h2 id="perfil-cuenta">Tu cuenta</h2>
-                        <p>Información de acceso y rol en la plataforma.</p>
+                        <h2 id="perfil-seguridad">Seguridad y acceso</h2>
+                        <p>Cómo entras a AgroAsesor.</p>
                     </div>
                 </div>
-                <dl>
+                <dl class="perfil-rows">
                     <div class="perfil-row">
                         <span class="perfil-ico"><i data-lucide="mail" aria-hidden="true"></i></span>
                         <div>
-                            <dt>Correo de acceso</dt>
-                            <dd>{{ user.email }}</dd>
-                            <small>Es el correo con el que inicias sesión; no se cambia desde aquí.</small>
+                            <dt>Correo de la cuenta</dt>
+                            <dd class="perfil-ellipsis" title="{{ user.email }}">{{ user.email }}</dd>
+                            <small>No se cambia desde aquí.</small>
                         </div>
                     </div>
                     <div class="perfil-row">
-                        <span class="perfil-ico"><i data-lucide="user-round" aria-hidden="true"></i></span>
+                        <span class="perfil-ico"><i data-lucide="log-in" aria-hidden="true"></i></span>
                         <div>
-                            <dt>Rol</dt>
-                            <dd>{{ user.role }}</dd>
+                            <dt>Inicio de sesión</dt>
+                            <dd class="perfil-metodos">
+                                {% if acceso.google %}<span class="perfil-metodo"><svg class="perfil-g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Google</span>{% endif %}
+                                {% if acceso.clave %}<span class="perfil-metodo"><i data-lucide="key-round" aria-hidden="true"></i>Correo y contraseña</span>{% endif %}
+                                {% if not acceso.google and not acceso.clave %}<span class="perfil-metodo">Sin método registrado</span>{% endif %}
+                            </dd>
+                            {% if acceso.google and acceso.google_ultimo %}<small>Último ingreso con Google: {{ acceso.google_ultimo|date:"j \d\e F \d\e Y" }}</small>{% endif %}
                         </div>
-                        <span class="perfil-pill"><span class="perfil-dot" aria-hidden="true"></span>Activo</span>
                     </div>
                     <div class="perfil-row">
-                        <span class="perfil-ico"><i data-lucide="calendar" aria-hidden="true"></i></span>
+                        <span class="perfil-ico"><i data-lucide="lock-keyhole" aria-hidden="true"></i></span>
                         <div>
-                            <dt>Miembro desde</dt>
-                            <dd>{{ request.user.date_joined|date:"j \d\e F \d\e Y" }}</dd>
+                            <dt>Contraseña</dt>
+                            {% if acceso.clave %}
+                                <dd>Configurada</dd>
+                                <small>Para cambiarla te enviamos un enlace a tu correo.</small>
+                            {% else %}
+                                <dd>Sin contraseña</dd>
+                                <small>Entras con Google. Si quieres, puedes crear una con un enlace a tu correo.</small>
+                            {% endif %}
                         </div>
-                        {% with antiguedad=request.user.date_joined|timesince %}{% if "minuto" not in antiguedad and "hora" not in antiguedad %}<span class="perfil-pill is-quiet">{{ antiguedad|truncatewords:2|cut:"…"|cut:"," }}</span>{% endif %}{% endwith %}
-                    </div>
-                    <div class="perfil-row">
-                        <span class="perfil-ico"><i data-lucide="lightbulb" aria-hidden="true"></i></span>
-                        <div>
-                            <dt>Consejos de ayuda</dt>
-                            <dd data-ayudas-estado>Se muestran en cada sección</dd>
-                            <small>Explican cómo usar cada sección. Puedes abrirlos cuando quieras desde la línea «¿Cómo…?».</small>
-                        </div>
-                        <button class="btn-ghost-agro btn-sm" type="button" data-ayudas-mostrar style="display:none">Mostrar de nuevo</button>
+                        <a class="btn-secondary-agro btn-sm" href="{% url 'password_reset' %}">{% if acceso.clave %}Cambiar{% else %}Crear contraseña{% endif %}</a>
                     </div>
                 </dl>
-            </aside>
+            </section>
         </div>
+
+        <section class="perfil-card perfil-info" aria-labelledby="perfil-cuenta">
+            <h2 id="perfil-cuenta" class="perfil-info-title">Información de cuenta</h2>
+            <dl class="perfil-info-items">
+                <div>
+                    <dt><i data-lucide="user-round" aria-hidden="true"></i>Rol</dt>
+                    <dd>{{ user.role }}</dd>
+                </div>
+                <div>
+                    <dt><i data-lucide="activity" aria-hidden="true"></i>Estado</dt>
+                    <dd>{% if request.user.is_active %}<span class="perfil-pill"><span class="perfil-dot" aria-hidden="true"></span>Activa</span>{% else %}<span class="perfil-pill is-quiet">Inactiva</span>{% endif %}</dd>
+                </div>
+                <div>
+                    <dt><i data-lucide="calendar" aria-hidden="true"></i>Miembro desde</dt>
+                    <dd>{{ request.user.date_joined|date:"j \d\e F \d\e Y" }}</dd>
+                </div>
+            </dl>
+            {# Acceso secundario a los consejos de ayuda (ayudas.js): una línea chica, sin ocupar espacio principal. #}
+            <p class="perfil-ayudas"><i data-lucide="lightbulb" aria-hidden="true"></i>Consejos de ayuda: <span data-ayudas-estado>Se muestran en cada sección</span> <button class="text-link" type="button" data-ayudas-mostrar style="display:none">Mostrar de nuevo</button></p>
+        </section>
     </div>
     {% endwith %}
     {% endwith %}
