@@ -45,7 +45,8 @@ class PrediosTarjetasTests(TestCase):
         self.assertIn('2 potreros', tarjeta)
         self.assertNotIn('1 cultivo', tarjeta)  # el estado va en una sola insignia
         self.assertEqual(tarjeta.count('class="state-chip'), 1)
-        self.assertIn('class="next-hint"', tarjeta)
+        self.assertIn('class="farm-next is-', tarjeta)  # mensaje del estado + botón con la acción real
+        self.assertIn('class="farm-next-cta"', tarjeta)
         self.assertNotIn('Siguiente paso', tarjeta)
         # Sin texto secundario: la ubicación ya está en la ficha del predio.
         self.assertNotIn('Melipilla', tarjeta)

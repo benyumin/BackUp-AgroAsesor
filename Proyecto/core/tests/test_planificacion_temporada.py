@@ -332,7 +332,8 @@ class ProgressAndPrimaryButtonTests(PlanningBase):
         data = farm_payload(self.user)
         payload = next(item for item in data['plots'] if item['id'] == str(self.plot.pk))
         self.assertEqual(payload['primaryLabel'], 'Completar planificación')
-        self.assertEqual(payload['primaryUrl'], self.season_edit_url(self.vigente(self.plot)))
+        # Abierta desde Mis predios, la planificación vuelve allí al guardar.
+        self.assertEqual(payload['primaryUrl'], self.season_edit_url(self.vigente(self.plot)) + '?volver=predios')
         self.complete_planning(self.plot)
         payload = next(item for item in farm_payload(self.user)['plots'] if item['id'] == str(self.plot.pk))
         self.assertEqual(payload['primaryLabel'], 'Calcular semillas')
@@ -831,3 +832,34 @@ class FrontEndContractTests(TestCase):
         self.assertNotIn('no reemplaza los datos del potrero', html)
         self.assertIn('temporada vigente', html)
         self.assertIn('temporadas anteriores', html)
+
+
+class VolverAMisPrediosTests(PlanningBase):
+    """La planificación abierta desde «Mis predios» vuelve allí al guardar (con el predio y el potrero elegidos)."""
+
+    def setUp(self):
+        super().setUp()
+        self.plot = self.make_plot(cultivo=self.haba.pk)
+
+    def test_guardar_con_volver_regresa_a_mis_predios(self):
+        season = self.vigente(self.plot)
+        response = self.client.post(
+            self.season_edit_url(season) + '?volver=predios',
+            self.season_post(crop=season.cultivo, fecha_siembra='2026-11-10', fecha_cosecha='2027-03-10'),
+        )
+        self.assertRedirects(
+            response, f'/predios/?predio={self.predio.pk}&potrero={self.plot.pk}', fetch_redirect_response=False
+        )
+
+    def test_volver_con_otro_valor_no_redirige_afuera(self):
+        season = self.vigente(self.plot)
+        response = self.client.post(
+            self.season_edit_url(season) + '?volver=https://otro-sitio.example',
+            self.season_post(crop=season.cultivo, fecha_siembra='2026-11-10', fecha_cosecha='2027-03-10'),
+        )
+        self.assertRedirects(response, self.detail_url)
+
+    def test_el_formulario_ofrece_volver_a_mis_predios(self):
+        html = self.client.get(self.season_edit_url(self.vigente(self.plot)) + '?volver=predios').content.decode()
+        self.assertIn('Volver a Mis predios', html)
+        self.assertIn(f'href="/predios/?predio={self.predio.pk}&amp;potrero={self.plot.pk}"', html)

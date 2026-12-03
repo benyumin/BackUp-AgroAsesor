@@ -5,7 +5,7 @@
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/predios-01-base.css' %}?v=39">
     <link rel="stylesheet" href="{% static 'css/predios-02-panel.css' %}?v=39">
-    <link rel="stylesheet" href="{% static 'css/predios-03-ficha-mis-predios.css' %}?v=39">
+    <link rel="stylesheet" href="{% static 'css/predios-03-ficha-mis-predios.css' %}?v=40">
     <link rel="stylesheet" href="{% static 'css/predios-04-registro-potrero.css' %}?v=39">
     <link rel="stylesheet" href="{% static 'css/predios-05-potrero-dos-columnas.css' %}?v=39">
     <link rel="stylesheet" href="{% static 'css/predios-06-compacto-registro.css' %}?v=39">
@@ -48,8 +48,13 @@
                                     <span class="meta-item"><i data-lucide="layout-grid"></i>{{ ui.plot_count }} potrero{{ ui.plot_count|pluralize }}</span>
                                 </span>
                                 <span class="chip-row">{% if ui.overdue %}<span class="state-chip is-red">Labores vencidas · {{ ui.overdue }}</span>{% elif ui.pending %}<span class="state-chip is-amber">Labores pendientes · {{ ui.pending }}</span>{% elif ui.all_planned %}<span class="state-chip is-dark">Planificado</span>{% elif ui.crop_count %}<span class="state-chip is-green">Con cultivo</span>{% elif ui.plot_count %}<span class="state-chip is-neutral">Sin cultivo</span>{% else %}<span class="state-chip is-neutral">Sin potreros</span>{% endif %}</span>
-            <span class="next-hint"><span class="next-hint-text">→ {{ ui.next_step.title }}</span></span>
             </button>
+            {% with paso=ui.next_step %}
+            <div class="farm-next is-{{ paso.key }}">
+                <p>{{ paso.title }}</p>
+                <a class="farm-next-cta" href="{{ ui.next_url }}">{{ paso.cta }}<i data-lucide="arrow-right" aria-hidden="true"></i></a>
+            </div>
+            {% endwith %}
             <div class="row-menu" data-row-menu>
                 <button type="button"
                         class="row-menu-trigger"
@@ -368,6 +373,6 @@
 {{ maps_config|json_script:'maps-config' }}
 <script src="{% vendor 'leaflet/leaflet.js' 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' %}"></script>
 <script src="{% static 'js/agro-basemap.js' %}?v=9"></script>
-<script src="{% static 'js/predios-map.js' %}?v=40"></script>
+<script src="{% static 'js/predios-map.js' %}?v=41"></script>
 <script src="{% static 'js/predio-clima.js' %}?v=5"></script>
 {% endblock %}

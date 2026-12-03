@@ -3324,7 +3324,8 @@ class VisualVarietyTests(TestCase):
         self.assertRegex(html, rf'data-plot-plan="{self.bare.pk}"\s+hidden')  # sin cultivo no se inventa un avance
         self.assertNotRegex(html, r'Planificación <strong>\d+%')
         self.assertNotIn('Siguiente paso', html)
-        self.assertIn('→ Asigna un cultivo a Potrero pelado', html)
+        self.assertIn('<p>Potrero pelado aún no tiene cultivo</p>', html)  # mensaje según el estado real
+        self.assertIn('>Asignar cultivo<i data-lucide="arrow-right"', html)  # con su acción
 
     def test_payload_exposes_task_and_plan_data_for_the_side_panel(self):
         self.labor(self.planned, 3)

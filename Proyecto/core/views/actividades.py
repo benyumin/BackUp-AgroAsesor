@@ -195,6 +195,7 @@ def activity_list(request):
     filters = {
         'estado': request.GET.get('estado', ''),
         'tipo': request.GET.get('tipo', ''),
+        'predio': request.GET.get('predio', ''),
         'potrero': request.GET.get('potrero', ''),
         'desde': request.GET.get('desde', ''),
         'hasta': request.GET.get('hasta', ''),
@@ -207,6 +208,9 @@ def activity_list(request):
         activities = activities.filter(estado=filters['estado'])
     if filters['tipo'] in ActividadAgricola.Tipo.values:
         activities = activities.filter(tipo=filters['tipo'])
+    # Desde «Mis predios» (Labores pendientes) se llega con el predio elegido.
+    if filters['predio'].isascii() and filters['predio'].isdigit():
+        activities = activities.filter(potrero__predio_id=filters['predio'])
     if filters['potrero'].isascii() and filters['potrero'].isdigit():
         activities = activities.filter(potrero_id=filters['potrero'])
     for key, lookup in (('desde', 'fecha_programada__gte'), ('hasta', 'fecha_programada__lte')):

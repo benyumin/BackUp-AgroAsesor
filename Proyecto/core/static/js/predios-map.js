@@ -460,7 +460,6 @@
       return tile;
     };
     const farmPlots = farmData.plots.filter((item) => String(item.predio) === String(farm.id));
-    const assignedArea = farmPlots.reduce((sum, item) => sum + Number(item.areaHa || 0), 0);
 
     if (plot) {
       const head = el('div', 'terrain-panel-head');
@@ -526,24 +525,41 @@
       const line = el('p', 'terrain-line');
       line.append(el('strong', '', fmtHa(farm.area, 2) + ' ha'), ' · ' + (farm.location || 'Ubicación no registrada'));
       details.appendChild(line);
+      // Cada indicador lleva a donde se ve el detalle (con el predio elegido): no son solo números.
       const stats = el('div', 'drawer-stats');
-      const addStat = (label, value, tone) => {
-        const box = el('div', 'drawer-stat' + (tone ? ' ' + tone : ''));
+      const addStat = (label, value, href, tone, title) => {
+        const box = el('a', 'drawer-stat is-link' + (tone ? ' ' + tone : ''));
+        box.href = href;
+        box.title = title;
         box.append(el('strong', '', String(value)), el('span', '', label));
         stats.appendChild(box);
+        return box;
       };
-      addStat('Potreros', farmPlots.length);
-      addStat('Cultivos', farm.cropCount || 0);
-      addStat('Labores pendientes', farm.pendingTasks || 0, farm.overdueTasks ? 'is-alert' : '');
-      details.appendChild(stats);
-      const more = fold('Más datos');
-      const addFarm = list(more);
-      if (farm.perimeterM !== null && farm.perimeterM !== undefined) addFarm('Perímetro', formatLength(farm.perimeterM));
-      addFarm(
-        'Superficie en potreros',
-        fmtHa(assignedArea, 2) + ' ha · sin asignar ' + fmtHa(Math.max(0, Number(farm.area) - assignedArea), 2) + ' ha',
+      const plotsLink = addStat('Potreros', farmPlots.length, '#farm-plots-picker', '', 'Ver los potreros de este predio');
+      plotsLink.addEventListener('click', (event) => {
+        const target = document.getElementById('farm-plots-picker');
+        if (!target || target.hidden) return; // sin la sección visible, el enlace no hace nada raro
+        event.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      addStat('Cultivos', farm.cropCount || 0, farm.detailUrl + '#potreros-asociados', '', 'Ver cultivos y planificación en la ficha del predio');
+      addStat(
+        'Labores pendientes',
+        farm.pendingTasks || 0,
+        farm.tasksUrl,
+        farm.overdueTasks ? 'is-alert' : '',
+        farm.pendingTasks ? 'Ver las labores pendientes de este predio' : 'Ver todas las labores de este predio',
       );
-      addFarm('Última modificación', farm.updated || 'No disponible');
+      details.appendChild(stats);
+      // Siguiente paso del predio, con su acción real (mismo texto y destino que la tarjeta).
+      if (farm.nextStep) {
+        const next = el('div', 'farm-next is-' + farm.nextStep.key);
+        next.appendChild(el('p', '', farm.nextStep.title));
+        const go = el('a', 'farm-next-cta', farm.nextStep.cta);
+        go.href = farm.nextStep.url;
+        next.appendChild(go);
+        details.appendChild(next);
+      }
       const farmOpen = el('a', 'btn-secondary-agro btn-sm', 'Abrir predio');
       farmOpen.href = farm.detailUrl;
       details.appendChild(farmOpen);

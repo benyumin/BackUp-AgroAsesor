@@ -15,8 +15,11 @@ AYUDAS = {
         'resumen': '¿Cómo registro un predio?',
         'pasos': [
             'Presiona «Registrar predio» y dibuja tu campo en el mapa: la superficie se calcula sola.',
-            'Desde el menú ⋯ de cada predio puedes verlo, editarlo o archivarlo.',
+            'Agrega sus potreros y asigna un cultivo a cada uno.',
+            'Completa la siembra y cosecha: cada tarjeta dice qué falta y te lleva a hacerlo.',
         ],
+        # Acceso directo al formulario (nombre de la ruta de Django).
+        'accion': {'texto': 'Registrar predio', 'ruta': 'predio_create'},
     },
     'potreros': {
         'titulo': 'Cómo dividir el terreno en potreros',
