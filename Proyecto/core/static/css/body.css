@@ -644,11 +644,6 @@ main {
     isolation: isolate;
 }
 
-/* Con el menú abierto no se deja ningún aviso flotante (instalar la app, nueva versión) por encima de él. */
-html.menu-abierto .pwa-actualizacion {
-    display: none;
-}
-
 @media (max-width: 1024px) {
     .split-layout {
         grid-template-columns: 1fr;

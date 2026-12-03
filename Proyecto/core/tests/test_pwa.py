@@ -259,10 +259,13 @@ class CabeceraPwaTests(TestCase):
         self.assertNotIn('Instalar AgroAsesor', html)
         self.assertNotIn('data-pwa-install', self.client.get('/login/').content.decode())
 
-    def test_hojas_y_script_cargan_con_version_para_que_se_actualicen(self):
+    def test_el_script_carga_con_version_y_sin_aviso_de_actualizacion(self):
         html = self.client.get('/login/').content.decode()
-        self.assertRegex(html, r'css/pwa\.css\?v=\d+')
         self.assertRegex(html, r'js/pwa\.js\?v=\d+')
+        self.assertNotIn('pwa.css', html)
+        script = (ESTATICOS / 'js' / 'pwa.js').read_text(encoding='utf-8')
+        self.assertNotIn('Hay una versión nueva', script)
+        self.assertNotIn('controllerchange', script)
 
 
 class AutenticacionIntactaTests(TestCase):
