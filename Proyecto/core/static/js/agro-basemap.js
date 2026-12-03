@@ -400,6 +400,9 @@
         zoomControl: true,
         gestureHandling: 'greedy',
         clickableIcons: false,
+        // Mapa chico (calculadoras): sin el enlace «Combinaciones de teclas». Los créditos, «Términos» y
+        // «Notificar un problema» los exige Google y se mantienen.
+        keyboardShortcuts: !opts.compacto,
         maxZoom: MAX_ZOOM,
       };
       if (config.google_map_id) mapOptions.mapId = config.google_map_id;

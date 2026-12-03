@@ -156,7 +156,8 @@ class GoogleMapsScriptTests(TestCase):
         self.assertIn("gmap.addListener('idle', seguir);", js)
         self.assertIn('nativo: !form,', fuente('js', 'predios-map.js'))  # los formularios de dibujo siguen con Leaflet
         self.assertIn('nativo: true,', fuente('js', 'predio-detail.js'))
-        self.assertIn('{ nativo: true }', fuente('js', 'calc-mapa.js'))
+        self.assertIn('{ nativo: true, compacto: true }', fuente('js', 'calc-mapa.js'))
+        self.assertIn('keyboardShortcuts: !opts.compacto,', js)
         for archivo in ('predios-map.js', 'predio-detail.js'):
             self.assertIn('window.AgroBasemap.MAP_OPTIONS', fuente('js', archivo))
 
