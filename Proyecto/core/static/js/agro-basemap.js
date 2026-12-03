@@ -57,28 +57,43 @@
   }
 
   // Opciones del mapa de dibujo (Leaflet).
-  const MAP_OPTIONS = { zoomControl: true, zoomAnimation: false, scrollWheelZoom: false, zoomSnap: 1, zoomDelta: 1 };
+  // Zoom animado (0,25 s): el fondo de Google se escala junto con los polígonos mientras Google pinta el nivel nuevo.
+  const MAP_OPTIONS = { zoomControl: true, zoomAnimation: true, scrollWheelZoom: false, zoomSnap: 1, zoomDelta: 1 };
   const GESTURES = ['dragging', 'touchZoom', 'doubleClickZoom', 'boxZoom', 'keyboard'];
-  const WHEEL_STEP_MS = 70; // tiempo mínimo entre dos niveles de zoom con la rueda (solo mapa de respaldo)
   const WHEEL_STEP_DELTA = 50; // desplazamiento de rueda (px) que equivale a un nivel
+  const WHEEL_MAX_QUEUE = 3; // niveles que se acumulan mientras termina la animación anterior
 
+  // Rueda: cada «clic» de la rueda es un nivel de zoom, centrado en el puntero. Si llegan más clics mientras dura la
+  // animación (0,25 s), se acumulan y se aplican seguidos: ningún giro de la rueda se pierde.
   function enableFastWheel(map) {
     const container = map.getContainer();
     let pending = 0;
-    let lastStep = 0;
+    let queued = 0;
+    let anchor = null;
+
+    function step() {
+      if (!queued || map._animatingZoom) return;
+      const direction = queued > 0 ? 1 : -1;
+      queued -= direction;
+      const target = map.getZoom() + direction;
+      if (target < map.getMinZoom() || target > map.getMaxZoom()) {
+        queued = 0;
+        return;
+      }
+      map.setZoomAround(anchor, target);
+    }
+
     L.DomEvent.on(container, 'wheel', (event) => {
       L.DomEvent.preventDefault(event); // la rueda sobre el mapa hace zoom, no desplaza la página
       pending += L.DomEvent.getWheelDelta(event);
-      pending = Math.max(-WHEEL_STEP_DELTA, Math.min(WHEEL_STEP_DELTA, pending));
-      const now = Date.now();
-      if (Math.abs(pending) < WHEEL_STEP_DELTA || now - lastStep < WHEEL_STEP_MS) return;
+      if (Math.abs(pending) < WHEEL_STEP_DELTA) return;
       const direction = pending > 0 ? 1 : -1;
       pending = 0;
-      const target = map.getZoom() + direction;
-      if (target < map.getMinZoom() || target > map.getMaxZoom()) return;
-      lastStep = now;
-      map.setZoomAround(map.mouseEventToContainerPoint(event), target, { animate: false });
+      anchor = map.mouseEventToContainerPoint(event);
+      queued = Math.max(-WHEEL_MAX_QUEUE, Math.min(WHEEL_MAX_QUEUE, queued + direction));
+      step();
     });
+    map.on('zoomend', () => window.setTimeout(step, 0));
   }
 
   function create(map, config, options) {
@@ -139,6 +154,7 @@
       state.engine = 'tiles';
       state.provisional = Boolean(provisional);
       map.off('moveend zoomend viewreset resize', syncGoogle);
+      map.off('zoomanim', animateGoogle);
       map.getContainer().classList.remove('has-google-base');
       // Leaflet vuelve a manejar los gestos y muestra sus botones + y −.
       GESTURES.forEach((name) => map[name] && map[name].enable());
@@ -149,22 +165,34 @@
     }
 
     // Google va DENTRO de un panel de Leaflet: al arrastrar, el panel se desplaza entero y el fondo y los polígonos se
-    // mueven juntos (nunca se desalinean). Al soltar o cambiar el zoom, Google se recoloca en la vista nueva.
-    // El fondo es el doble del mapa visible, para que al arrastrar no aparezcan bordes vacíos.
+    // mueven juntos (nunca se desalinean). Al soltar o terminar el zoom, Google se recoloca en la vista nueva.
+    // El fondo tiene un margen de 1/4 por lado (no el doble: menos imágenes que descargar en cada zoom).
+    const MARGEN = 0.25;
     function syncGoogle() {
       if (!state.gmap || !state.holder) return;
       const size = map.getSize();
       if (!size.x || !size.y) return;
-      const origin = map.containerPointToLayerPoint([-size.x / 2, -size.y / 2]);
-      state.holder.style.width = size.x * 2 + 'px';
-      state.holder.style.height = size.y * 2 + 'px';
-      L.DomUtil.setPosition(state.holder, origin);
+      const desde = L.point(-size.x * MARGEN, -size.y * MARGEN);
+      const hasta = L.point(size.x * (1 + MARGEN), size.y * (1 + MARGEN));
+      state.holder.style.width = hasta.x - desde.x + 'px';
+      state.holder.style.height = hasta.y - desde.y + 'px';
+      L.DomUtil.setPosition(state.holder, map.containerPointToLayerPoint(desde));
+      state.bounds = L.latLngBounds(map.containerPointToLatLng(desde), map.containerPointToLatLng(hasta));
       try {
         const center = map.getCenter();
         state.gmap.moveCamera({ center: { lat: center.lat, lng: center.lng }, zoom: map.getZoom() });
       } catch (error) {
         /* el mapa todavía no tiene vista (se ajusta al cargar la geometría) */
       }
+    }
+
+    // Durante la animación de zoom el fondo actual se escala igual que los polígonos (como una imagen de Leaflet):
+    // la respuesta es inmediata y, al terminar, Google pinta el nivel nuevo encima.
+    function animateGoogle(event) {
+      if (!state.holder || !state.bounds) return;
+      const scale = map.getZoomScale(event.zoom);
+      const offset = map._latLngBoundsToNewLayerBounds(state.bounds, event.zoom, event.center).min;
+      L.DomUtil.setTransform(state.holder, offset, scale);
     }
 
     function useGoogle(maps) {
@@ -177,7 +205,7 @@
       pane.style.zIndex = 150; // bajo las teselas (200) y los polígonos (400)
       pane.style.pointerEvents = 'none';
       const holder = document.createElement('div');
-      holder.className = 'agro-google-base';
+      holder.className = 'agro-google-base leaflet-zoom-animated';
       holder.style.position = 'absolute';
       pane.appendChild(holder);
       state.holder = holder;
@@ -198,6 +226,7 @@
       map.getContainer().classList.add('has-google-base');
       if (map.attributionControl) map.attributionControl.remove(); // la atribución la muestra Google
       map.on('moveend zoomend viewreset resize', syncGoogle);
+      map.on('zoomanim', animateGoogle);
       syncGoogle();
       apply();
     }
