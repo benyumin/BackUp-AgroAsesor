@@ -840,7 +840,7 @@
         setDose(null);
         ui.doseHelp.textContent = item
           ? 'Esta semilla no tiene densidad documentada en el catálogo. Escribe la que vas a usar.'
-          : 'El catálogo no tiene una densidad documentada. Escribe la que vas a usar.';
+          : 'Escríbela tú: el catálogo no tiene este dato para este cultivo.';
       }
     } else if (item && item.doseVerified && item.dose) {
       setDose(item.dose, item.unit, 'verified');
@@ -905,14 +905,14 @@
     ui.hint.textContent = seed
       ? 'Elige el potrero, revisa la superficie y escribe la dosis por hectárea.'
       : 'Elige el producto del catálogo. La dosis de la ficha se copia sola; en productos fitosanitarios la dosis de etiqueta no se puede modificar.';
-    ui.doseLabel.textContent = seed ? 'Dosis o densidad por hectárea' : 'Dosis recomendada por hectárea';
+    ui.doseLabel.textContent = seed ? 'Cantidad por hectárea' : 'Dosis por hectárea';
     const doseTitle = $('calc-dose-title');
     const doseIntro = $('calc-dose-intro');
     if (doseTitle)
-      doseTitle.textContent = seed ? 'Revisa la dosis por hectárea' : 'Elige el producto y revisa su dosis';
+      doseTitle.textContent = seed ? 'Semilla por hectárea' : 'Producto y dosis por hectárea';
     if (doseIntro)
       doseIntro.textContent = seed
-        ? 'Si el catálogo tiene una densidad documentada, se completa sola.'
+        ? 'Si el catálogo tiene el dato, se completa solo.'
         : 'La dosis sale de la ficha del producto.';
     ui.productLabel.textContent = seed ? 'Semilla o variedad del catálogo' : 'Insumo del catálogo';
     fillUnits();

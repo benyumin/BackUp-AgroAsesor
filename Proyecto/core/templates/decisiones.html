@@ -3,7 +3,7 @@
 {% block title %}Centro de decisiones · AgroAsesor{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/decisiones.css' %}?v=20">
-    <link rel="stylesheet" href="{% static 'css/calculadora.css' %}?v=11">
+    <link rel="stylesheet" href="{% static 'css/calculadora.css' %}?v=12">
 {% endblock %}
 {% block content %}
     <section class="decision-center"
@@ -120,19 +120,17 @@
                                 </label>
                             </div>
                         </li>
-                        <li class="calc-group"><span class="calc-group-title">Paso 2 · Superficie y dosis</span><span class="calc-group-sub">Cuánto vas a sembrar o aplicar</span></li>
+                        <li class="calc-group"><span class="calc-group-title">Paso 2 · Cuánto necesitas</span><span class="calc-group-sub">Superficie y cantidad por hectárea</span></li>
                         <li class="calc-step" data-step="area">
                             <span class="calc-step-num" aria-hidden="true"></span>
                             <div class="calc-step-body">
                                 <div class="calc-step-head">
-                                    <h3>Revisa la superficie</h3>
-                                    <p>Puedes calcular solo una parte del potrero.</p>
+                                    <h3>Superficie</h3>
+                                    <p>Viene del potrero. Cámbiala solo si trabajas una parte.</p>
                                 </div>
                                 <label class="field">
-                                    <span>Superficie a calcular (ha)</span>
+                                    <span>Hectáreas</span>
                                     <span class="unit-input"><input id="calc-area" type="number" min="0.0001" max="999999.999" step="any" required><em class="unit-tag" aria-hidden="true">ha</em></span>
-                                    <small class="help">1 hectárea = 10.000 m²</small>
-                                    <small class="calc-max">Máximo 999.999,999 ha</small>
                                 </label>
                                 <div class="calc-inline-tools" id="calc-area-tools"></div>
                             </div>
@@ -141,8 +139,8 @@
                             <span class="calc-step-num" aria-hidden="true"></span>
                             <div class="calc-step-body">
                                 <div class="calc-step-head">
-                                    <h3 id="calc-dose-title">Revisa la dosis por hectárea</h3>
-                                    <p id="calc-dose-intro">Si el catálogo tiene una densidad documentada, se completa sola.</p>
+                                    <h3 id="calc-dose-title">Semilla por hectárea</h3>
+                                    <p id="calc-dose-intro">Si el catálogo tiene el dato, se completa solo.</p>
                                 </div>
                                 <label class="field" id="calc-product-field" hidden>
                                     <span id="calc-product-label">Semilla o variedad del catálogo</span>
@@ -158,17 +156,18 @@
                                     <span>Objetivo de control autorizado</span>
                                     <select id="calc-target"></select>
                                 </label>
-                                <label class="field">
-                                    <span id="calc-dose-label">Dosis o densidad por hectárea</span>
-                                    <span class="unit-input"><input id="calc-dose" type="number" min="0.001" max="999999.999" step="any" required><em class="unit-tag" id="calc-dose-unit" aria-hidden="true"></em></span>
-                                    <small class="help" id="calc-dose-help">Kilos de semilla por cada hectárea.</small>
-                                    <small class="calc-max">Máximo 999.999,999 por hectárea</small>
-                                    <span class="calc-dose-origin" id="calc-dose-origin" aria-live="polite"></span>
-                                </label>
-                                <label class="field calc-unit-field">
-                                    <span>Unidad de la dosis</span>
-                                    <select id="calc-unit"></select>
-                                </label>
+                                <div class="calc-dose-row">
+                                    <label class="field">
+                                        <span id="calc-dose-label">Cantidad por hectárea</span>
+                                        <span class="unit-input"><input id="calc-dose" type="number" min="0.001" max="999999.999" step="any" required><em class="unit-tag" id="calc-dose-unit" aria-hidden="true"></em></span>
+                                    </label>
+                                    <label class="field calc-unit-field">
+                                        <span>Unidad</span>
+                                        <select id="calc-unit"></select>
+                                    </label>
+                                </div>
+                                <small class="help calc-dose-help" id="calc-dose-help">Kilos de semilla por cada hectárea.</small>
+                                <span class="calc-dose-origin" id="calc-dose-origin" aria-live="polite"></span>
                                 <label class="field" id="calc-dose-source-field" hidden>
                                     <span>¿De dónde sale esta dosis? <small class="optional-tag">(opcional)</small></span>
                                     <input id="calc-dose-source"
@@ -178,12 +177,9 @@
                                 </label>
                             </div>
                         </li>
-                        <li class="calc-group"><span class="calc-group-title">Paso 3 · Calcular</span><span class="calc-group-sub">El resultado aparece al lado</span></li>
-                        <li class="calc-step" data-step="go">
-                            <span class="calc-step-num" aria-hidden="true"></span>
+                        <li class="calc-step calc-go" data-step="go">
                             <div class="calc-step-body">
                                 <div class="calc-step-head">
-                                    <h3>Calcular</h3>
                                     <p id="calc-submit-hint"
                                        aria-live="polite">Completa los pasos anteriores para calcular.</p>
                                 </div>
@@ -200,6 +196,9 @@
             </div>
             <div class="calc-side">
                 <section class="card result-panel calc-result-card" aria-label="Resultado">
+                    <div class="calc-mapa" id="calc-mapa" hidden>
+                        <div class="calc-mapa-lienzo" id="calc-mapa-lienzo" aria-label="Mapa del potrero elegido"></div>
+                    </div>
                     <div id="calc-result" aria-live="polite"></div>
                     <div class="calc-result-actions" id="calc-result-actions">
                         <button class="btn-primary-agro btn-sm"
@@ -396,13 +395,17 @@
     </section>
 {% endblock %}
 {% block extra_js %}
+    {{ maps_config|json_script:'maps-config' }}
+    <script src="{% vendor 'leaflet/leaflet.js' 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' %}" defer></script>
+    <script src="{% static 'js/agro-basemap.js' %}?v=4" defer></script>
     <script src="{% static 'js/agro-utils.js' %}?v=1" defer></script>
     <script src="{% static 'js/terreno-mini.js' %}?v=4" defer></script>
     <script src="{% static 'js/calc-limites.js' %}?v=2" defer></script>
-    <script src="{% static 'js/calc-resultado.js' %}?v=4" defer></script>
+    <script src="{% static 'js/calc-resultado.js' %}?v=5" defer></script>
     <script src="{% static 'js/catalogo-sag.js' %}?v=2" defer></script>
-    <script src="{% static 'js/calc-panel.js' %}?v=21" defer></script>
+    <script src="{% static 'js/calc-panel.js' %}?v=22" defer></script>
     <script src="{% static 'js/calc-flow.js' %}?v=9" defer></script>
+    <script src="{% static 'js/calc-mapa.js' %}?v=1" defer></script>
     <script src="{% static 'js/tool-flow.js' %}?v=10" defer></script>
     <script src="{% static 'js/decisiones.js' %}?v=17" defer></script>
 {% endblock %}

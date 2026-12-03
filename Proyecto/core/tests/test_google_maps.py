@@ -77,7 +77,8 @@ class GoogleMapsConfigTests(TestCase):
 
     @override_settings(GOOGLE_MAPS_API_KEY='clave-de-prueba-123')
     def test_la_clave_no_aparece_en_otros_modulos(self):
-        for url in ('/', '/calendario/', '/decisiones/', '/productos/'):
+        # La calculadora (/decisiones/) también la usa: muestra el mapa del potrero en «Resultado».
+        for url in ('/', '/calendario/', '/productos/'):
             self.assertNotContains(self.client.get(url), 'clave-de-prueba-123', msg_prefix=url)
 
     def test_la_clave_no_esta_escrita_en_el_codigo_ni_en_el_ejemplo_de_entorno(self):
