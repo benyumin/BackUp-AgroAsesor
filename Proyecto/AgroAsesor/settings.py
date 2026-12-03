@@ -151,14 +151,12 @@ WSGI_APPLICATION = 'AgroAsesor.wsgi.application'
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 import dj_database_url
+# Con DATABASE_URL (Vercel) se usa Supabase. Sin ella (Docker o local) se usa SQLite: en Docker el archivo vive en el
+# volumen DJANGO_DB_PATH=/data/db.sqlite3; en local, en Proyecto/db.sqlite3.
+_URL_BD = os.getenv("DATABASE_URL", "").strip() or f"sqlite:///{os.getenv('DJANGO_DB_PATH') or BASE_DIR / 'db.sqlite3'}"
 DATABASES = {
-    "default": dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
-        # SSL obligatorio solo para PostgreSQL (Supabase). SQLite no admite «sslmode»: sin DATABASE_URL se usa el
-        # SQLite por defecto y pedir SSL lo rompe («'sslmode' is an invalid keyword argument»).
-        ssl_require=os.getenv("DATABASE_URL", "").startswith("postgres"),
-    )
+    # SSL obligatorio solo para PostgreSQL: SQLite no admite «sslmode».
+    "default": dj_database_url.parse(_URL_BD, conn_max_age=600, ssl_require=_URL_BD.startswith("postgres")),
 }
 
 # Registro mínimo: con DEBUG=False los errores 500 deben verse en los logs de la plataforma (Vercel lee stderr).

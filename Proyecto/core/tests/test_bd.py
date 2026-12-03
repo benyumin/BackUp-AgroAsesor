@@ -209,6 +209,11 @@ class UnicaBaseConfiguradaTests(TestCase):
         self.assertIn('agroasesor_data:/data', compose)
         self.assertEqual(dbutils.RUTA_OFICIAL_DOCKER, '/data/db.sqlite3')
 
+    def test_docker_arranca_sin_credenciales(self):
+        self.assertIn("os.getenv('DJANGO_DB_PATH')", self._leer('AgroAsesor/settings.py'))
+        self.assertIn('DATABASE_URL: ${DATABASE_URL:-}', self._leer('docker-compose.yml'))
+        self.assertIn('postgres*)', self._leer('docker-entrypoint.sh'))
+
     def test_la_imagen_no_lleva_bases_ni_respaldos_dentro(self):
         ignorados = self._leer('.dockerignore')
         for patron in ('*.sqlite3', 'backups/'):

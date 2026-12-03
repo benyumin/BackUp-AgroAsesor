@@ -6,6 +6,13 @@ if [ -f "${DJANGO_DB_PATH:-/data/db.sqlite3}" ]; then
   python manage.py respaldar_bd --mantener 20 || echo "AVISO: no se pudo respaldar la base."
 fi
 
+# Con una base PostgreSQL externa (Supabase) no se migra ni se carga nada al arrancar: esa base se administra aparte.
+case "${DATABASE_URL:-}" in
+  postgres*)
+    echo "AVISO: DATABASE_URL apunta a PostgreSQL; se omiten migraciones y carga del catálogo."
+    exec "$@" ;;
+esac
+
 # Crea/actualiza las tablas (idempotente).
 python manage.py migrate --noinput
 
