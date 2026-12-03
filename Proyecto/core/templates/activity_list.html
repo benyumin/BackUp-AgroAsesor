@@ -54,6 +54,13 @@
                     </select>
                 </label>
                 <label class="field">
+                    <span>Predio</span><select name="predio">
+                        <option value="">Todos</option>
+                        {% regroup activity_plots by predio as activity_farms %}{% for farm in activity_farms %}<option value="{{ farm.grouper.pk }}"
+        {% if activity_filters.predio == farm.grouper.pk|stringformat:'s' %} selected{% endif %}>{{ farm.grouper.nombre }}</option>{% endfor %}
+                    </select>
+                </label>
+                <label class="field">
                     <span>Potrero</span><select name="potrero">
                         <option value="">Todos</option>
                         {% for plot in activity_plots %}<option value="{{ plot.pk }}"
@@ -83,11 +90,11 @@
                 {% if activity_filters.vista == "calendario" %}
                     <div class="month-nav">
                         <a class="btn-secondary-agro btn-sm"
-                           href="?vista=calendario&amp;mes={{ previous_month }}{% if activity_filters.potrero %}&amp;potrero={{ activity_filters.potrero }}{% endif %}">← Anterior</a>
+                           href="?vista=calendario&amp;mes={{ previous_month }}{% if activity_filters.potrero %}&amp;potrero={{ activity_filters.potrero }}{% endif %}{% if activity_filters.predio %}&amp;predio={{ activity_filters.predio }}{% endif %}">← Anterior</a>
                         <a class="btn-secondary-agro btn-sm"
-                           href="?vista=calendario{% if activity_filters.potrero %}&amp;potrero={{ activity_filters.potrero }}{% endif %}">Hoy</a>
+                           href="?vista=calendario{% if activity_filters.potrero %}&amp;potrero={{ activity_filters.potrero }}{% endif %}{% if activity_filters.predio %}&amp;predio={{ activity_filters.predio }}{% endif %}">Hoy</a>
                         <a class="btn-secondary-agro btn-sm"
-                           href="?vista=calendario&amp;mes={{ next_month }}{% if activity_filters.potrero %}&amp;potrero={{ activity_filters.potrero }}{% endif %}">Siguiente →</a>
+                           href="?vista=calendario&amp;mes={{ next_month }}{% if activity_filters.potrero %}&amp;potrero={{ activity_filters.potrero }}{% endif %}{% if activity_filters.predio %}&amp;predio={{ activity_filters.predio }}{% endif %}">Siguiente →</a>
                     </div>
                     <div class="month-grid"
                          role="grid"

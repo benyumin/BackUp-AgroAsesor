@@ -11,6 +11,7 @@ vuelve a plegar. El navegador recuerda cuáles ya se plegaron: no se guarda nada
             <p class="ayuda-titulo">{{ ayuda.titulo }}</p>
             <ol class="ayuda-pasos">{% for paso in ayuda.pasos %}<li>{{ paso }}</li>{% endfor %}</ol>
             <div class="ayuda-form">
+                {% if ayuda.accion %}<a class="btn-primary-agro btn-sm" href="{% url ayuda.accion.ruta %}"><i data-lucide="plus" aria-hidden="true"></i>{{ ayuda.accion.texto }}</a>{% endif %}
                 <button class="btn-ghost-agro btn-sm ayuda-cerrar" type="button">Entendido</button>
             </div>
         </div>

@@ -3,6 +3,7 @@
 import json
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
@@ -538,6 +539,8 @@ def temporada_form(request, predio_pk, potrero_pk, pk=None):
             if planning_state(saved_plot)['complete']:
                 text += ' La planificación quedó completa: ya puedes calcular semillas.'
         messages.success(request, text)
+        if request.GET.get('volver') == 'predios':  # abierta desde «Mis predios»: vuelve con el potrero elegido
+            return redirect(f"{reverse('predios')}?{urlencode({'predio': predio.pk, 'potrero': potrero.pk})}")
         return redirect('predio_detail', pk=predio.pk)
     latest = vigente_season(potrero)
     # Columna lateral: las 5 temporadas más recientes del potrero (la lista completa está en la ficha del predio).
@@ -565,6 +568,11 @@ def temporada_form(request, predio_pk, potrero_pk, pk=None):
             'editing_season': instance if pk else None,
             # Editar una temporada anterior no cambia los datos vigentes del potrero: se avisa en el formulario.
             'is_past_season': bool(pk and latest is not None and latest.pk != instance.pk),
+            'volver_url': (
+                f"{reverse('predios')}?{urlencode({'predio': predio.pk, 'potrero': potrero.pk})}"
+                if request.GET.get('volver') == 'predios'
+                else ''
+            ),
         },
     )
 

@@ -107,6 +107,14 @@ def plan_form_url(plot, state):
     return reverse('temporada_create', kwargs=kwargs)
 
 
+VOLVER_A_MIS_PREDIOS = 'volver=predios'
+
+
+def desde_mis_predios(url):
+    """La planificación abierta desde «Mis predios» vuelve allí al guardar (temporada_form lee ``volver``)."""
+    return url + ('&' if '?' in url else '?') + VOLVER_A_MIS_PREDIOS if '/temporadas/' in url else url
+
+
 def _plot_ui(plot, farm, tasks):
     state = planning_state(plot)  # el progreso sale de la temporada vigente, no de campos sueltos del potrero
     info = tasks.get(plot.pk, {})
@@ -167,7 +175,7 @@ def _farm_next_step(farm, plots, pending=0):
     if not plots:
         return {
             'key': 'potrero',
-            'title': 'Crea tu primer potrero',
+            'title': 'Este predio aún no tiene potreros',
             'text': 'Divide tu predio en sectores o usa todo el predio como un solo potrero.',
             'cta': 'Agregar potrero',
             'url': reverse('potrero_create', kwargs={'predio_pk': farm.pk}),
@@ -177,24 +185,27 @@ def _farm_next_step(farm, plots, pending=0):
     if without_crop:
         return {
             'key': 'cultivo',
-            'title': f'Asigna un cultivo a {without_crop.nombre}',
+            'title': f'{without_crop.nombre} aún no tiene cultivo',
             'text': 'Con el cultivo podrás planificar la siembra y usar las herramientas de cálculo.',
             'cta': 'Asignar cultivo',
             'url': reverse('potrero_edit', kwargs={'predio_pk': farm.pk, 'pk': without_crop.pk}),
         }
     unplanned = next((plot for plot in plots if not states[plot.pk]['complete']), None)
     if unplanned:
+        alguno_listo = any(states[plot.pk]['complete'] for plot in plots)
         return {
             'key': 'planificacion',
-            'title': f'Define la planificación de {unplanned.nombre}',
-            'text': 'Registra la fecha de siembra y la cosecha prevista.',
-            'cta': 'Definir planificación',
+            'title': f'Falta planificar {unplanned.nombre}'
+            if alguno_listo
+            else 'Este predio aún no tiene una planificación agrícola',
+            'text': f'Registra la siembra y la cosecha prevista de {unplanned.nombre}.',
+            'cta': 'Completar planificación',
             'url': plan_form_url(unplanned, states[unplanned.pk]),
         }
     first = plots[0]
     return {
         'key': 'decisiones',
-        'title': f'Calcula lo que necesitas para {first.nombre}',
+        'title': 'Planificación completa',
         'text': 'Tu predio ya está planificado: calcula semillas e insumos, o revisa si te alcanza.'
         + ('' if pending else ' Después puedes programar tus labores.'),
         'cta': 'Calcular semillas',
@@ -205,13 +216,19 @@ def _farm_next_step(farm, plots, pending=0):
 def _farm_ui(farm, plots, farm_tasks, plot_uis):
     info = farm_tasks.get(farm.pk, {})
     pending = info.get('pending', 0)
+    next_step = _farm_next_step(farm, plots, pending)
     return {
         'plot_count': len(plots),
         'crop_count': len({plot.cultivo_id for plot in plots if plot.cultivo_id}),
         'pending': pending,
         'overdue': info.get('overdue', 0),
         'all_planned': bool(plots) and all(plot_uis[plot.pk]['plan_complete'] for plot in plots),
-        'next_step': _farm_next_step(farm, plots, pending),
+        'next_step': next_step,
+        'next_url': desde_mis_predios(next_step['url']),
+        # Labores del predio en Actividades: las pendientes si hay; si no, todas las del predio.
+        'tasks_url': reverse('actividad_list')
+        + '?'
+        + urlencode({'predio': farm.pk, **({'estado': 'pendiente'} if pending else {})}),
     }
 
 
@@ -296,7 +313,8 @@ def farm_payload(user):
                 'pendingTasks': farm_ui[p.pk]['pending'],
                 'overdueTasks': farm_ui[p.pk]['overdue'],
                 'allPlanned': farm_ui[p.pk]['all_planned'],
-                'nextStep': farm_ui[p.pk]['next_step'],
+                'nextStep': {**farm_ui[p.pk]['next_step'], 'url': farm_ui[p.pk]['next_url']},
+                'tasksUrl': farm_ui[p.pk]['tasks_url'],
                 'zoneId': p.zona_id,
                 'zoneName': p.zona.nombre if p.zona_id else '',
                 'plotCount': p.potreros_count,
@@ -323,7 +341,7 @@ def farm_payload(user):
                 'planDone': plot_ui[p.pk]['plan_done'],
                 'planTotal': PLAN_TOTAL,
                 'primaryLabel': plot_ui[p.pk]['primary']['label'],
-                'primaryUrl': plot_ui[p.pk]['primary']['url'],
+                'primaryUrl': desde_mis_predios(plot_ui[p.pk]['primary']['url']),
                 'planFormUrl': plot_ui[p.pk]['plan_form_url'],
                 'pendingTasks': plot_ui[p.pk]['pending'],
                 'overdueTasks': plot_ui[p.pk]['overdue'],
