@@ -309,13 +309,14 @@ def render_page(request, template, current, extra=None):
         'catalog': extra.get('catalog') or _catalogo_para(template),
         'farm_data': extra.get('farm_data')
         or (farm_payload(request.user) if template in FARM_DATA_TEMPLATES else empty_farm_payload()),
-        'pending_activities': ActividadAgricola.objects.filter(
+        # Lista (no consulta perezosa): la plantilla la lee dos veces (aviso y menú) y así se consulta una sola vez.
+        'pending_activities': list(ActividadAgricola.objects.filter(
             EN_POTREROS_VIGENTES,
             usuario=request.user,
             estado=ActividadAgricola.Estado.PENDIENTE,
         )
         .select_related('potrero', 'potrero__predio')
-        .order_by('fecha_programada', 'pk')[:5],
+        .order_by('fecha_programada', 'pk')[:5]),
         'phase_a': current
         in {
             'dashboard',
