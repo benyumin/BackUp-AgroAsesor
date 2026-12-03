@@ -3588,9 +3588,11 @@ class CalculatorGuidedFlowTests(IntegrationBase):
         for step in ('plot', 'crop', 'area', 'dose', 'go'):
             self.assertIn(f'data-step="{step}"', html)
         llevar_panel = html.split('id="tool-llevar"', 1)[1].split('id="tool-alcanza"', 1)[0]
-        self.assertEqual(llevar_panel.count('class="calc-step"'), 5)
-        for group in ('Paso 1 · Dónde vas a trabajar', 'Paso 2 · Superficie y dosis', 'Paso 3 · Calcular'):
+        self.assertEqual(llevar_panel.count('class="calc-step"'), 4)
+        self.assertIn('class="calc-step calc-go" data-step="go"', llevar_panel)  # calcular: pie del formulario
+        for group in ('Paso 1 · Dónde vas a trabajar', 'Paso 2 · Cuánto necesitas'):
             self.assertIn(group, llevar_panel)
+        self.assertNotIn('Paso 3 · Calcular', llevar_panel)
         self.assertNotIn('id="calc-summary"', llevar_panel)  # el potrero y el cultivo ya se ven en las tarjetas
         for marker in (
             'id="calc-status"',

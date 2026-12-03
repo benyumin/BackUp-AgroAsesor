@@ -169,8 +169,8 @@ class CalculadorasCompactasYConTopeTests(Base):
             with self.subTest(campo=campo):
                 etiqueta = re.search(r'<input[^>]*' + re.escape(campo) + r'[^>]*>', html).group(0)
                 self.assertIn('max="999999.999"', etiqueta)
-        self.assertEqual(html.count('class="calc-max"'), 5)
-        self.assertIn('Máximo 999.999,999 ha', html)
+        # En Semillas e Insumos el tope se valida al calcular (sin línea fija bajo el campo); ¿Me alcanza? la conserva.
+        self.assertEqual(html.count('class="calc-max"'), 3)
 
     def test_el_navegador_aplica_el_mismo_tope(self):
         self.assertIn('const MAXIMO = 999999.999;', fuente('js', 'calc-limites.js'))

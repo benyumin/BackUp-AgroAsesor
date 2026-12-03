@@ -12,6 +12,7 @@ from ..models import CalculoAgricola
 from ..pdf import respuesta_pdf
 from ..pdf.informes import informe_calculo
 from .base import render_page
+from .contexto_predios import map_config
 
 
 @login_required
@@ -59,7 +60,7 @@ def decisiones(request):
     tool = request.GET.get('herramienta', 'llevar')
     if tool not in {'llevar', 'alcanza'}:
         tool = 'llevar'
-    return render_page(request, 'decisiones.html', 'decisiones', {'initial_tool': tool})
+    return render_page(request, 'decisiones.html', 'decisiones', {'initial_tool': tool, 'maps_config': map_config()})
 
 
 def calculadoras(request):

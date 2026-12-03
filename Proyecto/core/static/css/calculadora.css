@@ -862,3 +862,142 @@
         padding: 0 12px 4px;
     }
 }
+
+/* ---------- Mapa real del potrero (calc-mapa.js) ---------- */
+#tool-llevar .calc-mapa {
+    margin: 0 0 14px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+
+#tool-llevar .calc-mapa[hidden] {
+    display: none;
+}
+
+#tool-llevar .calc-mapa-lienzo {
+    height: 220px;
+    background: #e8ece9;
+}
+
+#tool-llevar .map-view-switch {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid rgba(42, 58, 45, .16);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(30, 45, 32, .2);
+}
+
+#tool-llevar .map-view-switch button {
+    min-height: 32px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--green-dark);
+    font: inherit;
+    font-size: .8rem;
+    font-weight: var(--fw-semibold);
+    cursor: pointer;
+}
+
+#tool-llevar .map-view-switch button.is-active {
+    background: var(--green-dark);
+    color: #fff;
+}
+
+#tool-llevar .map-view-switch button:focus-visible {
+    outline: 3px solid #79a97e;
+    outline-offset: 2px;
+}
+
+/* ---------- Paso 2: superficie y cantidad por hectárea, sin líneas de relleno ---------- */
+#tool-llevar .calc-dose-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+#tool-llevar .calc-dose-row .field {
+    flex: 1 1 200px;
+    max-width: 260px;
+    margin-bottom: 0;
+}
+
+#tool-llevar .calc-dose-row .calc-unit-field {
+    flex: 0 1 140px;
+}
+
+#tool-llevar #calc-area {
+    max-width: 260px;
+}
+
+#tool-llevar .calc-step[data-step="area"] .unit-input {
+    max-width: 260px;
+}
+
+#tool-llevar .calc-dose-help {
+    display: block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: .8rem;
+}
+
+/* ---------- Paso final: pie del formulario con el botón a la vista ---------- */
+#tool-llevar .calc-go {
+    display: block;
+    margin: 6px -16px 0;
+    padding: 14px 16px !important;
+    border-top: 1px solid var(--line);
+    background: #f7f9f8;
+}
+
+#tool-llevar .calc-go::before {
+    display: none;
+}
+
+#tool-llevar .calc-go .calc-step-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    opacity: 1;
+}
+
+#tool-llevar .calc-go .calc-step-head p {
+    display: block;
+    margin: 0;
+    color: var(--muted);
+    font-size: .86rem;
+}
+
+#tool-llevar .calc-go .error:empty {
+    display: none;
+}
+
+#tool-llevar .calc-go .calc-actions {
+    margin: 0;
+}
+
+#tool-llevar .calc-go .calc-submit {
+    min-width: 200px;
+}
+
+/* Deshabilitado: gris legible (antes era un verde pálido con texto casi invisible). */
+#tool-llevar .calc-submit:disabled,
+#tool-llevar #calc-pdf:disabled {
+    border-color: #d5ddd8;
+    background: #e6eae8;
+    color: #5b6b63;
+    opacity: 1;
+    cursor: not-allowed;
+}
+
+/* En la tarjeta chica no se tapa el potrero con el aviso del mapa base (ese aviso ya sale en «Mis predios»). */
+#tool-llevar .calc-mapa .map-base-notice {
+    display: none;
+}

@@ -12,7 +12,7 @@
               rel="stylesheet">
         <link rel="stylesheet" href="{% static 'css/tema-figma.css' %}?v=6">
         <link rel="stylesheet" href="{% static 'css/componentes.css' %}?v=1">
-        {% if current == "predios" %}
+        {% if current == "predios" or current == "decisiones" %}
             {% if maps_config.google_maps_key %}
                 {# Abre la conexión con Google Maps mientras se descarga la página: el mapa base llega antes. #}
                 <link rel="preconnect" href="https://maps.googleapis.com">

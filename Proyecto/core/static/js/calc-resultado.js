@@ -68,6 +68,8 @@
   function terreno(spec, exceso) {
     const T = window.AgroTerrenoMini;
     if (!T || !spec.terrain) return '';
+    // Con el mapa real (calc-mapa.js) arriba de la tarjeta, no se repite el dibujo esquemático.
+    if (window.AgroCalcMapa && window.AgroCalcMapa.activo()) return '';
     const opts = Object.assign(
       { areaHa: spec.area, exceso, label: 'Terreno del cálculo: ' + (spec.plotName || '') },
       spec.terrain,
