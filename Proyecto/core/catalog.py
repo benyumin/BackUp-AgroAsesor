@@ -338,6 +338,25 @@ def insumos_del_catalogo():
     return Insumo.objects.exclude(importados_de_lista_sag())
 
 
+def cultivo_payload(cultivo):
+    return {
+        'id': str(cultivo.pk),
+        'name': cultivo.nombre,
+        'group': crop_group_name(cultivo.nombre),
+        'description': cultivo.descripcion,
+        'yield': _num(cultivo.rendimiento_ton_ha),
+        'density': _num(cultivo.densidad_siembra),
+        'unit': cultivo.unidad_siembra or 'kg',
+        'densitySource': cultivo.densidad_fuente,
+        'densityUrl': cultivo.densidad_url,
+        'densityVerifiedAt': cultivo.densidad_verificada.isoformat() if cultivo.densidad_verificada else '',
+        'yieldSource': cultivo.rendimiento_fuente,
+        'yieldUrl': cultivo.rendimiento_url,
+        'yieldVerifiedAt': cultivo.rendimiento_verificado.isoformat() if cultivo.rendimiento_verificado else '',
+        'active': cultivo.activo,
+    }
+
+
 def catalog_payload():
     cultivos = list(Cultivo.objects.order_by('nombre'))
     # Los ~750 productos importados de la lista SAG no van en cada página: las calculadoras los buscan bajo demanda.
@@ -384,25 +403,7 @@ def catalog_payload():
             {'id': str(zona.pk), 'name': zona.nombre, 'description': zona.descripcion, 'active': zona.activo}
             for zona in zonas
         ],
-        'cultivos': [
-            {
-                'id': str(cultivo.pk),
-                'name': cultivo.nombre,
-                'group': crop_group_name(cultivo.nombre),
-                'description': cultivo.descripcion,
-                'yield': _num(cultivo.rendimiento_ton_ha),
-                'density': _num(cultivo.densidad_siembra),
-                'unit': cultivo.unidad_siembra or 'kg',
-                'densitySource': cultivo.densidad_fuente,
-                'densityUrl': cultivo.densidad_url,
-                'densityVerifiedAt': cultivo.densidad_verificada.isoformat() if cultivo.densidad_verificada else '',
-                'yieldSource': cultivo.rendimiento_fuente,
-                'yieldUrl': cultivo.rendimiento_url,
-                'yieldVerifiedAt': cultivo.rendimiento_verificado.isoformat() if cultivo.rendimiento_verificado else '',
-                'active': cultivo.activo,
-            }
-            for cultivo in cultivos
-        ],
+        'cultivos': [cultivo_payload(cultivo) for cultivo in cultivos],
         'insumos': [insumo_payload(insumo) for insumo in insumos],
         'semillas': [
             {
@@ -498,3 +499,14 @@ def ensure_insumo_categories():
         _obj, was_created = TipoInsumo.objects.update_or_create(nombre=name)
         created += int(was_created)
     return created
+
+
+def catalog_payload_cultivos():
+    """Solo cultivos y variedades (lo que usa «Asignar cultivo» en Mis predios): 4 consultas en vez de 7 y sin los
+    insumos, zonas ni rendimientos que esa pantalla no lee. Misma forma que ``catalog_payload()``."""
+    cultivos = list(Cultivo.objects.order_by('nombre'))
+    payload = empty_catalog_payload()
+    payload['stats']['crops'] = sum(1 for cultivo in cultivos if cultivo.activo)
+    payload['cultivos'] = [cultivo_payload(cultivo) for cultivo in cultivos]
+    payload['varieties'] = crop_varieties()
+    return payload

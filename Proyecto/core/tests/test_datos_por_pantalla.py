@@ -61,7 +61,7 @@ class DatosPorPantallaBase(TestCase):
         # Pantallas que leen agro-farms / agro-catalog (plantilla o JS) y deben recibir los datos completos.
         self.farm_pages = ['/', '/predios/', f'/predios/{p}/potreros/nuevo/', f'/predios/{p}/potreros/{pl}/editar/',
                            '/decisiones/', '/busqueda/?q=riego']
-        self.catalog_pages = ['/predios/', '/decisiones/', '/calendario/', '/actividades/nueva/',
+        self.catalog_pages = ['/decisiones/', '/calendario/', '/actividades/nueva/',
                               f'/actividades/{self.activity.pk}/editar/', '/busqueda/?q=riego']
         # Pantallas que no leen ninguno de los dos.
         self.plain_pages = [
@@ -101,6 +101,16 @@ class PantallasConDatosTests(DatosPorPantallaBase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.context['catalog'], expected)
                 self.assertEqual(json_tag(response, 'agro-catalog')['cultivos'][0]['id'], str(self.crop.pk))
+
+    def test_mis_predios_recibe_solo_cultivos_y_variedades(self):
+        from core.catalog import catalog_payload_cultivos
+
+        response = self.client.get('/predios/')
+        catalogo = response.context['catalog']
+        self.assertEqual(catalogo, catalog_payload_cultivos())
+        self.assertEqual(catalogo['cultivos'], catalog_payload()['cultivos'])
+        self.assertEqual(catalogo['varieties'], catalog_payload()['varieties'])
+        self.assertEqual(catalogo['insumos'], [])  # «Asignar cultivo» no los usa
 
     def test_el_mapa_recibe_la_geometria_de_los_potreros(self):
         self.plot.geojson = {'type': 'Polygon', 'coordinates': [[[-71, -33], [-71, -33.1], [-71.1, -33.1], [-71, -33]]]}
@@ -219,9 +229,10 @@ class ListaDePantallasTests(TestCase):
         readers = self.readers('agro-catalog')
         self.assertIn('actividades.js', readers)
         # predios-map.js lee el catálogo solo para el diálogo de cultivo, que existe únicamente en predios.html.
+        # Esa pantalla recibe el catálogo liviano (solo cultivos y variedades).
         needed = self.templates_loading(readers - {'predios-map.js'}) | self.templates_using('catalog')
-        self.assertLessEqual(needed, base.CATALOG_TEMPLATES)
-        self.assertIn('predios.html', base.CATALOG_TEMPLATES)
+        self.assertLessEqual(needed, base.CATALOG_TEMPLATES | base.CROP_CATALOG_TEMPLATES)
+        self.assertEqual(base.CROP_CATALOG_TEMPLATES, {'predios.html'})
         self.assertEqual(
             {path.relative_to(TEMPLATES).as_posix() for path in TEMPLATES.rglob('*.html')
              if 'id="crop-dialog"' in path.read_text(encoding='utf-8')},
