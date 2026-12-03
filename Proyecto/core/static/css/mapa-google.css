@@ -2,31 +2,8 @@
 
 /* ---------- Mapa base de Google Maps (debajo de las capas de dibujo) ---------- */
 
-.agro-google-base {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-}
-
-/* Con Google activo, los gestos (arrastrar, rueda, dos dedos) llegan a Google aunque empiecen sobre un polígono;
-   los toques sobre predios y potreros los entrega agro-basemap.js. Los vértices de edición siguen siendo arrastrables. */
-.leaflet-container.has-google-base .leaflet-overlay-pane svg path.leaflet-interactive {
-    pointer-events: none !important;
-}
-
-/* Durante la animación de zoom de Google los polígonos se ocultan un instante y reaparecen ya alineados. */
-.leaflet-container.is-google-zooming .leaflet-overlay-pane,
-.leaflet-container.is-google-zooming .leaflet-marker-pane,
-.leaflet-container.is-google-zooming .leaflet-tooltip-pane {
-    opacity: 0;
-}
-
-.leaflet-container.has-google-base .leaflet-overlay-pane,
-.leaflet-container.has-google-base .leaflet-marker-pane,
-.leaflet-container.has-google-base .leaflet-tooltip-pane {
-    transition: opacity .12s ease;
-}
-
+/* Google pinta solo el fondo (agro-basemap.js lo ubica dentro de un panel de Leaflet, bajo los polígonos):
+   los polígonos y los gestos los maneja Leaflet, así el terreno y los potreros se mueven siempre juntos. */
 .leaflet-container.has-google-base {
     background: #e8ece9;
 }

@@ -62,12 +62,11 @@
   const WHEEL_STEP_MS = 70; // tiempo mínimo entre dos niveles de zoom con la rueda (solo mapa de respaldo)
   const WHEEL_STEP_DELTA = 50; // desplazamiento de rueda (px) que equivale a un nivel
 
-  function enableFastWheel(map, isGoogleActive) {
+  function enableFastWheel(map) {
     const container = map.getContainer();
     let pending = 0;
     let lastStep = 0;
     L.DomEvent.on(container, 'wheel', (event) => {
-      if (isGoogleActive()) return; // la rueda la maneja Google
       L.DomEvent.preventDefault(event); // la rueda sobre el mapa hace zoom, no desplaza la página
       pending += L.DomEvent.getWheelDelta(event);
       pending = Math.max(-WHEEL_STEP_DELTA, Math.min(WHEEL_STEP_DELTA, pending));
@@ -82,43 +81,9 @@
     });
   }
 
-  // ¿El punto está dentro del polígono? (para saber qué predio o potrero se tocó sobre el mapa de Google)
-  function ringContains(ring, point) {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const a = ring[i];
-      const b = ring[j];
-      if (a.lat > point.lat !== b.lat > point.lat && point.lng < ((b.lng - a.lng) * (point.lat - a.lat)) / (b.lat - a.lat) + a.lng) {
-        inside = !inside;
-      }
-    }
-    return inside;
-  }
-  function outerRings(latlngs) {
-    if (!latlngs.length) return [];
-    if (!Array.isArray(latlngs[0])) return [latlngs];
-    if (!Array.isArray(latlngs[0][0])) return [latlngs[0]];
-    return latlngs.map((polygon) => polygon[0]);
-  }
-  function polygonAt(map, point) {
-    let best = null;
-    let bestSize = Infinity;
-    map.eachLayer((layer) => {
-      if (!(layer instanceof L.Polygon) || !layer.listens('click', true)) return;
-      if (!outerRings(layer.getLatLngs()).some((ring) => ringContains(ring, point))) return;
-      const bounds = layer.getBounds();
-      const size = (bounds.getNorth() - bounds.getSouth()) * (bounds.getEast() - bounds.getWest());
-      if (size < bestSize) {
-        best = layer;
-        bestSize = size; // el más chico: un potrero gana sobre el predio que lo contiene
-      }
-    });
-    return best;
-  }
-
   function create(map, config, options) {
     const opts = options || {};
-    enableFastWheel(map, () => state.engine === 'google');
+    enableFastWheel(map); // la rueda siempre la maneja Leaflet (también sobre Google)
     const notice = (message, kind) => {
       if (opts.onNotice) opts.onNotice(message, kind || 'info');
       // Aviso visible sobre el mapa (no se oculta el problema detrás del mapa de respaldo).
@@ -139,7 +104,6 @@
       provisional: false, // mapa de respaldo mostrado solo mientras Google termina de cargar
       gmap: null,
       holder: null,
-      following: false,
       zoomControl: map.zoomControl,
     };
     const tiles = {
@@ -174,8 +138,8 @@
       state.gmap = null;
       state.engine = 'tiles';
       state.provisional = Boolean(provisional);
-      map.agroGoogleMaster = false;
-      map.getContainer().classList.remove('has-google-base', 'is-google-zooming');
+      map.off('moveend zoomend viewreset resize', syncGoogle);
+      map.getContainer().classList.remove('has-google-base');
       // Leaflet vuelve a manejar los gestos y muestra sus botones + y −.
       GESTURES.forEach((name) => map[name] && map[name].enable());
       map.options.zoomSnap = MAP_OPTIONS.zoomSnap;
@@ -184,9 +148,17 @@
       apply();
     }
 
-    // Leaflet → Google: solo cuando el programa mueve el mapa (encuadrar un predio, «Mi ubicación», etc.).
-    function pushToGoogle() {
-      if (!state.gmap || state.following) return;
+    // Google va DENTRO de un panel de Leaflet: al arrastrar, el panel se desplaza entero y el fondo y los polígonos se
+    // mueven juntos (nunca se desalinean). Al soltar o cambiar el zoom, Google se recoloca en la vista nueva.
+    // El fondo es el doble del mapa visible, para que al arrastrar no aparezcan bordes vacíos.
+    function syncGoogle() {
+      if (!state.gmap || !state.holder) return;
+      const size = map.getSize();
+      if (!size.x || !size.y) return;
+      const origin = map.containerPointToLayerPoint([-size.x / 2, -size.y / 2]);
+      state.holder.style.width = size.x * 2 + 'px';
+      state.holder.style.height = size.y * 2 + 'px';
+      L.DomUtil.setPosition(state.holder, origin);
       try {
         const center = map.getCenter();
         state.gmap.moveCamera({ center: { lat: center.lat, lng: center.lng }, zoom: map.getZoom() });
@@ -195,88 +167,38 @@
       }
     }
 
-    // Google → Leaflet: los polígonos siguen la cámara de Google mientras la persona mueve o acerca el mapa.
-    function followGoogle() {
-      const center = state.gmap && state.gmap.getCenter();
-      const zoom = state.gmap && state.gmap.getZoom();
-      if (!center || !Number.isFinite(zoom)) return;
-      state.following = true;
-      try {
-        map.setView([center.lat(), center.lng()], zoom, { animate: false });
-      } finally {
-        state.following = false;
-      }
-    }
-
     function useGoogle(maps) {
-      const container = map.getContainer();
       // Si el respaldo provisional estaba a la vista, sus teselas se retiran: desde aquí el fondo es Google.
       Object.keys(tiles).forEach((view) => {
         if (map.hasLayer(tiles[view])) map.removeLayer(tiles[view]);
       });
       state.provisional = false;
+      const pane = map.getPane('agroGoogle') || map.createPane('agroGoogle');
+      pane.style.zIndex = 150; // bajo las teselas (200) y los polígonos (400)
+      pane.style.pointerEvents = 'none';
       const holder = document.createElement('div');
       holder.className = 'agro-google-base';
-      container.insertBefore(holder, container.firstChild);
+      holder.style.position = 'absolute';
+      pane.appendChild(holder);
       state.holder = holder;
-      let start = { center: { lat: -33.6866, lng: -71.2167 }, zoom: 12 };
-      try {
-        const center = map.getCenter();
-        start = { center: { lat: center.lat, lng: center.lng }, zoom: map.getZoom() };
-      } catch (error) {
-        /* sin vista todavía */
-      }
       const mapOptions = {
-        center: start.center,
-        zoom: start.zoom,
+        center: { lat: -33.6866, lng: -71.2167 },
+        zoom: 12,
         mapTypeId: GOOGLE_TYPES[state.view],
-        // Experiencia oficial de Google Maps: sus gestos, su animación de zoom y sus botones + y −.
+        // Google solo pinta el fondo: los gestos, los botones + y − y los toques los maneja Leaflet.
         disableDefaultUI: true,
-        zoomControl: true,
-        gestureHandling: 'greedy',
+        gestureHandling: 'none',
+        keyboardShortcuts: false,
         clickableIcons: false,
         maxZoom: MAX_ZOOM,
       };
       if (config.google_map_id) mapOptions.mapId = config.google_map_id; // opcional: mapa vectorial
       state.gmap = new maps.Map(holder, mapOptions);
       state.engine = 'google';
-      map.agroGoogleMaster = true;
-      container.classList.add('has-google-base');
-
-      // Leaflet deja de procesar gestos y oculta sus botones: solo dibuja encima y sigue a Google.
-      GESTURES.forEach((name) => map[name] && map[name].disable());
-      map.options.zoomSnap = 0; // acepta el zoom intermedio de la animación de Google
-      if (state.zoomControl) state.zoomControl.remove();
+      map.getContainer().classList.add('has-google-base');
       if (map.attributionControl) map.attributionControl.remove(); // la atribución la muestra Google
-
-      state.gmap.addListener('center_changed', followGoogle);
-      state.gmap.addListener('zoom_changed', () => {
-        // En mapas de teselas Google anima el acercamiento sin informar los pasos intermedios: los polígonos se
-        // ocultan ese instante y reaparecen ya alineados (con zoom continuo no hace falta).
-        if (Number.isInteger(state.gmap.getZoom())) container.classList.add('is-google-zooming');
-        followGoogle();
-      });
-      state.gmap.addListener('idle', () => {
-        container.classList.remove('is-google-zooming');
-        followGoogle();
-      });
-      // Un toque sobre el mapa de Google (no un arrastre) se entrega a las herramientas de dibujo y selección.
-      state.gmap.addListener('click', (event) => {
-        if (!event.latLng) return;
-        const latlng = L.latLng(event.latLng.lat(), event.latLng.lng());
-        const data = {
-          latlng,
-          layerPoint: map.latLngToLayerPoint(latlng),
-          containerPoint: map.latLngToContainerPoint(latlng),
-          originalEvent: event.domEvent,
-          fromGoogle: true,
-        };
-        const polygon = polygonAt(map, latlng);
-        if (polygon) polygon.fire('click', data, true);
-        map.fire('click', data);
-      });
-      map.on('move zoom zoomend moveend resize viewreset', pushToGoogle);
-      pushToGoogle();
+      map.on('moveend zoomend viewreset resize', syncGoogle);
+      syncGoogle();
       apply();
     }
 

@@ -983,8 +983,6 @@
   }
 
   function addDrawingPoint(event) {
-    // Con Google Maps activo solo cuentan los toques que entrega Google (así un arrastre no marca una esquina).
-    if (map.agroGoogleMaster && !event.fromGoogle) return;
     if (!drawing) {
       // Formulario de potrero: un toque suelto no deja un marcador (se confundía con el perímetro). El punto exacto
       // solo se marca con «Ubicación exacta (avanzado)» abierta; las coordenadas siguen disponibles ahí.

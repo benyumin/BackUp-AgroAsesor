@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{% static 'css/predios-04-registro-potrero.css' %}?v=39">
     <link rel="stylesheet" href="{% static 'css/predios-05-potrero-dos-columnas.css' %}?v=39">
     <link rel="stylesheet" href="{% static 'css/predios-06-compacto-registro.css' %}?v=39">
-    <link rel="stylesheet" href="{% static 'css/mapa-google.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'css/mapa-google.css' %}?v=3">
 {% endblock %}
 {% block content %}
     <nav class="crumbs" aria-label="Dónde estás"><a href="{% url 'predios' %}">Mis predios</a>{% if predio %}<span aria-hidden="true">›</span><a href="{% url 'predio_detail' predio.pk %}">{{ predio.nombre }}</a>{% endif %}{% if is_potrero %}<span aria-hidden="true">›</span><span class="is-current" aria-current="page">{{ heading }}</span>{% elif not predio %}<span aria-hidden="true">›</span><span class="is-current" aria-current="page">{{ heading }}</span>{% endif %}</nav>
@@ -270,4 +270,4 @@
 </div>
 {% endif %}
 {% endblock %}
-{% block extra_js %}{% if potrero_sin_espacio %}{% elif is_potrero or is_predio %}{{ maps_config|json_script:'maps-config' }}<script src="{% vendor 'leaflet/leaflet.js' 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' %}"></script><script src="{% vendor 'leaflet/leaflet-geoman.min.js' 'https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.0/dist/leaflet-geoman.min.js' %}"></script><script src="{% static 'js/agro-basemap.js' %}?v=4"></script><script src="{% static 'js/predios-map.js' %}?v=37"></script>{% if is_potrero and not form.instance.pk %}<script src="{% static 'js/potrero-volver.js' %}?v=1"></script>{% endif %}{% endif %}{% endblock %}
+{% block extra_js %}{% if potrero_sin_espacio %}{% elif is_potrero or is_predio %}{{ maps_config|json_script:'maps-config' }}<script src="{% vendor 'leaflet/leaflet.js' 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' %}"></script><script src="{% vendor 'leaflet/leaflet-geoman.min.js' 'https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.0/dist/leaflet-geoman.min.js' %}"></script><script src="{% static 'js/agro-basemap.js' %}?v=5"></script><script src="{% static 'js/predios-map.js' %}?v=38"></script>{% if is_potrero and not form.instance.pk %}<script src="{% static 'js/potrero-volver.js' %}?v=1"></script>{% endif %}{% endif %}{% endblock %}
