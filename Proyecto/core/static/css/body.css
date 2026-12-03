@@ -2159,3 +2159,96 @@ i[data-lucide="check"]:empty::before {
     outline: 2px solid var(--green);
     outline-offset: 2px;
 }
+
+/* ---------- Menú de perfil (arriba a la derecha) ---------- */
+.popover.profile-popover {
+    width: 300px;
+    padding: 0;
+    overflow: hidden;
+}
+
+.profile-popover-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    background: #f7f9f8;
+}
+
+.profile-popover-head > div {
+    min-width: 0;
+}
+
+.profile-popover-head strong {
+    display: block;
+    color: var(--ink, #1f2a24);
+    font-size: .95rem;
+    line-height: 1.3;
+}
+
+.profile-popover-head p {
+    margin: 2px 0 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: .82rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.profile-popover-head .avatar {
+    flex: 0 0 auto;
+}
+
+.profile-popover-links {
+    display: grid;
+    padding: 6px;
+}
+
+.profile-popover-links form {
+    margin: 0;
+}
+
+.profile-popover-links a,
+.profile-popover-links button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink, #1f2a24);
+    font: inherit;
+    font-size: .92rem;
+    font-weight: var(--fw-medium);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.profile-popover-links a:hover,
+.profile-popover-links a:focus-visible,
+.profile-popover-links button:hover,
+.profile-popover-links button:focus-visible {
+    background: #eef5f1;
+    color: var(--green-dark);
+    outline: none;
+}
+
+.profile-popover-links .is-logout {
+    color: #b42318;
+}
+
+.profile-popover-links .is-logout:hover,
+.profile-popover-links .is-logout:focus-visible {
+    background: #fdecea;
+    color: #b42318;
+}
+
+.profile-popover-links i[data-lucide] {
+    width: 18px;
+    height: 18px;
+}
