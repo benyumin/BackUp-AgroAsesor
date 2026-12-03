@@ -508,5 +508,15 @@
     };
   }
 
+  // Google Maps empieza a descargarse apenas se lee este archivo (en paralelo con el resto de la página), no cuando el
+  // mapa termina de prepararse: el fondo real aparece antes y casi nunca hace falta el mapa de respaldo provisional.
+  try {
+    const nodo = document.getElementById('maps-config');
+    const clave = nodo && JSON.parse(nodo.textContent).google_maps_key;
+    if (clave) loadGoogle(clave).catch(() => {});
+  } catch (error) {
+    /* sin configuración en esta página */
+  }
+
   window.AgroBasemap = { create, MAP_OPTIONS };
 })();
