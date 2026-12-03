@@ -104,6 +104,7 @@
   function configureTiles() {
     // Fondo del mapa: Google Maps si hay clave configurada; si no (o si Google la rechaza) el mapa de respaldo.
     const base = window.AgroBasemap.create(map, config, {
+      nativo: !form, // el listado es solo de consulta: zoom y gestos propios de Google Maps
       onTileError: () => {
         setStatus(
           'No se cargaron algunas teselas del mapa. Puedes seguir dibujando; comprueba la conexión si el fondo aparece vacío.',
