@@ -55,11 +55,6 @@
     return typeof number === 'number' && isFinite(number) ? oneDecimal.format(number) + '°' : '—';
   }
 
-  function shortTime(iso) {
-    var match = /^\d{4}-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(iso || '');
-    return match ? match[2] + '-' + match[1] + ' ' + match[3] : '—';
-  }
-
   function weekdayLabel(isoDate) {
     var parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate || '');
     if (!parts) return '—';
@@ -151,7 +146,6 @@
       metrics.appendChild(item);
     });
     box.appendChild(metrics);
-    box.appendChild(el('p', 'weather-note', 'Ahora: estimado por modelo (no es una estación) · ' + shortTime(now.hora)));
     return box;
   }
 
@@ -168,7 +162,6 @@
     var units = data.unidades || {};
     var block = el('div');
     var title = el('h3', 'weather-block-title', 'Próximos días');
-    title.appendChild(el('span', 'state-chip is-neutral', 'Previsto'));
     block.appendChild(title);
     var strip = el('ul', 'weather-days');
     data.pronostico.forEach(function (day) {
@@ -192,8 +185,6 @@
 
   function render(data, id) {
     clearContent();
-    placeEl.textContent = '«' + farmName(id) + '»';
-    placeEl.hidden = false;
     var today = data.actual && data.actual.hora ? data.actual.hora.slice(0, 10) : null;
     if (data.desactualizado) {
       content.appendChild(el('p', 'weather-stale', data.aviso || 'Mostramos el último pronóstico disponible; no pudimos actualizarlo.'));
@@ -244,7 +235,7 @@
     controller = request;
     timer = window.setTimeout(function () { request.abort(); }, TIMEOUT_MS);
     clearContent();
-    status('Consultando el pronóstico de «' + farmName(id) + '»…', false);
+    status('Consultando el pronóstico de ' + farmName(id) + '…', false);
     fetch(template.replace('/0/', '/' + encodeURIComponent(id) + '/'), {
       credentials: 'same-origin',
       headers: { Accept: 'application/json' },

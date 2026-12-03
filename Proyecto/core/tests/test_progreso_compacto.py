@@ -41,7 +41,7 @@ class ProgresoCompactoTests(TestCase):
     def test_usuario_nuevo_ve_el_primer_paso_con_la_accion_de_registrar(self):
         datos = journey_payload(self.user, 'dashboard')
         self.assertEqual((datos['position'], datos['steps_total'], datos['current_label'], datos['percent']), (1, 6, 'Predio', 0))
-        for url in ('/', '/predios/'):
+        for url in ('/',):
             with self.subTest(url=url):
                 html = self.html(url)
                 self.assertIn('class="journey no-print"', html)
@@ -109,10 +109,10 @@ class ProgresoCompactoTests(TestCase):
 
     def test_solo_inicio_y_mis_predios_llevan_el_progreso(self):
         Predio.objects.create(propietario=self.user, nombre='Fundo', ubicacion='X', superficie_ha=10)
-        for url in ('/', '/predios/'):
+        for url in ('/',):
             with self.subTest(url=url, esperado=True):
                 self.assertIn('class="journey no-print"', self.html(url))
-        for url in ('/actividades/', '/calendario/', '/calculadoras/', '/productos/', '/reportes/', '/decisiones/'):
+        for url in ('/predios/', '/actividades/', '/calendario/', '/calculadoras/', '/productos/', '/reportes/', '/decisiones/'):
             with self.subTest(url=url, esperado=False):
                 self.assertNotIn('class="journey no-print"', self.html(url))
 
@@ -123,7 +123,7 @@ class ProgresoCompactoTests(TestCase):
         )
         datos = journey_payload(self.user, 'dashboard')
         self.assertEqual((datos['position'], datos['percent']), (1, 0))
-        for url in ('/', '/predios/'):
+        for url in ('/',):
             html = self.html(url)
             self.assertIn('Paso 1 de 6 · Predio', html)
             for ajeno_texto in ('Fundo ajeno', 'Potrero ajeno'):

@@ -43,8 +43,10 @@ class PrediosTarjetasTests(TestCase):
         self.assertIn('Fundo Verde', tarjeta)
         self.assertRegex(tarjeta, r'12[,.]50? ha')  # la plantilla muestra 2 decimales: «12,50 ha»
         self.assertIn('2 potreros', tarjeta)
-        self.assertIn('1 cultivo', tarjeta)
-        self.assertIn('Siguiente paso', tarjeta)
+        self.assertNotIn('1 cultivo', tarjeta)  # el estado va en una sola insignia
+        self.assertEqual(tarjeta.count('class="state-chip'), 1)
+        self.assertIn('class="next-hint"', tarjeta)
+        self.assertNotIn('Siguiente paso', tarjeta)
         # Sin texto secundario: la ubicación ya está en la ficha del predio.
         self.assertNotIn('Melipilla', tarjeta)
         self.assertNotIn('map-pin', tarjeta)

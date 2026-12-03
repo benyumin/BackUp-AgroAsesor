@@ -644,8 +644,8 @@
       // «Agregar potrero» solo aparece cuando el predio ya tiene potreros; si no, el estado vacío ofrece «Configurar potrero».
       createPlotLink.hidden = farmPlots.length === 0;
     }
-    const showPlotsButton = document.getElementById('show-selected-farm-plots');
-    if (showPlotsButton) showPlotsButton.disabled = farmPlots.length === 0;
+    const showAllButton = document.getElementById('show-all-farms');
+    if (showAllButton) showAllButton.hidden = false;
     const params = new URLSearchParams(window.location.search);
     params.set('predio', farm.id);
     if (plot) params.set('potrero', plot.id);
@@ -1330,8 +1330,8 @@
           : 'Selecciona un predio para registrar y administrar sus potreros.'
         : 'No tienes predios registrados.',
     );
-    const showPlotsButton = document.getElementById('show-selected-farm-plots');
-    if (showPlotsButton) showPlotsButton.disabled = true;
+    const showAllButton = document.getElementById('show-all-farms');
+    if (showAllButton) showAllButton.hidden = true;
     if (map && viewBounds.isValid()) map.fitBounds(viewBounds, { padding: [24, 24], maxZoom: 16 });
     else if (map) map.setView(melipillaCenter, 11);
     const params = new URLSearchParams(window.location.search);
@@ -1642,7 +1642,6 @@
       farmData.plots.filter((plot) => plot.crop).length + ' con cultivo',
     ].join(' · ')));
     if (farmData.plots.length) {
-      details.append(el('p', 'overview-hint', 'Elige un potrero para ver su ficha:'));
       const list = el('ul', 'overview-plots');
       farmData.plots.forEach((plot) => {
         const item = el('li');
@@ -1697,10 +1696,6 @@
       if (mapCard) mapCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     document.getElementById('show-all-farms')?.addEventListener('click', showAllFarms);
-    document.getElementById('show-selected-farm-plots')?.addEventListener('click', () => {
-      const farm = farmData.predios.find((item) => String(item.id) === selectedFarmId);
-      if (farm) selectFarm(farm, true);
-    });
     document.addEventListener('click', (event) => {
       const trigger = event.target.closest('[data-assign-crop]');
       if (!trigger) return;

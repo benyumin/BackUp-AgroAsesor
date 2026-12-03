@@ -79,7 +79,7 @@ def build_menu(request, current):
 
 # El progreso de planificación (seis etapas) se muestra solo en Inicio y Mis predios. Actividades, Calendario,
 # Calculadoras, Catálogo y Reportes no lo llevan; el Centro de decisiones arranca directo en la herramienta.
-JOURNEY_PAGES = {'dashboard', 'predios'}
+JOURNEY_PAGES = {'dashboard'}  # en «Mis predios» cada tarjeta ya muestra su siguiente paso
 
 # Plantillas que leen los predios del usuario (``farm_data`` / ``agro-farms``) o el catálogo (``catalog`` /
 # ``agro-catalog``), en la propia plantilla o en sus JavaScript:

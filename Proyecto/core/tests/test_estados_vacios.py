@@ -109,12 +109,12 @@ class JourneyBannerTests(NewcomerBase):
         # Sin predios muestra el primer paso pendiente; con predios, el paso real. Solo en Inicio y Mis predios.
         for logged, farm in ((self.newcomer, False), (self.owner, True)):
             self.client.force_login(logged)
-            for url in ('/', '/predios/'):
+            for url in ('/',):
                 with self.subTest(url=url, farm=farm):
                     html = self.client.get(url).content.decode()
                     self.assertIn('class="journey no-print"', html)
                     self.assertIn('Progreso de planificación', html)
-            for url in ('/calendario/', '/reportes/', '/actividades/', '/calculadoras/', '/productos/'):
+            for url in ('/predios/', '/calendario/', '/reportes/', '/actividades/', '/calculadoras/', '/productos/'):
                 with self.subTest(url=url, farm=farm, section='sin progreso'):
                     self.assertNotIn('class="journey no-print"', self.client.get(url).content.decode())
 

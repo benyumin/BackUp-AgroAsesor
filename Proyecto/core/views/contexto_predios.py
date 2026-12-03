@@ -155,7 +155,7 @@ def _farm_next_step(farm, plots, pending=0):
     if without_crop:
         return {
             'key': 'cultivo',
-            'title': f'Asigna un cultivo a «{without_crop.nombre}»',
+            'title': f'Asigna un cultivo a {without_crop.nombre}',
             'text': 'Con el cultivo podrás planificar la siembra y usar las herramientas de cálculo.',
             'cta': 'Asignar cultivo',
             'url': reverse('potrero_edit', kwargs={'predio_pk': farm.pk, 'pk': without_crop.pk}),
@@ -164,7 +164,7 @@ def _farm_next_step(farm, plots, pending=0):
     if unplanned:
         return {
             'key': 'planificacion',
-            'title': f'Define la planificación de «{unplanned.nombre}»',
+            'title': f'Define la planificación de {unplanned.nombre}',
             'text': 'Registra la fecha de siembra y la cosecha prevista.',
             'cta': 'Definir planificación',
             'url': plan_form_url(unplanned, states[unplanned.pk]),
@@ -172,7 +172,7 @@ def _farm_next_step(farm, plots, pending=0):
     first = plots[0]
     return {
         'key': 'decisiones',
-        'title': f'Calcula lo que necesitas para «{first.nombre}»',
+        'title': f'Calcula lo que necesitas para {first.nombre}',
         'text': 'Tu predio ya está planificado: calcula semillas e insumos, o revisa si te alcanza.'
         + ('' if pending else ' Después puedes programar tus labores.'),
         'cta': 'Calcular semillas',
