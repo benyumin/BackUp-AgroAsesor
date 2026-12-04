@@ -1,0 +1,77 @@
+{% extends "body.html" %}
+{% load static %}
+{% block title %}{{ titulo }} · Administración · AgroAsesor{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=2">
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/admin-gestion.js' %}?v=1" defer></script>
+{% endblock %}
+{% block content %}
+    {% include "partials/admin_tabs.html" %}
+    <section class="card adm-confirmar{% if es_eliminar %} is-peligro{% endif %}" aria-labelledby="adm-conf-titulo">
+        <h1 class="page-title" id="adm-conf-titulo">{{ titulo }}</h1>
+        {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+
+        <ul class="adm-confirmar-lista">
+            {% for objeto in objetos %}
+                <li>
+                    <a href="{{ objeto.url }}"><strong>{{ objeto.nombre }}</strong></a>
+                    <span class="muted">{{ objeto.detalle }}</span>
+                    <span class="adm-insignia adm-insignia--apagado">{{ objeto.estado }}</span>
+                </li>
+            {% endfor %}
+            {% if restantes %}<li class="muted">… y {{ restantes }} más</li>{% endif %}
+        </ul>
+        {% if omitidos %}<p class="muted adm-nota">{{ omitidos }} de los que marcaste no se incluye{{ omitidos|pluralize:"n" }}: ya no existe{{ omitidos|pluralize:"n" }} o no se gestiona{{ omitidos|pluralize:"n" }} desde el panel.</p>{% endif %}
+
+        {% if es_eliminar %}
+            <div class="callout is-error" role="alert">
+                <p><strong>Esto no se puede deshacer.</strong></p>
+                {% if impacto %}
+                    <p>Además se borrará todo lo que depende de {% if total == 1 %}este registro{% else %}estos registros{% endif %}:</p>
+                    <ul class="adm-impacto">{% for texto in impacto %}<li>{{ texto }}</li>{% endfor %}</ul>
+                {% else %}
+                    <p>No tiene información asociada: solo se borra {% if total == 1 %}el registro{% else %}los registros{% endif %}.</p>
+                {% endif %}
+                <p>Quedará anotado en el historial quién lo hizo y cuánto se borró.</p>
+            </div>
+        {% elif accion == 'archivar' %}
+            <p>Dejará de aparecer en las listas, mapas, calculadoras y agenda del agricultor. No se borra nada y se puede restaurar cuando quieras.</p>
+        {% elif accion == 'desactivar' %}
+            <p>La persona ya no podrá ingresar. Sus predios, potreros y registros se conservan, y puedes volver a activar la cuenta cuando quieras.</p>
+        {% elif accion == 'retirar' %}
+            <p>Deja de ofrecerse a los agricultores. Las actividades y los cálculos que ya lo usan lo siguen mostrando, y puedes volver a publicarlo.</p>
+        {% endif %}
+
+        <form class="adm-confirmar-form" method="post" action="{{ accion_url }}">
+            {% csrf_token %}
+            {% for pk in ids %}<input type="hidden" name="ids" value="{{ pk }}">{% endfor %}
+            <input type="hidden" name="accion" value="{{ accion }}">
+            <input type="hidden" name="confirmado" value="1">
+            <input type="hidden" name="volver" value="{{ volver_url }}">
+            {% if es_eliminar %}
+                <div class="field">
+                    <label for="adm-escribir">Para confirmar, escribe <strong class="adm-escribir">{{ escribir }}</strong></label>
+                    <input id="adm-escribir" type="text" name="confirmacion" autocomplete="off" autocapitalize="off" spellcheck="false" required data-confirmar-texto="{{ escribir }}">
+                </div>
+            {% endif %}
+            <div class="agro-dialog-actions">
+                <a class="btn-ghost-agro" href="{{ volver_url }}">Cancelar</a>
+                <button class="{{ boton_clase }}" type="submit"{% if es_eliminar %} data-confirmar-boton{% endif %}>{{ boton_texto }}</button>
+            </div>
+        </form>
+
+        {% if alternativa %}
+            <form class="adm-alternativa" method="post" action="{{ accion_url }}">
+                {% csrf_token %}
+                {% for pk in ids %}<input type="hidden" name="ids" value="{{ pk }}">{% endfor %}
+                <input type="hidden" name="accion" value="{{ alternativa.accion }}">
+                <input type="hidden" name="confirmado" value="1">
+                <input type="hidden" name="volver" value="{{ volver_url }}">
+                <p class="muted">¿Prefieres no borrar nada? Se oculta y se puede deshacer.</p>
+                <button class="btn-secondary-agro" type="submit">{{ alternativa.texto }}</button>
+            </form>
+        {% endif %}
+    </section>
+{% endblock %}

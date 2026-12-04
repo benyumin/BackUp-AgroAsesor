@@ -1,0 +1,33 @@
+{% extends "body.html" %}
+{% load static %}
+{% block title %}{{ titulo }} · Administración · AgroAsesor{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=2">
+{% endblock %}
+{% block content %}
+    <div class="page-hero">
+        <div><h1 class="page-title">{{ titulo }}</h1>{% if intro %}<p>{{ intro }}</p>{% endif %}</div>
+        <a class="btn-ghost-agro" href="{{ volver_url }}">Volver</a>
+    </div>
+    {% include "partials/admin_tabs.html" %}
+
+    <form class="card adm-form" method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        {% if sin_tipos %}<div class="alert" role="status">Todavía no hay tipos de insumo. Crea al menos uno (por ejemplo «Semilla») en <a href="{% url 'admin:core_tipoinsumo_changelist' %}">Django Admin</a> para poder guardar productos.</div>{% endif %}
+        {% if grupos %}
+            {% for grupo in grupos %}
+                <details class="adm-grupo"{% if grupo.abierto %} open{% endif %}>
+                    <summary>{{ grupo.titulo }}</summary>
+                    <div class="adm-campos">{% for field in grupo.campos %}{% include "partials/admin_campo.html" %}{% endfor %}</div>
+                </details>
+            {% endfor %}
+        {% else %}
+            <div class="adm-campos">{% for field in form %}{% include "partials/admin_campo.html" %}{% endfor %}</div>
+        {% endif %}
+        <div class="adm-form-acciones">
+            <a class="btn-ghost-agro" href="{{ volver_url }}">Cancelar</a>
+            <button class="btn-primary-agro" type="submit">Guardar</button>
+        </div>
+    </form>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% comment %}Menú «⋯» de una fila del panel de administración. Uso:
+{% include "partials/admin_menu.html" with opciones=fila.menu etiqueta=fila.titulo %}
+Cada opción trae texto, icono y url. Las que se aplican con un clic (restaurar, activar, volver a publicar) llevan «post»
+y se envían como formulario; el resto abre la pantalla de confirmación.{% endcomment %}
+<div class="row-menu adm-menu" data-row-menu>
+    <button type="button"
+            class="row-menu-trigger"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-label="Opciones de {{ etiqueta }}"><span aria-hidden="true">⋯</span></button>
+    <div class="row-menu-list" role="menu">
+        {% for opcion in opciones %}
+            {% if opcion.separador %}
+                <span class="row-menu-sep" role="separator"></span>
+            {% elif opcion.post %}
+                <form class="adm-menu-form" method="post" action="{{ opcion.url }}" role="none">
+                    {% csrf_token %}
+                    <input type="hidden" name="ids" value="{{ opcion.id }}">
+                    <input type="hidden" name="accion" value="{{ opcion.accion }}">
+                    <input type="hidden" name="volver" value="{{ opcion.volver }}">
+                    <button type="submit" class="row-menu-item" role="menuitem"><i data-lucide="{{ opcion.icono }}"></i> {{ opcion.texto }}</button>
+                </form>
+            {% else %}
+                <a class="row-menu-item no-prerender{% if opcion.peligro %} is-danger{% endif %}"
+                   role="menuitem"
+                   href="{{ opcion.url }}"><i data-lucide="{{ opcion.icono }}"></i> {{ opcion.texto }}</a>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>

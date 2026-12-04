@@ -1,0 +1,3 @@
+<nav class="adm-tabs" aria-label="Secciones de administración">
+    {% for tab in tabs %}<a href="{{ tab.url }}"{% if tab.activa %} class="is-active" aria-current="page"{% endif %}>{{ tab.texto }}</a>{% endfor %}
+</nav>

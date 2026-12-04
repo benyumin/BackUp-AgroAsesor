@@ -1,10 +1,23 @@
 """Estadísticas del panel de administración (RF-26), calculadas solo con datos que ya existen."""
 
 from collections import Counter
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.db.models import Count, Q, Sum
+from django.utils import timezone
 
-from .models import ActividadAgricola, CalculoAgricola, Cultivo, Insumo, Potrero, Predio, TemporadaCultivo
+from .models import (
+    ActividadAgricola,
+    Agricultor,
+    CalculoAgricola,
+    Cultivo,
+    Insumo,
+    Potrero,
+    Predio,
+    PredioHistorial,
+    TemporadaCultivo,
+)
 
 
 def _texto(valor):
@@ -75,4 +88,58 @@ def resumen_administrador(limite=5):
         'actividades_pendientes': por_estado.get(ActividadAgricola.Estado.PENDIENTE, 0),
         'actividades_completadas': por_estado.get(ActividadAgricola.Estado.COMPLETADA, 0),
         'actividades_canceladas': por_estado.get(ActividadAgricola.Estado.CANCELADA, 0),
+    }
+
+
+def resumen_gestion(dias_por_vencer=60):
+    """Datos del resumen del panel: lo que requiere atención y los últimos registros. Solo lecturas."""
+    hoy = timezone.localdate()
+    usuarios = get_user_model().objects
+    vigentes = Insumo.objects.filter(vigente=True)
+    sin_predios = (
+        usuarios.filter(is_staff=False, is_active=True)
+        .annotate(n_predios=Count('predios', filter=Q(predios__archivado_en__isnull=True), distinct=True))
+        .filter(n_predios=0)
+    )
+    desde = timezone.now() - timedelta(days=30)
+    por_comuna = Counter()
+    for fila in (
+        Agricultor.objects.filter(user__is_staff=False, user__is_active=True)
+        .exclude(comuna='')
+        .values('comuna')
+        .annotate(cantidad=Count('pk'))
+    ):
+        por_comuna[fila['comuna']] += fila['cantidad']
+    por_cultivo = Counter()
+    for fila in Potrero.objects.filter(cultivo__isnull=False).values('cultivo__nombre').annotate(cantidad=Count('pk')):
+        por_cultivo[fila['cultivo__nombre']] += fila['cantidad']
+    return {
+        'nuevos_usuarios_30_dias': usuarios.filter(is_staff=False, date_joined__gte=desde).count(),
+        'nuevos_predios_30_dias': Predio.objects.filter(creado__gte=desde).count(),
+        'comunas': _ranking(por_comuna, 5),
+        'potreros_por_cultivo': _ranking(por_cultivo, 5),
+        'ultimos_cambios': [
+            {
+                'creado': movimiento.creado,
+                'etiqueta': movimiento.get_accion_display(),
+                'resumen': movimiento.resumen,
+                'quien': (movimiento.usuario.get_full_name() or movimiento.usuario.get_username())
+                if movimiento.usuario_id
+                else 'Sistema',
+            }
+            for movimiento in PredioHistorial.objects.select_related('usuario')[:6]
+        ],
+        'insumos_vigentes': vigentes.count(),
+        'insumos_sin_verificar': vigentes.filter(estado_verificacion='unverified').count(),
+        'insumos_vencidos': vigentes.filter(vigencia_hasta__lt=hoy).count(),
+        'insumos_por_vencer': vigentes.filter(
+            vigencia_hasta__gte=hoy, vigencia_hasta__lte=hoy + timedelta(days=dias_por_vencer)
+        ).count(),
+        'predios_archivados': Predio.todos.filter(archivado_en__isnull=False).count(),
+        'superficie_total_ha': Predio.objects.aggregate(total=Sum('superficie_ha'))['total'] or 0,
+        'potreros_sin_cultivo': Potrero.objects.filter(cultivo__isnull=True).count(),
+        'cuentas_desactivadas': usuarios.filter(is_staff=False, is_active=False).count(),
+        'agricultores_sin_predios': sin_predios.count(),
+        'ultimos_usuarios': list(usuarios.filter(is_staff=False).order_by('-date_joined', '-pk')[:5]),
+        'ultimos_predios': list(Predio.objects.select_related('propietario').order_by('-creado', '-pk')[:5]),
     }
