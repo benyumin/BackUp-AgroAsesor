@@ -2,8 +2,8 @@
 """
 
 from django.contrib import messages
+from django.http import JsonResponse
 from django.shortcuts import redirect
-from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -13,15 +13,11 @@ from .admin_comun import tabs_admin
 from .base import render_page
 
 
-SESION_SALUD = 'panel_admin_salud'
-
-
 @administrador_requerido
 def admin_panel(request):
-    """Resumen: indicadores, pendientes comprobables, actividad, catálogo SAG y estado del sistema."""
+    """Resumen: indicadores, actividad reciente, calidad del catálogo y catálogos oficiales SAG."""
     from .. import panel_resumen as resumen
 
-    salud = request.session.get(SESION_SALUD)
     listas_sag = resumen.catalogo_sag()
     return render_page(
         request,
@@ -29,11 +25,10 @@ def admin_panel(request):
         'admin_panel',
         {
             'indicadores': resumen.indicadores(),
-            'pendientes': resumen.pendientes(),
+            'calidad': resumen.calidad_catalogo(),
             'actividad': resumen.actividad(),
             'listas_sag': listas_sag,
             'sag_importado': resumen.ultima_importacion_sag(listas_sag),
-            'salud': salud,
             'tabs': tabs_admin('resumen'),
         },
     )
@@ -42,15 +37,13 @@ def admin_panel(request):
 @administrador_requerido
 @require_POST
 def admin_comprobar_sistema(request):
-    """Comprueba cada servicio de verdad (botón Comprobar ahora) y guarda el resultado en la sesión."""
+    """Diagnóstico técnico bajo demanda (fuera del Resumen): comprueba cada servicio de verdad, sin credenciales."""
     from ..panel_resumen import comprobar_sistema
 
     resultado = comprobar_sistema()
-    request.session[SESION_SALUD] = {
-        'hora': timezone.localtime(resultado['hora']).strftime('%d-%m-%Y %H:%M'),
-        'servicios': resultado['servicios'],
-    }
-    return redirect(f"{reverse('admin_panel')}#sistema")
+    return JsonResponse(
+        {'hora': timezone.localtime(resultado['hora']).isoformat(), 'servicios': resultado['servicios']}
+    )
 
 
 @administrador_requerido
