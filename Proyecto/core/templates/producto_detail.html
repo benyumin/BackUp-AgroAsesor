@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ product.nombre }} · Ficha técnica · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/productos.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'css/productos.css' %}?v=9">
 {% endblock %}
 {% block content %}
     <div class="page-hero ficha-hero no-print">
@@ -22,7 +22,7 @@
             <p class="print-only sheet-print-title"><strong>{{ product.nombre }}</strong> · AgroAsesor · {{ ficha.subtitulo }}</p>
             {% if status_chips %}
                 <ul class="estado-lista sheet-estados" aria-label="Estado del producto">
-                    {% for chip in status_chips %}<li class="estado-dato estado-dato--{{ chip.tono }}"><i data-lucide="{% if chip.tono == 'ok' %}badge-check{% elif chip.tono == 'aviso' %}clock{% else %}x-circle{% endif %}" aria-hidden="true"></i>{{ chip.texto }}</li>{% endfor %}
+                    {% for chip in status_chips %}<li class="estado-dato estado-dato--{{ chip.tono }}"><i data-lucide="{% if chip.tono == 'ok' %}badge-check{% elif chip.tono == 'aviso' %}clock{% elif chip.tono == 'neutro' %}info{% else %}x-circle{% endif %}" aria-hidden="true"></i>{{ chip.texto }}</li>{% endfor %}
                 </ul>
             {% endif %}
             {# Aviso solo si el producto no se puede usar (cancelado, restringido o no vigente). #}

@@ -4,6 +4,7 @@ from django.core.exceptions import ObjectDoesNotExist
 
 from django.db.models import Q
 
+from .estado_insumo import CON_REGISTROS_SAG, estados
 from .models import (
     Cultivo,
     Insumo,
@@ -263,9 +264,21 @@ def sag_payload(insumo):
     }
 
 
+def _estados_payload(insumo):
+    e = estados(insumo)
+    return {
+        'origin': e['procedencia'],
+        'originLabel': e['procedencia_texto'],
+        'sagStatus': e['sag'],
+        'sagStatusLabel': e['sag_texto'],
+        'sheetStatus': e['ficha'],
+        'sheetLabel': e['ficha_texto'],
+    }
+
+
 def insumo_payload(insumo):
     """Datos de un insumo para las calculadoras y el buscador (misma forma en ``agro-catalog`` y en la búsqueda
-    bajo demanda de ``/productos/buscar/``). Espera ``select_related('tipo', 'cultivo', 'zona', 'registro_sag')``.
+    bajo demanda de ``/productos/buscar/``). Espera ``select_related('tipo', 'cultivo', 'zona', *CON_REGISTROS_SAG)``.
     """
     return {
         'id': str(insumo.pk),
@@ -290,7 +303,8 @@ def insumo_payload(insumo):
         'manufacturer': insumo.fabricante,
         'verificationStatus': insumo.estado_verificacion,
         'verified': insumo.estado_verificacion == 'verified',
-        'sagRegistered': 'sag.gob.cl' in (insumo.fuente_url or ''),
+        # Procedencia y ficha técnica por separado (estado_insumo); requiere CON_REGISTROS_SAG en la consulta.
+        **_estados_payload(insumo),
         'sourceName': insumo.fuente_nombre,
         'sourceUrl': insumo.fuente_url,
         'verifiedAt': insumo.fecha_verificacion.isoformat() if insumo.fecha_verificacion else '',
@@ -363,7 +377,7 @@ def catalog_payload():
     # Los ~750 productos importados de la lista SAG no van en cada página: las calculadoras los buscan bajo demanda.
     insumos = list(
         insumos_del_catalogo()
-        .select_related('tipo', 'cultivo', 'zona', 'registro_sag')
+        .select_related('tipo', 'cultivo', 'zona', *CON_REGISTROS_SAG)
         .order_by('nombre')
     )
     zonas = list(Zona.objects.order_by('nombre'))

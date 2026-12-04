@@ -204,10 +204,7 @@
 
   // ---------- notas ----------
   function productCard(item, crop) {
-    const status =
-      { verified: 'Verificado con fuente', restricted: 'Restringido', cancelled: 'Registro cancelado' }[
-        item.verificationStatus
-      ] || (item.sagRegistered ? 'Registrado en el SAG' : 'Información no verificada');
+    const status = 'Ficha técnica: ' + (item.sheetLabel || 'Pendiente de verificación').toLowerCase();
     const facts = [];
     const add = (label, value) => {
       if (value !== null && value !== undefined && value !== '') facts.push([label, value]);
@@ -240,6 +237,7 @@
     );
     add('Fuente', item.doseSource || item.sourceName);
     add('Verificado el', fmtDate(item.verifiedAt));
+    if (!item.sag && item.sagStatus && item.sagStatus !== 'sin_registro') add('Estado SAG', item.sagStatusLabel);
     if (item.sag) {
       add('Lista SAG orgánica', sagEstado(item).long);
       add('Función declarada (SAG)', item.sag.function);

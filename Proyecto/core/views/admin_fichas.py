@@ -16,6 +16,8 @@ from django.utils import timezone
 from django.utils.http import urlencode
 
 from ..auth import administrador_requerido
+from ..estado_insumo import CON_REGISTROS_SAG, estados
+from ..estado_insumo import insignia as insignia_estado
 from ..models import (
     ActividadAgricola,
     CalculoAgricola,
@@ -516,10 +518,21 @@ def _falta_para_calcular(insumo):
     return 'Falta: ' + ', '.join(faltas)
 
 
-def _bloques_insumo(insumo, hoy):
-    etiquetas = dict(Insumo.ESTADO_VERIFICACION)
+def _bloques_insumo(insumo, hoy, estado):
     vencido = insumo.vigencia_hasta is not None and insumo.vigencia_hasta < hoy
+    ficha_texto = estado['ficha_texto']
+    if estado['faltan']:
+        ficha_texto += f" · falta: {', '.join(estado['faltan'])}"
     bloques = [
+        bloque_datos(
+            'Procedencia y verificación',
+            [
+                ('Procedencia', estado['procedencia_texto']),
+                ('Estado SAG', estado['sag_texto']),
+                ('Ficha técnica', ficha_texto),
+                ('Dosis', estado['dosis_texto']),
+            ],
+        ),
         bloque_datos(
             'Producto',
             [
@@ -532,9 +545,8 @@ def _bloques_insumo(insumo, hoy):
             ],
         ),
         bloque_datos(
-            'Verificación y vigencia',
+            'Fuente y vigencia',
             [
-                ('Estado de la información', etiquetas.get(insumo.estado_verificacion, insumo.estado_verificacion)),
                 ('Fuente', insumo.fuente_nombre, insumo.fuente_url),
                 ('Fecha de verificación', dia(insumo.fecha_verificacion)),
                 ('Etiqueta', 'Ver etiqueta' if insumo.etiqueta_url else '', insumo.etiqueta_url),
@@ -600,7 +612,8 @@ def _bloques_insumo(insumo, hoy):
 
 @administrador_requerido
 def admin_insumo_ficha(request, pk):
-    insumo = get_object_or_404(Insumo.objects.select_related('tipo', 'cultivo', 'zona'), pk=pk)
+    insumo = get_object_or_404(Insumo.objects.select_related('tipo', 'cultivo', 'zona', *CON_REGISTROS_SAG), pk=pk)
+    estado = estados(insumo)
     hoy = timezone.localdate()
     es_semilla = insumo.tipo.nombre.casefold() == 'semilla'
     volver = request.get_full_path()
@@ -610,13 +623,13 @@ def admin_insumo_ficha(request, pk):
         usos.select_related('potrero').order_by('-fecha_programada', '-pk')[:LIMITE_FILAS],
         'Ninguna actividad usa este producto todavía.',
     )
-    bloques = _bloques_insumo(insumo, hoy)
+    bloques = _bloques_insumo(insumo, hoy, estado)
     bloques.append(bloque_tabla('Actividades que lo usan', enc_act, filas_act, vacio_act))
 
     origenes = []
-    if hasattr(insumo, 'registro_sag'):
+    if estado['procedencia'] == 'sag_organica':
         origenes.append(f'Lista de fertilizantes orgánicos del SAG ({dia(insumo.registro_sag.fecha_lista)})')
-    if hasattr(insumo, 'registro_plaguicida'):
+    if estado['procedencia'] == 'sag_plaguicidas':
         origenes.append(
             f'Planilla de plaguicidas del SAG, N° {insumo.registro_plaguicida.numero_sag} '
             f'({dia(insumo.registro_plaguicida.fecha_planilla)})'
@@ -625,7 +638,6 @@ def admin_insumo_ficha(request, pk):
         bloques.append(bloque_datos('Origen oficial', [('Importado desde', ' · '.join(origenes))]))
 
     editar = reverse('admin_semilla_editar' if es_semilla else 'admin_insumo_editar', args=[insumo.pk])
-    etiqueta_verificacion = dict(Insumo.ESTADO_VERIFICACION).get(insumo.estado_verificacion, insumo.estado_verificacion)
     return ficha(
         request,
         'semillas' if es_semilla else 'insumos',
@@ -635,7 +647,12 @@ def admin_insumo_ficha(request, pk):
             'subtitulo': ' · '.join(parte for parte in (insumo.tipo.nombre, insumo.fabricante) if parte),
             'insignias': [
                 insignia('Vigente' if insumo.vigente else 'Retirado', 'ok' if insumo.vigente else 'apagado'),
-                insignia(etiqueta_verificacion, 'ok' if insumo.estado_verificacion == 'verified' else 'aviso'),
+                *(
+                    [insignia(f"SAG {estado['sag_texto'].lower()}", insignia_estado(estado['sag']))]
+                    if estado['procedencia'] != 'manual'
+                    else []
+                ),
+                insignia(estado['ficha_texto'], insignia_estado(estado['ficha'])),
             ],
             'aviso': '' if insumo.vigente else 'Está retirado: ya no se ofrece a los agricultores, pero las actividades y cálculos que lo usaron lo siguen mostrando.',
             'botones': [boton('Editar', editar, 'btn-secondary-agro', 'pencil')],
