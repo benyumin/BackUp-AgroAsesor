@@ -1,11 +1,7 @@
 """Panel de administración propio de AgroAsesor (solo personal) y carga de los cultivos base.
 """
 
-from datetime import date
-from urllib.parse import urlencode
-
 from django.contrib import messages
-from django.contrib.auth import get_user_model
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -27,10 +23,6 @@ def admin_panel(request):
 
     salud = request.session.get(SESION_SALUD)
     listas_sag = resumen.catalogo_sag()
-    categorias = resumen.categorias_con_registros()
-    tipo = request.GET.get('actividad', '')
-    if tipo not in dict(categorias):
-        tipo = ''
     return render_page(
         request,
         'admin.html',
@@ -38,55 +30,10 @@ def admin_panel(request):
         {
             'indicadores': resumen.indicadores(),
             'pendientes': resumen.pendientes(),
-            'actividad': resumen.movimientos({'tipo': tipo}, por_pagina=5)['filas'],
-            'actividad_tipo': tipo,
-            'actividad_categorias': categorias,
+            'actividad': resumen.actividad(),
             'listas_sag': listas_sag,
             'sag_importado': resumen.ultima_importacion_sag(listas_sag),
             'salud': salud,
-            'tabs': tabs_admin('resumen'),
-        },
-    )
-
-
-def _fecha(texto):
-    try:
-        return date.fromisoformat(texto) if texto else None
-    except ValueError:
-        return None
-
-
-@administrador_requerido
-def admin_actividad(request):
-    """Historial completo de movimientos, con búsqueda, filtros por GET y paginación."""
-    from .. import panel_resumen as resumen
-
-    categorias = resumen.categorias_con_registros()
-    g = request.GET
-    tipo = g.get('tipo', '') if g.get('tipo', '') in dict(categorias) else ''
-    usuario = g.get('usuario', '')
-    usuario = int(usuario) if usuario.isdigit() else None
-    desde, hasta = _fecha(g.get('desde', '')), _fecha(g.get('hasta', ''))
-    q = g.get('q', '').strip()[:80]
-    try:
-        pagina = int(g.get('pagina', 1))
-    except ValueError:
-        pagina = 1
-    datos = resumen.movimientos({'tipo': tipo, 'usuario': usuario, 'desde': desde, 'hasta': hasta, 'q': q}, pagina)
-    filtros = {'tipo': tipo, 'usuario': usuario or '', 'desde': desde or '', 'hasta': hasta or '', 'q': q}
-    base = urlencode({k: v for k, v in filtros.items() if v})
-    return render_page(
-        request,
-        'admin_actividad.html',
-        'admin_panel',
-        {
-            **datos,
-            'filtros': filtros,
-            'base_qs': base,
-            'categorias': categorias,
-            'usuarios': get_user_model().objects.order_by('first_name', 'last_name', 'username').only(
-                'pk', 'first_name', 'last_name', 'username'
-            ),
             'tabs': tabs_admin('resumen'),
         },
     )
