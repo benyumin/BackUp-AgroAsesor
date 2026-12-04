@@ -497,6 +497,25 @@ def _bloque_opcional(titulo, pares):
     return bloque if bloque['datos'] else None
 
 
+def _falta_para_calcular(insumo):
+    """Lo que le falta al producto para que su dosis cuente como verificada (Insumo.dosis_con_fuente)."""
+    if insumo.dosis_con_fuente:
+        return 'Listo: dosis verificada con fuente'
+    faltas = [
+        texto
+        for falta, texto in (
+            (not insumo.vigente_en, 'estar vigente'),
+            (insumo.estado_verificacion != 'verified', 'marcar el estado como Verificado con fuente'),
+            (not insumo.fuente_url, 'el enlace de la fuente'),
+            (not (insumo.dosis_hectarea and insumo.dosis_hectarea > 0), 'la dosis por hectárea'),
+            (not insumo.dosis_fuente, 'la fuente de la dosis'),
+            (not insumo.dosis_verificada, 'marcar Dosis verificada con la fuente'),
+        )
+        if falta
+    ]
+    return 'Falta: ' + ', '.join(faltas)
+
+
 def _bloques_insumo(insumo, hoy):
     etiquetas = dict(Insumo.ESTADO_VERIFICACION)
     vencido = insumo.vigencia_hasta is not None and insumo.vigencia_hasta < hoy
@@ -532,6 +551,7 @@ def _bloques_insumo(insumo, hoy):
                 ('Dosis máxima', _cantidad(insumo.dosis_maxima_hectarea, insumo.unidad_dosis_maxima)),
                 ('Dosis verificada con fuente', 'Sí' if insumo.dosis_verificada else 'No'),
                 ('Fuente de la dosis', insumo.dosis_fuente),
+                ('Para usarse en las calculadoras', _falta_para_calcular(insumo)),
             ],
         ),
     ]

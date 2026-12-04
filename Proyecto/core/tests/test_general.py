@@ -352,7 +352,7 @@ class TerrainTests(TestCase):
         self.assertEqual(Cultivo.objects.filter(nombre='Maíz').count(), 0)
         self.user.is_staff = True
         self.user.save()
-        self.assertContains(self.client.get('/panel-admin/'), 'Cargar cultivos base')
+        self.assertNotContains(self.client.get('/panel-admin/'), 'Cargar cultivos base')
         response = self.client.post('/panel-admin/cultivos-base/', follow=True)
         self.assertContains(response, 'cultivos base')
         self.assertTrue(Cultivo.objects.filter(nombre='Maíz').exists())

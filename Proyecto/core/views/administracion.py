@@ -8,10 +8,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ..auth import administrador_requerido
-from ..catalog import (
-    CROP_GROUPS,
-    ensure_base_crops,
-)
+from ..catalog import ensure_base_crops
 from .admin_comun import tabs_admin
 from .base import render_page
 
@@ -36,7 +33,6 @@ def admin_panel(request):
             'listas_sag': resumen.catalogo_sag(),
             'salud': salud,
             'tabs': tabs_admin('resumen'),
-            'base_crops_total': sum(len(names) for _group, names in CROP_GROUPS),
         },
     )
 
