@@ -123,6 +123,7 @@ urlpatterns = [
     path("reportes/", views.reportes, name="reportes"),
     path("panel-admin/", views.admin_panel, name="admin_panel"),
     path("panel-admin/comprobar-sistema/", views.admin_comprobar_sistema, name="admin_comprobar_sistema"),
+    path("panel-admin/actividad/", views.admin_actividad, name="admin_actividad"),
     path("panel-admin/accion/<slug:tipo>/", views.admin_accion, name="admin_accion"),
     path("panel-admin/usuarios/", views.admin_usuarios, name="admin_usuarios"),
     path("panel-admin/usuarios/<int:pk>/", views.admin_usuario_ficha, name="admin_usuario_ficha"),
