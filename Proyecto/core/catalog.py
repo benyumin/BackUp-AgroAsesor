@@ -290,6 +290,7 @@ def insumo_payload(insumo):
         'manufacturer': insumo.fabricante,
         'verificationStatus': insumo.estado_verificacion,
         'verified': insumo.estado_verificacion == 'verified',
+        'sagRegistered': 'sag.gob.cl' in (insumo.fuente_url or ''),
         'sourceName': insumo.fuente_nombre,
         'sourceUrl': insumo.fuente_url,
         'verifiedAt': insumo.fecha_verificacion.isoformat() if insumo.fecha_verificacion else '',

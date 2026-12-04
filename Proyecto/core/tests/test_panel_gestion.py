@@ -226,11 +226,11 @@ class ResumenTests(PanelBase):
             predio=self.predio, usuario=self.ana, accion=PredioHistorial.Accion.CREADO, resumen='Predio creado de prueba.'
         )
         respuesta = self.client.get(reverse('admin_panel'))
-        self.assertContains(respuesta, 'Predio creado de prueba.')
+        self.assertContains(respuesta, 'predio creado')
+        self.assertNotContains(respuesta, 'Predio creado de prueba.')  # sin descripciones largas en el resumen
         self.assertContains(respuesta, reverse('admin_predio_ficha', args=[self.predio.pk]))
         self.assertContains(respuesta, 'se registró')
-        for nombre in ('admin_semilla_nueva', 'admin_insumo_nuevo', 'admin_predio_nuevo', 'admin_potrero_nuevo'):
-            self.assertContains(respuesta, reverse(nombre))
+        self.assertNotContains(respuesta, 'adm-agregar')
         self.assertNotContains(respuesta, 'Herramientas técnicas')
 
     def test_ingreso_de_usuario_aparece_con_hora(self):

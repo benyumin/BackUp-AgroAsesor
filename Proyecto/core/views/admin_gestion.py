@@ -296,7 +296,7 @@ def admin_predios(request):
         filas,
         pagina,
         filtros,
-        [boton('Agregar predio', reverse('admin_predio_nuevo'), 'btn-primary-agro')],
+        [],
         'No hay predios con esos filtros.',
         tipo='predios',
         ocultos=ocultos,

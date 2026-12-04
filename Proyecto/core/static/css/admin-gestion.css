@@ -941,6 +941,7 @@ a.adm-cifra:hover {
 .adm-cols {
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: start;
     gap: 16px;
     margin-bottom: 16px;
 }
@@ -1147,7 +1148,7 @@ a.adm-cifra:hover {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: auto 0 0;
+    margin: 0;
     padding: 10px 14px;
     border-radius: 12px;
     background: #f4f6f8;
@@ -1379,4 +1380,66 @@ a.adm-cifra:hover {
     .adm-cols {
         grid-template-columns: 1fr;
     }
+}
+
+/* Actividad reciente: una línea por movimiento */
+.adm-feed {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.adm-feed li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+}
+
+.adm-feed li:first-child {
+    border-top: 0;
+}
+
+.adm-feed .adm-avatar {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    background: #eef1f4;
+    color: var(--muted);
+    font-size: .7rem;
+}
+
+.adm-feed p {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: .88rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.adm-feed p a,
+.adm-feed p strong {
+    color: var(--green-dark);
+    font-weight: var(--fw-semibold);
+    text-decoration: none;
+}
+
+.adm-feed p span {
+    color: var(--muted);
+}
+
+.adm-feed time {
+    color: var(--muted);
+    font-size: .8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.adm-col {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    min-width: 0;
 }

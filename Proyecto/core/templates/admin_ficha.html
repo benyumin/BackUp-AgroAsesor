@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ titulo }} · Administración · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=9">
 {% endblock %}
 {% block content %}
     <div class="page-hero adm-ficha-hero">
@@ -83,7 +83,7 @@
                             {% for evento in bloque.eventos %}
                                 <li>
                                     <span class="adm-linea-cuando">{{ evento.cuando }}</span>
-                                    <div><strong>{{ evento.etiqueta }}</strong> <span class="muted">· {{ evento.quien }}</span><p>{{ evento.texto }}</p></div>
+                                    <div><strong>{{ evento.etiqueta }}</strong> <span class="muted">· {{ evento.quien }}</span>{% if evento.texto %}<p>{{ evento.texto }}</p>{% endif %}</div>
                                 </li>
                             {% endfor %}
                         </ol>

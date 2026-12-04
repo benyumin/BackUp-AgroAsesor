@@ -214,7 +214,7 @@ def _dia(cuando, hoy):
     return fecha.strftime('%d-%m-%Y')
 
 
-def actividad(limite=12):
+def actividad(limite=6):
     """Últimos movimientos: cambios en predios, cuentas nuevas, ingresos y vínculos con Google, agrupados por día."""
     usuarios = get_user_model().objects
     eventos = []
@@ -224,8 +224,10 @@ def actividad(limite=12):
             url = reverse('admin_potrero_ficha', args=[mov.potrero_id])
         elif mov.predio_id and mov.predio:
             url = reverse('admin_predio_ficha', args=[mov.predio_id])
+        cuenta = mov.accion == 'deleted' and not mov.predio_id and mov.resumen.startswith('Cuenta #')
         eventos.append(
-            {'cuando': mov.creado, 'tipo': mov.get_accion_display(), 'detalle': mov.resumen,
+            {'cuando': mov.creado, 'tipo': 'Eliminó una cuenta' if cuenta else mov.get_accion_display(),
+             'detalle': mov.resumen,
              'quien': _nombre(mov.usuario), 'url': url, 'icono': 'map-pin',
              'clase': 'borrado' if mov.accion in ('deleted', 'plot_deleted') else 'predio'}
         )

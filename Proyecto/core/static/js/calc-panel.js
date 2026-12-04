@@ -207,7 +207,7 @@
     const status =
       { verified: 'Verificado con fuente', restricted: 'Restringido', cancelled: 'Registro cancelado' }[
         item.verificationStatus
-      ] || 'Información no verificada';
+      ] || (item.sagRegistered ? 'Registrado en el SAG' : 'Información no verificada');
     const facts = [];
     const add = (label, value) => {
       if (value !== null && value !== undefined && value !== '') facts.push([label, value]);
