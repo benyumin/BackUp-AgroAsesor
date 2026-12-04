@@ -2,97 +2,87 @@
 {% load static %}
 {% block title %}Centro de administración · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=9">
+    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=10">
 {% endblock %}
 {% block content %}
     <div class="adm-hero">
         <div>
             <h1 class="page-title">Centro de administración</h1>
-            <p>Lo que hay que corregir, lo último que pasó y cómo están los servicios.</p>
+            <p>Estado general de AgroAsesor: uso, cambios recientes y calidad del catálogo.</p>
         </div>
     </div>
     {% include "partials/admin_tabs.html" %}
 
-    <div class="adm-cifras">
-        <a class="adm-cifra" href="{% url 'admin_usuarios' %}"><span class="adm-cifra-top"><span class="adm-cifra-ico"><i data-lucide="users" aria-hidden="true"></i></span>Agricultores</span><span class="adm-cifra-valor"><strong>{{ indicadores.agricultores }}</strong>{{ indicadores.agricultores_activos }} activo{{ indicadores.agricultores_activos|pluralize }}</span></a>
-        <a class="adm-cifra" href="{% url 'admin_predios' %}"><span class="adm-cifra-top"><span class="adm-cifra-ico"><i data-lucide="map-pin" aria-hidden="true"></i></span>Predios</span><span class="adm-cifra-valor"><strong>{{ indicadores.predios }}</strong>vigentes</span></a>
-        <a class="adm-cifra" href="{% url 'admin_potreros' %}"><span class="adm-cifra-top"><span class="adm-cifra-ico"><i data-lucide="layers" aria-hidden="true"></i></span>Potreros</span><span class="adm-cifra-valor"><strong>{{ indicadores.potreros }}</strong>{{ indicadores.potreros_con_cultivo }} con cultivo</span></a>
-        <a class="adm-cifra" href="{% url 'admin_insumos' %}"><span class="adm-cifra-top"><span class="adm-cifra-ico"><i data-lucide="package" aria-hidden="true"></i></span>Catálogo vigente</span><span class="adm-cifra-valor"><strong>{{ indicadores.catalogo }}</strong>insumos y semillas</span></a>
+    <div class="adm-cifras adm-kpis">
+        <a class="adm-cifra" href="{% url 'admin_usuarios' %}"><span class="adm-cifra-top"><span class="adm-cifra-ico"><i data-lucide="users" aria-hidden="true"></i></span>Agricultores activos</span><strong>{{ indicadores.agricultores_activos }}</strong></a>
+        <a class="adm-cifra" href="{% url 'admin_predios' %}"><span class="adm-cifra-top"><span class="adm-cifra-ico"><i data-lucide="map-pin" aria-hidden="true"></i></span>Predios registrados</span><strong>{{ indicadores.predios }}</strong></a>
+        <a class="adm-cifra" href="{% url 'admin_potreros' %}"><span class="adm-cifra-top"><span class="adm-cifra-ico"><i data-lucide="layers" aria-hidden="true"></i></span>Potreros registrados</span><strong>{{ indicadores.potreros }}</strong></a>
+        {% if indicadores.superficie %}<a class="adm-cifra" href="{% url 'admin_predios' %}"><span class="adm-cifra-top"><span class="adm-cifra-ico"><i data-lucide="ruler" aria-hidden="true"></i></span>Superficie total</span><strong>{{ indicadores.superficie|floatformat:"1g" }} <small>ha</small></strong></a>{% endif %}
+        <a class="adm-cifra" href="{% url 'admin_insumos' %}"><span class="adm-cifra-top"><span class="adm-cifra-ico"><i data-lucide="package" aria-hidden="true"></i></span>Productos del catálogo</span><strong>{{ indicadores.catalogo }}</strong></a>
     </div>
 
-    <div class="adm-cols">
-        <div class="adm-col">
-        <section class="adm-panel" aria-labelledby="adm-pendientes">
-            <div class="adm-panel-head">
-                <div><h2 id="adm-pendientes">Pendientes</h2><p>Problemas comprobados en los datos, ordenados por gravedad.</p></div>
-                <span class="adm-resumen"><span class="adm-pill {% if pendientes.errores %}is-error{% else %}is-ok{% endif %}">{{ pendientes.errores }} error{{ pendientes.errores|pluralize:"es" }}</span>{% if pendientes.incompletos %}<span class="adm-pill is-incompleto">{{ pendientes.incompletos }} incompleto{{ pendientes.incompletos|pluralize }}</span>{% endif %}</span>
-            </div>
-            <ul class="adm-hallazgos">
-                {% for h in pendientes.hallazgos %}{% if h.nivel != 'no_documentado' %}
-                    <li class="adm-hallazgo is-{{ h.nivel }}">
-                        <details>
-                            <summary>
-                                <span class="adm-hallazgo-txt"><strong>{{ h.titulo }}</strong><span>{{ h.explicacion }}</span></span>
-                                <span class="adm-pill is-{{ h.nivel }}">{{ h.cantidad }}</span>
-                                <i data-lucide="chevron-right" aria-hidden="true"></i>
-                            </summary>
-                            <ul class="adm-ejemplos">{% for texto, url in h.ejemplos %}<li><a href="{{ url }}">{{ texto }}</a></li>{% endfor %}</ul>
-                            {% if h.url_lista and h.cantidad > h.ejemplos|length %}<a class="adm-link" href="{{ h.url_lista }}">Ver los {{ h.cantidad }} →</a>{% endif %}
-                        </details>
-                    </li>
-                {% endif %}{% endfor %}
-                {% if not pendientes.errores %}
-                    <li class="adm-ok"><i data-lucide="shield-check" aria-hidden="true"></i>Sin errores en superficies, fechas, vigencias ni cultivos.</li>
-                {% endif %}
-            </ul>
-            {% for h in pendientes.hallazgos %}{% if h.nivel == 'no_documentado' %}
-                <p class="adm-info"><i data-lucide="info" aria-hidden="true"></i><span>{{ h.cantidad }} {{ h.titulo|lower }} (informativo).</span><a class="adm-link" href="{{ h.url_lista }}">Ver</a></p>
-            {% endif %}{% endfor %}
-        </section>
+    <div class="adm-fila">
         <section class="adm-panel" aria-labelledby="adm-actividad">
-            <div class="adm-panel-head"><div><h2 id="adm-actividad">Actividad reciente</h2></div></div>
+            <div class="adm-panel-head"><div><h2 id="adm-actividad">Actividad reciente</h2><p>Últimos cambios en predios, potreros y cuentas.</p></div></div>
             {% if actividad %}
                 <ul class="adm-feed">
                     {% for e in actividad %}
                         <li>
-                            <span class="adm-avatar">{{ e.iniciales }}</span>
-                            <p>{% if e.url %}<a href="{{ e.url }}">{{ e.quien }}</a>{% else %}<strong>{{ e.quien }}</strong>{% endif %} <span>{{ e.tipo|lower }}</span></p>
-                            <time datetime="{{ e.cuando|date:'c' }}">{% if e.dia == 'Hoy' %}{{ e.hora }}{% else %}{{ e.dia }}{% endif %}</time>
+                            <span class="adm-feed-ico"><i data-lucide="{{ e.icono }}" aria-hidden="true"></i></span>
+                            <div class="adm-feed-txt">
+                                <p>{{ e.accion }} {% if e.objeto %}{% if e.url %}<a href="{{ e.url }}">{{ e.objeto }}</a>{% else %}<strong>{{ e.objeto }}</strong>{% endif %}{% endif %}</p>
+                                <span>{{ e.quien }}</span>
+                            </div>
+                            <time datetime="{{ e.cuando|date:'c' }}">{{ e.cuando|date:"d-m-Y" }}<small>{{ e.cuando|date:"H:i" }}</small></time>
                         </li>
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="adm-vacio">Todavía no hay actividad registrada.</p>
+                <p class="adm-vacio">Todavía no hay cambios registrados.</p>
             {% endif %}
         </section>
-        </div>
-        <div class="adm-col">
-        <section class="adm-panel" id="sistema" aria-labelledby="adm-sistema">
-            <div class="adm-panel-head">
-                <div><h2 id="adm-sistema">Estado del sistema</h2><p>{% if salud %}Última comprobación: {{ salud.hora }}{% else %}Aún no se comprueba en esta sesión{% endif %}</p></div>
-                <form method="post" action="{% url 'admin_comprobar_sistema' %}">{% csrf_token %}<button class="adm-btn-borde" type="submit"><i data-lucide="refresh-cw" aria-hidden="true"></i>Comprobar</button></form>
-            </div>
-            {% if salud %}
-                <ul class="adm-servicios">
-                    {% for s in salud.servicios %}
-                        <li class="is-{{ s.estado }}"><i aria-hidden="true"></i><span>{{ s.nombre }}</span><span class="adm-estado">{% if s.estado == 'ok' %}Responde{% if s.ms is not None %} · {{ s.ms }} ms{% endif %}{% elif s.estado == 'error' %}No responde ({{ s.detalle }}){% elif s.estado == 'configurado' %}Configurado{% else %}{{ s.detalle }}{% endif %}</span></li>
+
+        <section class="adm-panel" aria-labelledby="adm-calidad">
+            <div class="adm-panel-head"><div><h2 id="adm-calidad">Calidad del catálogo</h2><p>Solo lo que requiere revisión.</p></div></div>
+            {% if calidad.hallazgos %}
+                <ul class="adm-hallazgos">
+                    {% for h in calidad.hallazgos %}
+                        <li class="adm-hallazgo is-{{ h.nivel }}">
+                            <details>
+                                <summary>
+                                    <span class="adm-hallazgo-txt"><strong>{{ h.titulo }}</strong><span>{{ h.explicacion }}</span></span>
+                                    <span class="adm-pill is-{{ h.nivel }}">{{ h.cantidad }}</span>
+                                    <i data-lucide="chevron-right" aria-hidden="true"></i>
+                                </summary>
+                                <ul class="adm-ejemplos">{% for texto, url in h.ejemplos %}<li><a href="{{ url }}">{{ texto }}</a></li>{% endfor %}</ul>
+                                {% if h.cantidad > h.ejemplos|length %}<a class="adm-link" href="{{ h.url_lista }}">Ver los {{ h.cantidad }} →</a>{% endif %}
+                            </details>
+                        </li>
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="adm-vacio">Comprobar llama de verdad a la base de datos, la API, el clima y el servidor de correo. No se muestran claves ni contraseñas.</p>
+                <p class="adm-ok"><i data-lucide="shield-check" aria-hidden="true"></i>El catálogo no tiene productos por revisar.</p>
+            {% endif %}
+            {% if calidad.sag_sin_dosis %}
+                <p class="adm-info"><i data-lucide="info" aria-hidden="true"></i><span><strong>Informativo:</strong> {{ calidad.sag_sin_dosis }} productos SAG no tienen dosis publicada en la lista oficial. No es un error.</span></p>
             {% endif %}
         </section>
-        <section class="adm-panel" aria-labelledby="adm-sag">
-            <div class="adm-panel-head"><div><h2 id="adm-sag">Catálogo SAG</h2><p>{% if sag_importado %}Listas oficiales importadas el {{ sag_importado|date:"d-m-Y" }}{% else %}Aún no se importan las listas oficiales{% endif %}</p></div></div>
-            <ul class="adm-sag">
-                {% for lista in listas_sag %}
-                    <li>
-                        <span><strong>{{ lista.nombre }}</strong><small>{% if lista.fecha %}Lista del {{ lista.fecha|date:"d-m-Y" }}{% elif lista.fecha_texto %}Actualización {{ lista.fecha_texto|lower }}{% else %}Sin importar{% endif %}</small></span>
-                        <span class="adm-sag-n"><strong>{{ lista.vigentes }}</strong><small>vigentes · {{ lista.retirados }} retirado{{ lista.retirados|pluralize }}</small></span>
-                    </li>
-                {% endfor %}
-            </ul>
-        </section>
-        </div>
     </div>
+
+    <section class="adm-panel" aria-labelledby="adm-sag">
+        <div class="adm-panel-head"><div><h2 id="adm-sag">Catálogos oficiales SAG</h2><p>{% if sag_importado %}Última importación: {{ sag_importado|date:"d-m-Y" }}{% else %}Aún no se importan las listas oficiales{% endif %}</p></div></div>
+        <div class="adm-sag">
+            {% for lista in listas_sag %}
+                <article>
+                    <h3>{{ lista.nombre }}</h3>
+                    <strong>{{ lista.total }}</strong><span class="adm-sag-unidad">registros</span>
+                    <dl>
+                        <div><dt>Vigentes</dt><dd>{{ lista.vigentes }}</dd></div>
+                        <div><dt>Retirados</dt><dd>{{ lista.retirados }}</dd></div>
+                        <div><dt>Actualización</dt><dd>{% if lista.fecha %}{{ lista.fecha|date:"d-m-Y" }}{% elif lista.fecha_texto %}{{ lista.fecha_texto|capfirst }}{% else %}Sin importar{% endif %}</dd></div>
+                    </dl>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
 {% endblock %}
