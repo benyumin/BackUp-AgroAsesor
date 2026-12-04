@@ -14,7 +14,7 @@ from io import BytesIO
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from core.models import CalculoAgricola, Cultivo, Insumo, Potrero, Predio, ReferenciaAgronomica, TipoInsumo, Zona
+from core.models import CalculoAgricola, Cultivo, Insumo, Potrero, Predio, TipoInsumo
 from core.pdf.base import numero
 
 try:
@@ -146,24 +146,6 @@ class OtrosInformesTests(Base):
             texto, _ = texto_pdf(self.client.get('/reportes/?tipo=calculos&formato=pdf').content)
             for esperado in ('Cálculos guardados', 'Filtros aplicados', 'Potrero chico', '× 0,1496 ha'):
                 self.assertIn(esperado, texto)
-
-    def test_calendario_en_pdf(self):
-        zona = Zona.objects.create(nombre='Melipilla')
-        referencia = ReferenciaAgronomica.objects.create(
-            cultivo=self.trigo, zona=zona, siembra_inicio_mes=5, siembra_fin_mes=7, cosecha_inicio_mes=12,
-            cosecha_fin_mes=1,
-        )
-        self.assertPdf(self.client.get(f'/calendario/referencias/{referencia.pk}/pdf/?anio=2026'),
-                       'agroasesor-calendario-trigo-2026.pdf')
-        if PdfReader:
-            texto, _ = texto_pdf(self.client.get(f'/calendario/referencias/{referencia.pk}/pdf/?anio=2026').content)
-            self.assertIn('Calendario de siembra · Trigo', texto)
-            self.assertIn('sin fuente verificada', texto)
-        html = self.client.get('/calendario/').content.decode()
-        self.assertIn('data-pdf-url="/calendario/referencias/0/pdf/"', html)
-        referencia.estado = ReferenciaAgronomica.Estado.RETIRADA
-        referencia.save(update_fields=['estado'])
-        self.assertEqual(self.client.get(f'/calendario/referencias/{referencia.pk}/pdf/').status_code, 404)
 
     def test_ficha_de_producto_en_pdf(self):
         producto = Insumo.objects.create(nombre='Semilla de trigo', tipo=TipoInsumo.objects.create(nombre='Semilla'),

@@ -21,7 +21,6 @@ from ..models import (
     Predio,
     PredioHistorial,
     Potrero,
-    ReferenciaAgronomica,
     TemporadaCultivo,
     TipoInsumo,
     Zona,
@@ -1657,267 +1656,6 @@ class ActividadAgricolaTests(TestCase):
         self.assertEqual(activity.estado, ActividadAgricola.Estado.PENDIENTE)
 
 
-class AgronomicCalendarTests(TestCase):
-    def setUp(self):
-        self.user = User.objects.create_user(
-            username='calendar-user',
-            email='calendar@example.com',
-            password=PASSWORD,
-        )
-        self.client.force_login(self.user)
-        self.crop = Cultivo.objects.create(nombre='Trigo de prueba')
-        self.zone = Zona.objects.create(nombre='Zona de prueba')
-
-    def create_reference(self, **values):
-        data = {
-            'cultivo': self.crop,
-            'zona': self.zone,
-            'siembra_inicio_mes': 2,
-            'siembra_inicio_dia': 1,
-            'siembra_fin_mes': 2,
-            'siembra_fin_dia': 10,
-            'cosecha_inicio_mes': 7,
-            'cosecha_inicio_dia': 1,
-            'cosecha_fin_mes': 8,
-            'cosecha_fin_dia': 31,
-            'duracion_ciclo_dias': 120,
-            'institucion_fuente': 'Institución técnica',
-            'documento_fuente': 'Manual agronómico',
-            'url_fuente': 'https://example.org/manual',
-            'fecha_consulta_fuente': '2026-10-01',
-            'estado': ReferenciaAgronomica.Estado.VERIFICADA,
-        }
-        data.update(values)
-        return ReferenciaAgronomica.objects.create(**data)
-
-    def evaluate(self, **values):
-        return self.client.post(
-            '/calendario/evaluar/',
-            data=json.dumps(
-                {
-                    'evaluation': 'sowing',
-                    'crop_id': self.crop.pk,
-                    'zone_id': self.zone.pk,
-                    'proposed_date': '2026-02-05',
-                    **values,
-                }
-            ),
-            content_type='application/json',
-        )
-
-    def test_calendar_without_own_zone_opens_the_zone_with_most_windows(self):
-        zone_a = Zona.objects.create(nombre='Zona A')
-        zone_b = Zona.objects.create(nombre='Zona B')
-        # 'Zona de prueba' tiene 1 ventana, 'Zona B' tiene 2 y 'Zona A' ninguna.
-        self.create_reference()
-        self.create_reference(zona=zone_b)
-        self.create_reference(zona=zone_b, variedad='Otra')
-        response = self.client.get('/calendario/')
-        self.assertEqual(response.context['calendar_default_zone'], zone_b.pk)
-        # Una zona indicada en la URL sigue teniendo prioridad.
-        self.assertEqual(
-            self.client.get(f'/calendario/?zone={zone_a.pk}').context['calendar_default_zone'],
-            zone_a.pk,
-        )
-        # Con la misma cantidad de ventanas gana la primera por nombre.
-        self.create_reference(zona=zone_a)
-        self.create_reference(zona=zone_a, variedad='Otra')
-        response = self.client.get('/calendario/')
-        self.assertEqual(response.context['calendar_default_zone'], zone_a.pk)
-
-
-    def test_calendar_marks_unverified_references_and_ignores_invalid_filters(self):
-        self.create_reference()
-        response = self.client.get('/calendario/')
-        self.assertFalse(response.context['calendar_has_unverified'])
-        self.assertNotContains(response, 'sin fuente verificada')
-        self.create_reference(
-            variedad='Sin fuente',
-            estado=ReferenciaAgronomica.Estado.BORRADOR,
-            institucion_fuente='',
-            documento_fuente='',
-            url_fuente='',
-            fecha_consulta_fuente=None,
-        )
-        response = self.client.get('/calendario/?crop=abc&zone=xyz&year=zzz')
-        self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.context['calendar_has_unverified'])
-        self.assertContains(response, 'sin fuente verificada')
-        self.assertEqual(response.context['calendar_selected_crop'], '')
-        self.assertEqual(response.context['calendar_default_zone'], self.zone.pk)
-        self.assertEqual(response.context['calendar_current_year'], timezone.localdate().year)
-
-    def test_missing_verified_reference_returns_insufficient_information(self):
-        response = self.evaluate()
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()['status'], 'insufficient')
-        self.assertIsNone(response.json()['source'])
-
-    def test_sowing_window_classifies_inside_near_and_outside_using_the_default_margin(self):
-        self.create_reference()
-        cases = [
-            ('2026-02-05', 'within'),
-            ('2026-01-17', 'near'),
-            ('2026-01-16', 'outside'),
-        ]
-        for proposed_date, expected_status in cases:
-            with self.subTest(proposed_date=proposed_date):
-                response = self.evaluate(proposed_date=proposed_date)
-                self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.json()['status'], expected_status)
-                self.assertEqual(response.json()['margin_days'], 15)
-                self.assertEqual(response.json()['source']['institution'], 'Institución técnica')
-
-    def test_sowing_window_crossing_calendar_year_is_classified_correctly(self):
-        self.create_reference(
-            siembra_inicio_mes=11,
-            siembra_inicio_dia=20,
-            siembra_fin_mes=2,
-            siembra_fin_dia=10,
-        )
-        response = self.evaluate(proposed_date='2027-01-15')
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()['status'], 'within')
-
-    def test_variety_specific_reference_is_preferred_over_general_reference(self):
-        self.create_reference(institucion_fuente='Fuente general')
-        self.create_reference(
-            variedad='Línea A',
-            institucion_fuente='Fuente de variedad',
-            siembra_inicio_mes=3,
-            siembra_inicio_dia=1,
-            siembra_fin_mes=3,
-            siembra_fin_dia=10,
-        )
-        response = self.evaluate(
-            variety='Línea A',
-            proposed_date='2026-03-05',
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()['status'], 'within')
-        self.assertEqual(response.json()['source']['institution'], 'Fuente de variedad')
-
-    def test_harvest_compares_window_and_documented_cycle(self):
-        reference = self.create_reference()
-        response = self.client.post(
-            '/calendario/evaluar/',
-            data=json.dumps(
-                {
-                    'evaluation': 'harvest',
-                    'crop_id': self.crop.pk,
-                    'zone_id': self.zone.pk,
-                    'sowing_date': '2026-03-01',
-                    'proposed_date': '2026-07-01',
-                }
-            ),
-            content_type='application/json',
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()['status'], 'within')
-        self.assertEqual(response.json()['expected_cycle_days'], reference.duracion_ciclo_dias)
-        self.assertEqual(response.json()['elapsed_days'], 122)
-        self.assertIn('madurez real', response.json()['disclaimer'])
-
-    def test_harvest_reports_near_and_cycle_outside_states(self):
-        self.create_reference()
-        base_payload = {
-            'evaluation': 'harvest',
-            'crop_id': self.crop.pk,
-            'zone_id': self.zone.pk,
-            'sowing_date': '2026-03-01',
-        }
-        near = self.client.post(
-            '/calendario/evaluar/',
-            data=json.dumps({**base_payload, 'proposed_date': '2026-06-16'}),
-            content_type='application/json',
-        )
-        self.assertEqual(near.status_code, 200)
-        self.assertEqual(near.json()['status'], 'near')
-        outside_cycle = self.client.post(
-            '/calendario/evaluar/',
-            data=json.dumps({**base_payload, 'proposed_date': '2026-08-31'}),
-            content_type='application/json',
-        )
-        self.assertEqual(outside_cycle.status_code, 200)
-        self.assertEqual(outside_cycle.json()['status'], 'outside')
-
-    def test_harvest_rejects_invalid_order_and_endpoint_requires_login_and_post(self):
-        self.create_reference()
-        invalid_order = self.client.post(
-            '/calendario/evaluar/',
-            data=json.dumps(
-                {
-                    'evaluation': 'harvest',
-                    'crop_id': self.crop.pk,
-                    'zone_id': self.zone.pk,
-                    'sowing_date': '2026-07-01',
-                    'proposed_date': '2026-03-01',
-                }
-            ),
-            content_type='application/json',
-        )
-        self.assertEqual(invalid_order.status_code, 400)
-        self.assertContains(invalid_order, 'no puede ser anterior', status_code=400)
-
-        self.assertEqual(self.client.get('/calendario/evaluar/').status_code, 405)
-        self.client.logout()
-        self.assertEqual(self.client.post('/calendario/evaluar/').status_code, 302)
-
-    def test_reference_requires_complete_valid_windows_and_source_when_verified(self):
-        reference = ReferenciaAgronomica(
-            cultivo=self.crop,
-            zona=self.zone,
-            siembra_inicio_mes=2,
-            siembra_inicio_dia=30,
-        )
-        with self.assertRaises(ValidationError):
-            reference.full_clean()
-
-        incomplete_source = ReferenciaAgronomica(
-            cultivo=self.crop,
-            zona=self.zone,
-            estado=ReferenciaAgronomica.Estado.VERIFICADA,
-        )
-        with self.assertRaises(ValidationError):
-            incomplete_source.full_clean()
-
-    def test_evaluator_rejects_non_json_and_invalid_catalog_ids(self):
-        self.assertEqual(
-            self.client.post('/calendario/evaluar/', {'evaluation': 'sowing'}).status_code,
-            415,
-        )
-        response = self.client.post(
-            '/calendario/evaluar/',
-            data=json.dumps(
-                {
-                    'evaluation': 'sowing',
-                    'crop_id': 99999,
-                    'zone_id': self.zone.pk,
-                    'proposed_date': '2026-02-05',
-                }
-            ),
-            content_type='application/json',
-        )
-        self.assertEqual(response.status_code, 400)
-
-    def test_evaluation_endpoint_enforces_csrf(self):
-        client = Client(enforce_csrf_checks=True)
-        client.force_login(self.user)
-        response = client.post(
-            '/calendario/evaluar/',
-            data=json.dumps(
-                {
-                    'evaluation': 'sowing',
-                    'crop_id': self.crop.pk,
-                    'zone_id': self.zone.pk,
-                    'proposed_date': '2026-02-05',
-                }
-            ),
-            content_type='application/json',
-        )
-        self.assertEqual(response.status_code, 403)
-
-
 class TemporadaCultivoTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -2116,16 +1854,6 @@ from datetime import date as _date
 from core.tests.estilos import css_predios
 
 
-def _verified_source():
-    return dict(
-        institucion_fuente='Institución de prueba',
-        documento_fuente='Documento de prueba',
-        url_fuente='https://example.org/prueba',
-        fecha_consulta_fuente=_date(2026, 10, 1),
-        estado=ReferenciaAgronomica.Estado.VERIFICADA,
-    )
-
-
 class IntegrationBase(TestCase):
     def setUp(self):
         self.user = User.objects.create_user('owner', email='owner@example.com', password=PASSWORD)
@@ -2259,117 +1987,6 @@ class CropAssignmentTests(IntegrationBase):
         self.assertContains(response, 'id="crop-dialog"')
         self.assertEqual(self.client.get(f'/predios/?potrero={self.other_plot.pk}').status_code, 404)
         self.assertEqual(self.client.get(f'/api/potreros/{self.other_plot.pk}/').status_code, 404)
-
-
-class CalendarIntegrationTests(IntegrationBase):
-    def setUp(self):
-        super().setUp()
-        self.ref = ReferenciaAgronomica.objects.create(
-            cultivo=self.maize,
-            zona=self.zone,
-            siembra_inicio_mes=9,
-            siembra_inicio_dia=15,
-            siembra_fin_mes=11,
-            siembra_fin_dia=30,
-            cosecha_inicio_mes=3,
-            cosecha_inicio_dia=1,
-            cosecha_fin_mes=5,
-            cosecha_fin_dia=15,
-            duracion_ciclo_dias=170,
-            **_verified_source(),
-        )
-        ReferenciaAgronomica.objects.create(
-            cultivo=self.wheat,
-            zona=self.zone2,
-            variedad='Invernal',
-            siembra_inicio_mes=5,
-            siembra_inicio_dia=1,
-            siembra_fin_mes=7,
-            siembra_fin_dia=15,
-            **_verified_source(),
-        )
-
-    def evaluate(self, **payload):
-        return self.post_json('/calendario/evaluar/', payload)
-
-    def test_calendar_sends_all_zones_and_references(self):
-        response = self.client.get('/calendario/')
-        self.assertEqual(response.status_code, 200)
-        crops = {item['crop'] for item in response.context['calendar_references']}
-        self.assertEqual(crops, {'Maíz prueba', 'Trigo prueba'})
-        sent = [
-            {'cropId': item['cropId'], 'zoneId': item['zoneId'], 'variety': item['variety']}
-            for item in response.context['calendar_references']
-        ]
-        self.assertIn({'cropId': self.wheat.pk, 'zoneId': self.zone2.pk, 'variety': 'Invernal'}, sent)
-        self.assertEqual([zone.pk for zone in response.context['calendar_zones']], [self.zone.pk, self.zone2.pk])
-        self.assertEqual(response.context['calendar_default_zone'], self.zone.pk)
-        for marker in ('id="cal-board"', 'id="cal-detail"', 'id="zone"', 'id="crop-filter"', 'id="year"'):
-            self.assertContains(response, marker)
-
-    def test_year_specific_reference_has_priority(self):
-        ReferenciaAgronomica.objects.create(
-            cultivo=self.maize,
-            zona=self.zone,
-            anio_referencia=2027,
-            siembra_inicio_mes=10,
-            siembra_inicio_dia=20,
-            siembra_fin_mes=10,
-            siembra_fin_dia=31,
-            **_verified_source(),
-        )
-        within_recurring = self.evaluate(
-            evaluation='sowing', crop_id=self.maize.pk, zone_id=self.zone.pk, proposed_date='2026-10-01'
-        )
-        self.assertEqual(within_recurring.json()['status'], 'within')
-        specific = self.evaluate(
-            evaluation='sowing', crop_id=self.maize.pk, zone_id=self.zone.pk, proposed_date='2027-10-10'
-        )
-        self.assertEqual(specific.json()['status'], 'near')
-        self.assertEqual(specific.json()['reference_context']['year'], 2027)
-
-    def test_harvest_across_years_and_leap_year(self):
-        normal = self.evaluate(
-            evaluation='harvest',
-            crop_id=self.maize.pk,
-            zone_id=self.zone.pk,
-            sowing_date='2026-10-01',
-            proposed_date='2027-03-20',
-        ).json()
-        leap = self.evaluate(
-            evaluation='harvest',
-            crop_id=self.maize.pk,
-            zone_id=self.zone.pk,
-            sowing_date='2027-10-01',
-            proposed_date='2028-03-19',
-        ).json()
-        self.assertEqual(normal['elapsed_days'], 170)
-        self.assertEqual(leap['elapsed_days'], 170)
-        self.assertEqual(normal['status'], 'within')
-        self.assertEqual(normal['sowing_date'], '2026-10-01')
-
-    def test_harvest_without_documented_cycle_uses_window_only_and_insufficient_without_data(self):
-        self.ref.duracion_ciclo_dias = None
-        self.ref.save()
-        result = self.evaluate(
-            evaluation='harvest',
-            crop_id=self.maize.pk,
-            zone_id=self.zone.pk,
-            sowing_date='2026-10-01',
-            proposed_date='2027-04-01',
-        ).json()
-        self.assertEqual(result['status'], 'within')
-        self.assertIsNone(result['expected_cycle_days'])
-        self.assertIn('no documenta la duración', result['explanation'])
-        none = self.evaluate(
-            evaluation='harvest',
-            crop_id=self.wheat.pk,
-            zone_id=self.zone.pk,
-            sowing_date='2026-05-01',
-            proposed_date='2026-12-01',
-        ).json()
-        self.assertEqual(none['status'], 'insufficient')
-        self.assertNotIn('100', none['explanation'])
 
 
 class DecisionCenterIntegrationTests(IntegrationBase):
@@ -2569,20 +2186,6 @@ class CatalogImportCommandTests(TestCase):
         call_command('importar_catalogo', path, '--aplicar', stdout=open(os.devnull, 'w', encoding='utf-8'))
         self.assertTrue(Cultivo.objects.filter(nombre='Cultivo import').exists())
 
-    def test_verified_reference_without_source_rolls_back_everything(self):
-        from django.core.management.base import CommandError
-
-        path = self.write(
-            {
-                'zonas': [{'nombre': 'Z'}],
-                'cultivos': [{'nombre': 'C'}],
-                'referencias': [{'cultivo': 'C', 'zona': 'Z', 'estado': 'verified'}],
-            }
-        )
-        with self.assertRaises(CommandError):
-            call_command('importar_catalogo', path, '--aplicar', stdout=open(os.devnull, 'w', encoding='utf-8'))
-        self.assertFalse(Zona.objects.filter(nombre='Z').exists())
-
     def test_template_has_no_agronomic_values(self):
         import tempfile
 
@@ -2740,8 +2343,6 @@ class CatalogCsvAndUsoTests(TestCase):
             'zonas.csv': 'nombre;descripcion\nZona TEST;solo pruebas\n',
             'cultivos.csv': 'nombre;densidad_siembra;unidad_siembra\nCultivo TEST;1,5;kg\n',
             'insumos.csv': 'nombre;tipo;dosis_hectarea;unidad_dosis\nInsumo TEST;Fungicida;2,5;L/ha\n',
-            'calendario.csv': 'cultivo;zona;siembra_inicio_mes;siembra_inicio_dia;siembra_fin_mes;siembra_fin_dia\nCultivo TEST;Zona TEST;9;1;11;30\n',
-            'rendimientos.csv': 'cultivo;zona;rendimiento_ton_ha\nCultivo TEST;Zona TEST;12,5\n',
         }
 
     def test_base_categories_load_without_duplicates(self):
@@ -2751,7 +2352,7 @@ class CatalogCsvAndUsoTests(TestCase):
         self.assertTrue({'Fertilizante', 'Herbicida', 'Fungicida', 'Insecticida', 'Acaricida', 'Otros'} <= names)
         self.assertEqual(TipoInsumo.objects.filter(nombre='Otros').count(), 1)
 
-    def test_csv_folder_is_idempotent_and_merges_calendar_with_yield(self):
+    def test_csv_folder_is_idempotent(self):
         folder = self.folder(self.files())
         self.run_import('--categorias')
         self.run_import(folder)  # simulación
@@ -2761,9 +2362,6 @@ class CatalogCsvAndUsoTests(TestCase):
         self.run_import(folder, '--aplicar', '--actualizar')
         crop = Cultivo.objects.get(nombre='Cultivo TEST')
         self.assertEqual(crop.densidad_siembra, Decimal('1.5'))
-        self.assertEqual(ReferenciaAgronomica.objects.count(), 1)
-        ref = ReferenciaAgronomica.objects.get()
-        self.assertEqual((ref.siembra_inicio_mes, ref.rendimiento_ton_ha), (9, Decimal('12.5')))
         self.assertEqual(Insumo.objects.get().dosis_hectarea, Decimal('2.5'))
 
     def test_initial_csv_loads_only_crop_names_and_zone_without_invented_technical_data(self):
@@ -2807,7 +2405,7 @@ class CatalogCsvAndUsoTests(TestCase):
         from django.core.management.base import CommandError
 
         files = self.files()
-        files['rendimientos.csv'] = 'cultivo;zona;rendimiento_ton_ha\nCultivo TEST;Zona TEST;mucho\n'
+        files['cultivos.csv'] = 'nombre;densidad_siembra;unidad_siembra\nCultivo TEST;mucho;kg\n'
         with self.assertRaises(CommandError):
             self.run_import(self.folder(files), '--aplicar')
         self.assertFalse(Zona.objects.filter(nombre='Zona TEST').exists())
@@ -3903,7 +3501,6 @@ class MelipillaDefaultZoneTests(IntegrationBase):
         self.assertEqual(zone.nombre, 'Melipilla')
         self.assertEqual(ensure_default_zone(), (zone, False))
         self.assertEqual(default_zone(), zone)
-        self.assertFalse(ReferenciaAgronomica.objects.exists())
 
     def test_deactivated_melipilla_is_respected(self):
         from ..catalog import ensure_default_zone
@@ -3974,7 +3571,6 @@ class MelipillaDefaultZoneTests(IntegrationBase):
         self.assertEqual(Zona.objects.filter(nombre='Melipilla').count(), 1)
         self.assertTrue(Cultivo.objects.filter(nombre='Papa').exists())
         self.assertFalse(Cultivo.objects.filter(nombre='Papa', densidad_siembra__isnull=False).exists())
-        self.assertFalse(ReferenciaAgronomica.objects.exists())
 
     def test_entrypoint_loads_base_crops_and_zone_on_start(self):
         source = (Path(__file__).resolve().parent.parent.parent / 'docker-entrypoint.sh').read_text(encoding='utf-8')

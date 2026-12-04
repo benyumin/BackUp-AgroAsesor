@@ -102,12 +102,6 @@ urlpatterns = [
     path("productos/<int:pk>/", views.producto_detail, name="producto_detail"),
     path("productos/<int:pk>/pdf/", views.producto_pdf, name="producto_pdf"),
     path("calendario/", views.calendario, name="calendario"),
-    path("calendario/referencias/<int:pk>/pdf/", views.calendario_pdf, name="calendario_pdf"),
-    path(
-        "calendario/evaluar/",
-        views.evaluate_calendar_date,
-        name="evaluate_calendar_date",
-    ),
     path("actividades/", views.activity_list, name="actividad_list"),
     path("actividades/nueva/", views.activity_create, name="actividad_create"),
     path("actividades/plan/", views.activity_plan, name="actividad_plan"),

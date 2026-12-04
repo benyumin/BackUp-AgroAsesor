@@ -158,7 +158,6 @@
                                         {% if fila.cultivo %}
                                             <strong>{{ fila.cultivo }}</strong>
                                             {% if fila.variedad %}<small>{{ fila.variedad }}</small>{% endif %}
-                                            {% if fila.epoca_url %}<a class="cal-epoca" href="{{ fila.epoca_url }}">Época de siembra</a>{% endif %}
                                         {% else %}
                                             <span class="muted">Sin cultivo</span>
                                         {% endif %}
@@ -233,74 +232,7 @@
     {% else %}
         <div class="card sowing-empty-card"><div class="empty-state"><span class="empty-state-icon"><i data-lucide="map"></i></span><h3>No tienes predios registrados.</h3><p>Cuando registres uno aparecerá aquí con sus potreros y sus fechas de siembra.</p><a class="btn-primary-agro" href="{% url 'predio_create' %}"><i data-lucide="plus"></i> Registrar primer predio</a></div></div>
     {% endif %}
-    {% if calendar_references or request.user.is_staff %}
-        <details class="card cal-plegable" id="ventanas"{% if abrir_ventanas %} open{% endif %}>
-            <summary>
-                <span class="cal-plegable-ico"><i data-lucide="book-open-check"></i></span>
-                <span class="cal-plegable-txt"><strong>¿Cuándo conviene sembrar cada cultivo?</strong><small>{% if calendar_references %}Ventanas de siembra y cosecha del catálogo{% else %}Vista para administradores{% endif %}</small></span>
-                <span class="cal-plegable-flecha" aria-hidden="true"><i data-lucide="chevron-down"></i></span>
-            </summary>
-            <div class="cal-plegable-cuerpo cal-section">
-                {% if calendar_references %}
-                    <p class="cal-nota">Verde siembra, ámbar crecimiento, café cosecha.{% if calendar_has_unverified %} Incluye datos de demostración o sin fuente verificada, marcados como tales.{% endif %}</p>
-                    <div class="info-strip" id="cal-stats"></div>
-                    <div class="card cal-filters">
-                        <label class="field">
-                            <span>Zona</span>
-                            <select id="zone">
-                                {% for zone in calendar_zones %}<option value="{{ zone.pk }}"
-        {% if zone.pk == calendar_default_zone %} selected{% endif %}>{{ zone.nombre }}</option>{% empty %}<option value="">Sin zonas en el catálogo</option>{% endfor %}
-                            </select>
-                        </label>
-                        <label class="field">
-                            <span>Cultivo</span>
-                            <select id="crop-filter">
-                                <option value="">Todos los cultivos</option>
-                                {% for crop in calendar_crops %}<option value="{{ crop.pk }}"
-        {% if crop.pk|stringformat:"s" == calendar_selected_crop %} selected{% endif %}>{{ crop.nombre }}</option>{% endfor %}
-                            </select>
-                        </label>
-                        <label class="field">
-                            <span>Año de referencia</span>
-                            <select id="year">
-                                {% for year in calendar_years %}<option {% if year == calendar_current_year %} selected{% endif %}>{{ year }}</option>{% endfor %}
-                            </select>
-                        </label>
-                    </div>
-                    <div class="cal-legend-row">
-                        <span><i class="swatch sow"></i> Siembra</span>
-                        <span><i class="swatch grow"></i> Crecimiento</span>
-                        <span><i class="swatch harvest"></i> Cosecha</span>
-                        <span><i class="swatch idle"></i> Fuera de ventana</span>
-                    </div>
-                    <div class="split-layout cal-layout"
-                         data-calc-url="{% url 'decisiones' %}?herramienta=llevar&amp;tipo=semillas"
-                         data-product-url="{% url 'producto_detail' 0 %}"
-                         data-admin-url="{% if request.user.is_staff %}{% url 'admin:core_referenciaagronomica_changelist' %}{% endif %}"
-                         data-selected-variety="{% if calendar_selected_variety != '*' %}{{ calendar_selected_variety }}{% endif %}">
-                        <div class="cal-scroll card" id="cal-board"></div>
-                        <aside class="card" id="cal-detail" aria-live="polite" data-pdf-url="{% url 'calendario_pdf' 0 %}">
-                        </aside>
-                    </div>
-                {% else %}
-                    <div class="cal-notice">
-                        <span class="cal-empty-icon"><i data-lucide="book-open-check"></i></span>
-                        <div class="cal-notice-text">
-                            <strong>Ventanas de referencia por cultivo y zona</strong>
-                            <p>El catálogo todavía no tiene referencias agronómicas. Cuando las registres, cada agricultor verá aquí en qué meses conviene sembrar y cosechar cada cultivo, con su fuente.</p>
-                        </div>
-                        <div class="toolbar">
-                            {% if request.user.is_staff %}<a class="btn-secondary-agro btn-sm"
-   href="{% url 'admin:core_referenciaagronomica_changelist' %}"><i data-lucide="plus"></i> Registrar referencias</a>{% endif %}
-                        </div>
-                    </div>
-                {% endif %}
-            </div>
-        </details>
-    {% endif %}
-    {{ calendar_references|json_script:"calendar-references" }}
 {% endblock %}
 {% block extra_js %}
-    <script src="{% static 'js/calendario.js' %}?v=6"></script>
     <script src="{% static 'js/calendario-mes.js' %}?v=1"></script>
 {% endblock %}

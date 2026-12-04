@@ -27,7 +27,6 @@ Proyecto/
 │   ├── views/           páginas y respuestas JSON (un módulo por área)
 │   ├── forms/           formularios y validaciones
 │   ├── validators.py    nombre, teléfono, comuna y otros datos de entrada
-│   ├── agronomy.py      ventanas de siembra/cosecha y evaluación de fechas del calendario
 │   ├── catalog.py       catálogo de cultivos e insumos para las páginas
 │   ├── seasons.py       temporadas de cultivo de cada potrero
 │   ├── geometry.py      área y perímetro de los polígonos del mapa
@@ -129,7 +128,7 @@ si no, se pide completar el registro de agricultor (nombre, teléfono, comuna y 
 
 ## Catálogo agrícola
 
-Zonas, cultivos, insumos y referencias se cargan desde los CSV de `data/` o desde `/admin/`.
+Zonas, cultivos e insumos se cargan desde los CSV de `data/` o desde `/admin/`.
 Ningún dato técnico se inventa: completa cada fila solo con valores de una fuente oficial
 (SAG, ODEPA, INIA o la etiqueta del fabricante).
 
@@ -156,6 +155,6 @@ python manage.py importar_catalogo data --aplicar --actualizar    # además corr
 
 - Separador `;` o `,`, UTF-8, decimales con coma o punto y fechas `AAAA-MM-DD`.
 - Las listas (cultivos autorizados, objetivos de control) van separadas por `|`. Una celda vacía significa «sin dato».
-- El orden de carga es zonas → cultivos → insumos → calendario y rendimientos.
+- El orden de carga es zonas → cultivos → insumos.
 - Es seguro repetirlo: no duplica registros ni borra valores guardados.
 

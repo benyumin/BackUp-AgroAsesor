@@ -269,10 +269,6 @@ class MisPotrerosTests(CalendarioBase):
         fila = self.filas()['Lote A']
         self.assertEqual((fila['cultivo'], fila['variedad']), ('Trigo', 'Pandora'))
         self.assertEqual((fila['siembra'], fila['cosecha']), (date(2026, 11, 25), date(2027, 2, 20)))
-        self.assertIn('crop=%d' % self.trigo.pk, fila['epoca_url'])
-        self.assertIn('zone=%d' % self.zona.pk, fila['epoca_url'])
-        self.assertTrue(fila['epoca_url'].endswith('#ventanas'))
-        self.assertEqual(self.filas()['Lote C']['epoca_url'], '')
 
     def test_la_lista_conserva_el_ancla_que_usan_las_otras_pantallas(self):
         self.assertContains(self.pagina(), 'id="siembra-registro"')
@@ -302,14 +298,14 @@ class PlegablesTests(CalendarioBase):
         # El año de la línea de tiempo sigue al mes que se mira.
         self.assertEqual(self.pagina(mes='2027-02').context['timeline']['year'], 2027)
 
-    def test_cuando_sembrar_solo_lo_ve_el_administrador_si_no_hay_referencias(self):
+    def test_ya_no_hay_ventanas_de_siembra_del_catalogo_ni_enlace_a_la_epoca(self):
+        # Esa sección dependía de la tabla de referencias agronómicas, que se eliminó (estaba vacía).
         self.assertNotContains(self.pagina(), 'id="ventanas"')
+        self.assertNotContains(self.pagina(), 'Época de siembra')
         admin = User.objects.create_user('admin', email='admin@example.com', password='Clave-segura-123', is_staff=True)
         self.client.force_login(admin)
-        self.assertContains(self.pagina(), 'id="ventanas"')
-        self.assertContains(self.pagina(), 'Vista para administradores')
-        self.assertRegex(self.pagina().content.decode(), r'<details class="card cal-plegable" id="ventanas">')
-        self.assertRegex(self.pagina(crop='1').content.decode(), r'<details class="card cal-plegable" id="ventanas" open>')
+        self.assertNotContains(self.pagina(), 'id="ventanas"')
+        self.assertEqual(self.client.get('/calendario/evaluar/').status_code, 404)
 
 
 class SinPrediosTests(CalendarioBase):

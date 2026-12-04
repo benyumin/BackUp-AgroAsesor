@@ -15,7 +15,6 @@ from .models import (
     Predio,
     PredioHistorial,
     Potrero,
-    ReferenciaAgronomica,
     RegistroListaSAG,
     RegistroPlaguicidaSAG,
     TemporadaCultivo,
@@ -53,95 +52,6 @@ class CultivoAdmin(admin.ModelAdmin):
             },
         ),
     )
-
-
-@admin.register(ReferenciaAgronomica)
-class ReferenciaAgronomicaAdmin(admin.ModelAdmin):
-    list_display = (
-        'cultivo',
-        'zona',
-        'variedad',
-        'estado',
-        'institucion_fuente',
-        'fecha_consulta_fuente',
-    )
-    list_filter = ('estado', 'zona', 'cultivo')
-    search_fields = (
-        'cultivo__nombre',
-        'zona__nombre',
-        'variedad',
-        'institucion_fuente',
-        'documento_fuente',
-    )
-    fieldsets = (
-        (
-            'Cultivo y contexto',
-            {
-                'fields': (
-                    'cultivo',
-                    'zona',
-                    'anio_referencia',
-                    'variedad',
-                    'nombre_cientifico',
-                    'familia_botanica',
-                    'tipo_cultivo',
-                )
-            },
-        ),
-        (
-            'Calendario documentado',
-            {
-                'fields': (
-                    ('siembra_inicio_mes', 'siembra_inicio_dia'),
-                    ('siembra_fin_mes', 'siembra_fin_dia'),
-                    ('cosecha_inicio_mes', 'cosecha_inicio_dia'),
-                    ('cosecha_fin_mes', 'cosecha_fin_dia'),
-                    'duracion_ciclo_dias',
-                    'rendimiento_ton_ha',
-                )
-            },
-        ),
-        (
-            'Siembra y desarrollo',
-            {
-                'fields': (
-                    'condicion_siembra',
-                    'requerimientos',
-                    'profundidad_siembra',
-                    'etapas_fenologicas',
-                    'condiciones_crecimiento',
-                    'manejo_general',
-                )
-            },
-        ),
-        (
-            'Cosecha y sanidad',
-            {
-                'fields': (
-                    'indicadores_madurez',
-                    'consideraciones_cosecha',
-                    'plagas',
-                    'enfermedades',
-                    'malezas',
-                    'manejo_integrado',
-                )
-            },
-        ),
-        (
-            'Fuente y verificación',
-            {
-                'fields': (
-                    'estado',
-                    'institucion_fuente',
-                    'documento_fuente',
-                    'url_fuente',
-                    'fecha_consulta_fuente',
-                )
-            },
-        ),
-        ('Trazabilidad', {'fields': ('creado', 'actualizado')}),
-    )
-    readonly_fields = ('creado', 'actualizado')
 
 
 @admin.register(TipoInsumo)
