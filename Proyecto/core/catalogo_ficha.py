@@ -3,6 +3,7 @@
 from django.core.exceptions import ObjectDoesNotExist
 
 from .catalog import CATEGORY_LABELS, category_key
+from .estado_insumo import estados
 from .sag import NOMBRE_LISTA_SAG
 from .sag_plaguicidas import NOMBRE_PLANILLA
 from .templatetags.agro_assets import cifra as formato_cl
@@ -152,8 +153,10 @@ class _Producto:
     def chips(self, completo=False):
         """Estados que lleva el producto, en orden: lista o planilla del SAG, dosis y, si corresponde, alertas."""
         chips = [chip for chip in (self.chip_sag(), self.chip_dosis()) if chip]
-        if completo and self.estado == 'verified':
-            chips.append(('ok', ESTADOS_DE_VERIFICACION['verified']))
+        if completo and not self.bloqueado:
+            ficha = estados(self.p)  # ficha técnica, independiente de estar en la lista SAG
+            # Aviso discreto (tono neutro): la ficha técnica es independiente de la lista SAG.
+            chips.append(('ok' if ficha['ficha'] == 'verificada' else 'neutro', f"Ficha técnica: {ficha['ficha_texto'].lower()}"))
         if self.estado == 'cancelled':
             chips.append(('alerta', ESTADOS_DE_VERIFICACION['cancelled']))
         elif self.estado == 'restricted':

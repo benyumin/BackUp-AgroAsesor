@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from ..calculos import productos_vigentes
+from ..estado_insumo import CON_REGISTROS_SAG
 from ..catalogo_ficha import (
     GRUPOS,
     SUBTIPOS,
@@ -61,7 +62,7 @@ def _sag_matches(query):
             | Q(ingrediente_activo__icontains=words)
             | Q(numero_autorizacion_sag=words)
         )
-        .select_related('tipo', 'cultivo', 'zona', 'registro_sag')
+        .select_related('tipo', 'cultivo', 'zona', *CON_REGISTROS_SAG)
         .order_by(Lower('nombre'), 'pk')[:SEARCH_SAG_LIMIT]
     )
     return [insumo_payload(item) for item in matches]
@@ -125,9 +126,6 @@ def _url_catalogo(params, **cambios):
 def _decorate_product(product):
     product.category = category_key(product.tipo.nombre)
     product.category_label = CATEGORY_LABELS[product.category]
-    product.status_label = PRODUCT_STATUS_LABELS.get(product.estado_verificacion, 'Información no verificada')
-    if product.estado_verificacion == 'unverified' and 'sag.gob.cl' in (product.fuente_url or ''):
-        product.status_label = 'Registrado en el SAG'
     product.is_phyto = product.es_fitosanitario
     product.is_current = product.vigente_en
     product.calculable = (
@@ -321,7 +319,7 @@ def productos_buscar(request):
         .filter(importados_de_lista_sag())
         .exclude(estado_verificacion__in=['restricted', 'cancelled'])
         .exclude(tipo__nombre__iexact='semilla')
-        .select_related('tipo', 'cultivo', 'zona', 'registro_sag')
+        .select_related('tipo', 'cultivo', 'zona', *CON_REGISTROS_SAG)
     )
     product_id = request.GET.get('id', '')
     needle = ' '.join(request.GET.get('q', '').split())[:80]

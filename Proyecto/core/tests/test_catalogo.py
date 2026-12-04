@@ -623,7 +623,7 @@ class FichaTecnicaTests(CatalogoBase):
         html = respuesta.content.decode()
         self.assertEqual(avisos_de(html), [])
         self.assertIn(SEGUN_ETIQUETA, texto_visible(html))
-        self.assertEqual([chip['texto'] for chip in respuesta.context['status_chips']], ['Lista SAG orgánica vigente'])
+        self.assertEqual([chip['texto'] for chip in respuesta.context['status_chips']], ['Lista SAG orgánica vigente', 'Ficha técnica: pendiente de verificación'])
 
     def test_estar_en_la_lista_no_verifica_la_dosis(self):
         html = texto_visible(self.ficha(self.humus).content.decode())

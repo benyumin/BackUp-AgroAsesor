@@ -1072,6 +1072,11 @@ a.pager-page:focus-visible,
     background: var(--amber-soft);
 }
 
+.estado-dato--neutro {
+    color: var(--muted);
+    background: #f1f4f3;
+}
+
 .estado-dato--alerta {
     color: #8f2f24;
     background: #fbe4df;

@@ -210,8 +210,8 @@
     box.append(
       el(
         'span',
-        'badge ' + (item.verified || item.sagRegistered ? '' : 'amber'),
-        item.verified ? 'Verificado con fuente' : item.sagRegistered ? 'Registrado en el SAG' : 'Información no verificada',
+        'badge ' + (item.verified ? '' : 'amber'),
+        'Ficha técnica: ' + (item.sheetLabel || 'Pendiente de verificación').toLowerCase(),
       ),
     );
     const list = el('dl', 'facts');

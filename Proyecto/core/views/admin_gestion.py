@@ -21,6 +21,8 @@ from django.utils import timezone
 from django.utils.http import urlencode
 
 from ..auth import administrador_requerido
+from ..estado_insumo import CON_REGISTROS_SAG, ESTADOS_SAG, FILTRO_ESTADO_SAG, estados
+from ..estado_insumo import insignia as insignia_estado
 from ..gestion_admin import (
     ACCIONES,
     SIN_CONFIRMAR,
@@ -549,7 +551,8 @@ COLUMNAS_INSUMOS = [
     ('Producto', 'nombre'),
     ('Tipo', 'tipo'),
     ('Cultivo', 'cultivo'),
-    ('Verificación', 'verificacion'),
+    ('Estado SAG', None),
+    ('Ficha técnica', 'verificacion'),
     ('Vigencia hasta', 'vigencia'),
     ('Catálogo', 'estado'),
 ]
@@ -569,7 +572,7 @@ COLUMNAS_SEMILLAS = [
     ('Germinación', 'germinacion'),
     ('Pureza', 'pureza'),
     ('Peso de mil semillas', 'peso'),
-    ('Verificación', 'verificacion'),
+    ('Ficha técnica', 'verificacion'),
     ('Catálogo', 'estado'),
 ]
 
@@ -603,6 +606,8 @@ def _filtrar_insumos(request, insumos, filtros, hoy):
         insumos = insumos.filter(cultivo_id=int(valores['cultivo']))
     if valores.get('verificacion'):
         insumos = insumos.filter(estado_verificacion=valores['verificacion'])
+    if valores.get('sag') in FILTRO_ESTADO_SAG:
+        insumos = insumos.filter(FILTRO_ESTADO_SAG[valores['sag']])
     vigencia = valores.get('vigencia')
     if vigencia == 'vencida':
         insumos = insumos.filter(vigencia_hasta__lt=hoy)
@@ -620,6 +625,7 @@ def admin_insumos(request):
     filtros = [
         filtro(request, 'estado', 'En el catálogo', _ESTADOS_CATALOGO, defecto='vigentes'),
         filtro(request, 'tipo', 'Tipo', _opciones_tipo()),
+        filtro(request, 'sag', 'Estado SAG', [('', 'Todos')] + list(ESTADOS_SAG.items())),
         filtro(request, 'verificacion', 'Verificación', [('', 'Todas')] + list(Insumo.ESTADO_VERIFICACION)),
         filtro(
             request,
@@ -628,16 +634,18 @@ def admin_insumos(request):
             [('', 'Todas'), ('vencida', 'Ya vencida'), ('por_vencer', f'Vence en {DIAS_POR_VENCER} días')],
         ),
     ]
-    insumos = _filtrar_insumos(request, Insumo.objects.select_related('tipo', 'cultivo'), filtros, hoy)
+    insumos = _filtrar_insumos(
+        request, Insumo.objects.select_related('tipo', 'cultivo', *CON_REGISTROS_SAG), filtros, hoy
+    )
     ordenado = orden(request, ORDEN_INSUMOS, 'tipo')
     pagina = _pagina(request, insumos.order_by(*ordenado['expresiones']))
 
     volver = request.get_full_path()
-    etiquetas = dict(Insumo.ESTADO_VERIFICACION)
     filas = []
     for insumo in pagina:
         vencido = insumo.vigencia_hasta is not None and insumo.vigencia_hasta < hoy
         ficha_url = reverse('admin_insumo_ficha', args=[insumo.pk])
+        estado = estados(insumo)
         filas.append(
             {
                 'id': insumo.pk,
@@ -646,10 +654,8 @@ def admin_insumos(request):
                     celda(insumo.nombre, insumo.fabricante, url=ficha_url),
                     celda(insumo.tipo.nombre),
                     celda(insumo.cultivo.nombre if insumo.cultivo_id else '—'),
-                    celda(
-                        etiquetas.get(insumo.estado_verificacion, insumo.estado_verificacion),
-                        insignia='ok' if insumo.estado_verificacion == 'verified' else 'aviso',
-                    ),
+                    celda(estado['sag_texto'], insignia=insignia_estado(estado['sag'])),
+                    celda(estado['ficha_texto'], insignia=insignia_estado(estado['ficha'])),
                     celda(dia(insumo.vigencia_hasta) or 'Sin fecha', 'Vencida' if vencido else '', 'aviso' if vencido else ''),
                     celda('Vigente' if insumo.vigente else 'Retirado', insignia='ok' if insumo.vigente else 'apagado'),
                 ],
@@ -694,16 +700,17 @@ def admin_semillas(request):
         filtro(request, 'verificacion', 'Verificación', [('', 'Todas')] + list(Insumo.ESTADO_VERIFICACION)),
     ]
     semillas = _filtrar_insumos(
-        request, Insumo.objects.filter(tipo__nombre__iexact='semilla').select_related('tipo', 'cultivo'), filtros, hoy
+        request, Insumo.objects.filter(tipo__nombre__iexact='semilla').select_related('tipo', 'cultivo', *CON_REGISTROS_SAG), filtros,
+        hoy,
     )
     ordenado = orden(request, ORDEN_SEMILLAS, 'nombre')
     pagina = _pagina(request, semillas.order_by(*ordenado['expresiones']))
 
     volver = request.get_full_path()
-    etiquetas = dict(Insumo.ESTADO_VERIFICACION)
     filas = []
     for semilla in pagina:
         ficha_url = reverse('admin_insumo_ficha', args=[semilla.pk])
+        estado = estados(semilla)
         filas.append(
             {
                 'id': semilla.pk,
@@ -714,10 +721,7 @@ def admin_semillas(request):
                     celda(_porcentaje(semilla.germinacion_pct)),
                     celda(_porcentaje(semilla.pureza_pct)),
                     celda(f'{numero(semilla.peso_mil_semillas_g, 3)} g' if semilla.peso_mil_semillas_g is not None else '—'),
-                    celda(
-                        etiquetas.get(semilla.estado_verificacion, semilla.estado_verificacion),
-                        insignia='ok' if semilla.estado_verificacion == 'verified' else 'aviso',
-                    ),
+                    celda(estado['ficha_texto'], insignia=insignia_estado(estado['ficha'])),
                     celda('Vigente' if semilla.vigente else 'Retirada', insignia='ok' if semilla.vigente else 'apagado'),
                 ],
                 'menu': menu_fila(
