@@ -22,6 +22,7 @@ def admin_panel(request):
     from .. import panel_resumen as resumen
 
     salud = request.session.get(SESION_SALUD)
+    listas_sag = resumen.catalogo_sag()
     return render_page(
         request,
         'admin.html',
@@ -30,7 +31,8 @@ def admin_panel(request):
             'indicadores': resumen.indicadores(),
             'pendientes': resumen.pendientes(),
             'actividad': resumen.actividad(),
-            'listas_sag': resumen.catalogo_sag(),
+            'listas_sag': listas_sag,
+            'sag_importado': resumen.ultima_importacion_sag(listas_sag),
             'salud': salud,
             'tabs': tabs_admin('resumen'),
         },

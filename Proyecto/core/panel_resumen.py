@@ -226,7 +226,8 @@ def actividad(limite=12):
             url = reverse('admin_predio_ficha', args=[mov.predio_id])
         eventos.append(
             {'cuando': mov.creado, 'tipo': mov.get_accion_display(), 'detalle': mov.resumen,
-             'quien': _nombre(mov.usuario), 'url': url, 'icono': 'map-pin', 'clase': 'predio'}
+             'quien': _nombre(mov.usuario), 'url': url, 'icono': 'map-pin',
+             'clase': 'borrado' if mov.accion in ('deleted', 'plot_deleted') else 'predio'}
         )
     for cuenta in usuarios.filter(is_staff=False).order_by('-date_joined')[:limite]:
         eventos.append(
@@ -250,6 +251,7 @@ def actividad(limite=12):
     for e in eventos[:limite]:
         e['dia'] = _dia(e['cuando'], hoy)
         e['hora'] = timezone.localtime(e['cuando']).strftime('%H:%M')
+        e['iniciales'] = ''.join(p[0] for p in e['quien'].split()[:2]).upper() or '·'
     return eventos[:limite]
 
 
@@ -284,6 +286,11 @@ def catalogo_sag():
         }
     )
     return listas
+
+
+def ultima_importacion_sag(listas):
+    fechas = [lista['importado'] for lista in listas if lista.get('importado')]
+    return max(fechas) if fechas else None
 
 
 # ---------- Estado del sistema (comprobaciones reales, bajo demanda) ----------
