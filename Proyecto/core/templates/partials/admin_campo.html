@@ -1,0 +1,9 @@
+{% if field.field.widget.input_type == 'checkbox' %}
+    <div class="field field-check{% if field.errors %} has-error{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field }} <span>{{ field.label }}</span></label>
+        {% if field.help_text %}<small class="help">{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<small class="error" role="alert">{{ error }}</small>{% endfor %}
+    </div>
+{% else %}
+    {% include "partials/field.html" with field=field %}
+{% endif %}

@@ -1,19 +1,92 @@
 {% extends "body.html" %}
 {% load static %}
 {% block title %}Centro de administración · AgroAsesor{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=2">
+{% endblock %}
 {% block content %}
     <div class="page-hero"><div><h1 class="page-title">Centro de administración</h1><p>Resumen de lo que los agricultores han registrado en AgroAsesor. Las cifras salen directamente de la base de datos.</p></div><a class="button" href="{% url 'admin:index' %}">Abrir Django Admin</a></div>
+    {% include "partials/admin_tabs.html" %}
+
+    <section class="adm-section" aria-labelledby="adm-atajos">
+        <h2 id="adm-atajos" class="adm-title">Qué quieres hacer</h2>
+        <div class="adm-atajos">
+            <a class="adm-atajo" href="{% url 'admin_semilla_nueva' %}"><i data-lucide="sprout" aria-hidden="true"></i><strong>Agregar semilla</strong><span>Con germinación, pureza y peso de mil semillas</span></a>
+            <a class="adm-atajo" href="{% url 'admin_insumo_nuevo' %}"><i data-lucide="flask-conical" aria-hidden="true"></i><strong>Agregar insumo</strong><span>Fertilizante, plaguicida u otro producto</span></a>
+            <a class="adm-atajo" href="{% url 'admin_predio_nuevo' %}"><i data-lucide="map-pin" aria-hidden="true"></i><strong>Agregar predio</strong><span>A nombre de un agricultor</span></a>
+            <a class="adm-atajo" href="{% url 'admin_potrero_nuevo' %}"><i data-lucide="layers" aria-hidden="true"></i><strong>Agregar potrero</strong><span>Dentro de un predio existente</span></a>
+            <a class="adm-atajo" href="{% url 'admin_usuarios' %}"><i data-lucide="users" aria-hidden="true"></i><strong>Ver usuarios</strong><span>Fichas, desactivar o eliminar cuentas</span></a>
+        </div>
+    </section>
+
+    <section class="adm-section" aria-labelledby="adm-atencion">
+        <h2 id="adm-atencion" class="adm-title">Requiere atención</h2>
+        {% if avisos %}
+            <ul class="adm-avisos">{% for aviso in avisos %}<li><a class="adm-aviso" href="{{ aviso.url }}"><strong>{{ aviso.cantidad }}</strong><span>{{ aviso.texto }}</span></a></li>{% endfor %}</ul>
+        {% else %}
+            <p class="adm-sin-avisos">Todo en orden: no hay productos vencidos ni sin verificar, y todas las cuentas activas tienen predios.</p>
+        {% endif %}
+    </section>
+
     <section class="adm-section" aria-labelledby="adm-uso">
         <h2 id="adm-uso" class="adm-title">Uso del sistema</h2>
         <div class="adm-grid">
-            <article class="adm-stat"><span>Agricultores</span><strong>{{ stats.agricultores }}</strong><small>Cuentas de agricultor registradas</small></article>
-            <article class="adm-stat"><span>Predios</span><strong>{{ stats.predios }}</strong><small>Campos registrados</small></article>
-            <article class="adm-stat"><span>Potreros</span><strong>{{ stats.potreros }}</strong><small>{{ stats.potreros_con_cultivo }} con cultivo asignado</small></article>
+            <a class="adm-stat" href="{% url 'admin_usuarios' %}"><span>Agricultores</span><strong>{{ stats.agricultores }}</strong><small>{{ gestion.nuevos_usuarios_30_dias }} nuevo{{ gestion.nuevos_usuarios_30_dias|pluralize }} en 30 días</small></a>
+            <a class="adm-stat" href="{% url 'admin_predios' %}"><span>Predios</span><strong>{{ stats.predios }}</strong><small>{{ gestion.nuevos_predios_30_dias }} nuevo{{ gestion.nuevos_predios_30_dias|pluralize }} en 30 días</small></a>
+            <a class="adm-stat" href="{% url 'admin_potreros' %}"><span>Potreros</span><strong>{{ stats.potreros }}</strong><small>{{ stats.potreros_con_cultivo }} con cultivo asignado</small></a>
             <article class="adm-stat"><span>Cultivos registrados</span><strong>{{ stats.potreros_con_cultivo }}</strong><small>Potreros con cultivo · catálogo: {{ stats.cultivos_catalogo }} cultivos</small></article>
             <article class="adm-stat"><span>Cálculos realizados</span><strong>{{ stats.calculos }}</strong><small>Cálculos guardados en potreros</small></article>
+            <article class="adm-stat"><span>Superficie registrada</span><strong>{{ gestion.superficie_total_ha|floatformat:"-2" }}</strong><small>Hectáreas en predios vigentes · {{ gestion.predios_archivados }} archivado{{ gestion.predios_archivados|pluralize }}</small></article>
+            <a class="adm-stat" href="{% url 'admin_insumos' %}"><span>Productos en el catálogo</span><strong>{{ gestion.insumos_vigentes }}</strong><small>Insumos y semillas vigentes</small></a>
             <article class="adm-stat"><span>Actividades registradas</span><strong>{{ stats.actividades }}</strong><small>{{ stats.actividades_pendientes }} pendientes · {{ stats.actividades_completadas }} completadas</small></article>
         </div>
     </section>
+
+    <section class="adm-section" aria-labelledby="adm-recientes">
+        <h2 id="adm-recientes" class="adm-title">Lo último que pasó</h2>
+        <div class="adm-two">
+            <article class="card">
+                <h3>Cuentas nuevas</h3>
+                {% if gestion.ultimos_usuarios %}
+                    <ul class="adm-recientes">{% for cuenta in gestion.ultimos_usuarios %}<li><a href="{% url 'admin_usuario_ficha' cuenta.pk %}">{{ cuenta.get_full_name|default:cuenta.get_username }}</a><span class="muted">{{ cuenta.date_joined|date:"d-m-Y" }}</span></li>{% endfor %}</ul>
+                {% else %}<p class="muted">Todavía no hay agricultores registrados.</p>{% endif %}
+                <p><a href="{% url 'admin_usuarios' %}">Ver todos los usuarios</a></p>
+            </article>
+            <article class="card">
+                <h3>Predios nuevos</h3>
+                {% if gestion.ultimos_predios %}
+                    <ul class="adm-recientes">{% for predio in gestion.ultimos_predios %}<li><span><a href="{% url 'admin_predio_ficha' predio.pk %}">{{ predio.nombre }}</a> <small class="muted">· {{ predio.propietario.get_full_name|default:predio.propietario.get_username }}</small></span><span class="muted">{{ predio.creado|date:"d-m-Y" }}</span></li>{% endfor %}</ul>
+                {% else %}<p class="muted">Todavía no hay predios registrados.</p>{% endif %}
+                <p><a href="{% url 'admin_predios' %}">Ver todos los predios</a></p>
+            </article>
+        </div>
+        <article class="card adm-cambios">
+            <h3>Cambios recientes en predios y potreros</h3>
+            {% if gestion.ultimos_cambios %}
+                <ol class="adm-linea">{% for cambio in gestion.ultimos_cambios %}<li><span class="adm-linea-cuando">{{ cambio.creado|date:"d-m-Y H:i" }}</span><div><strong>{{ cambio.etiqueta }}</strong> <span class="muted">· {{ cambio.quien }}</span><p>{{ cambio.resumen }}</p></div></li>{% endfor %}</ol>
+            {% else %}<p class="muted">Todavía no hay cambios registrados.</p>{% endif %}
+        </article>
+    </section>
+
+    <section class="adm-section" aria-labelledby="adm-donde">
+        <h2 id="adm-donde" class="adm-title">Dónde y con qué se trabaja</h2>
+        <div class="adm-two">
+            <article class="card adm-rank">
+                <h3>Comunas con más agricultores</h3>
+                {% if gestion.comunas %}
+                    <ol>{% for fila in gestion.comunas %}<li><span class="adm-rank-name">{{ fila.nombre }}</span><span class="adm-bar" aria-hidden="true"><i style="width: {{ fila.porcentaje }}%"></i></span><span class="adm-rank-n">{{ fila.cantidad }} <small>({{ fila.porcentaje }}%)</small></span></li>{% endfor %}</ol>
+                {% else %}<p class="muted">Todavía no hay comunas registradas.</p>{% endif %}
+            </article>
+            <article class="card adm-rank">
+                <h3>Potreros por cultivo</h3>
+                {% if gestion.potreros_por_cultivo %}
+                    <ol>{% for fila in gestion.potreros_por_cultivo %}<li><span class="adm-rank-name">{{ fila.nombre }}</span><span class="adm-bar" aria-hidden="true"><i style="width: {{ fila.porcentaje }}%"></i></span><span class="adm-rank-n">{{ fila.cantidad }} <small>({{ fila.porcentaje }}%)</small></span></li>{% endfor %}</ol>
+                    {% if gestion.potreros_sin_cultivo %}<p class="muted adm-note">{{ gestion.potreros_sin_cultivo }} potrero{{ gestion.potreros_sin_cultivo|pluralize }} todavía sin cultivo.</p>{% endif %}
+                {% else %}<p class="muted">Todavía no hay potreros con cultivo asignado.</p>{% endif %}
+            </article>
+        </div>
+    </section>
+
     <section class="adm-section" aria-labelledby="adm-calc">
         <h2 id="adm-calc" class="adm-title">Qué se usa en los cálculos</h2>
         <div class="adm-two">
@@ -22,19 +95,20 @@
                 {% if stats.cultivos_mas_usados %}
                     <ol>{% for fila in stats.cultivos_mas_usados %}<li><span class="adm-rank-name">{{ fila.nombre }}</span><span class="adm-bar" aria-hidden="true"><i style="width: {{ fila.porcentaje }}%"></i></span><span class="adm-rank-n">{{ fila.cantidad }} <small>({{ fila.porcentaje }}%)</small></span></li>{% endfor %}</ol>
                     {% if stats.calculos_sin_cultivo %}<p class="muted adm-note">{{ stats.calculos_sin_cultivo }} cálculo{{ stats.calculos_sin_cultivo|pluralize }} no indica{{ stats.calculos_sin_cultivo|pluralize:"n" }} cultivo y no se cuenta{{ stats.calculos_sin_cultivo|pluralize:"n" }} aquí.</p>{% endif %}
-{% else %}<p class="muted">Todavía no hay cálculos con un cultivo indicado.</p>{% endif %}
-    </article>
-    <article class="card adm-rank">
-        <h3>Insumos más usados</h3>
-        {% if stats.insumos_mas_usados %}
-            <ol>{% for fila in stats.insumos_mas_usados %}<li><span class="adm-rank-name">{{ fila.nombre }}</span><span class="adm-bar" aria-hidden="true"><i style="width: {{ fila.porcentaje }}%"></i></span><span class="adm-rank-n">{{ fila.cantidad }} <small>({{ fila.porcentaje }}%)</small></span></li>{% endfor %}</ol>
-            {% if stats.calculos_sin_insumo %}<p class="muted adm-note">{{ stats.calculos_sin_insumo }} cálculo{{ stats.calculos_sin_insumo|pluralize }} no usa{{ stats.calculos_sin_insumo|pluralize:"n" }} un insumo del catálogo y no se cuenta{{ stats.calculos_sin_insumo|pluralize:"n" }} aquí.</p>{% endif %}
-{% else %}<p class="muted">Todavía no hay cálculos con un insumo del catálogo.</p>{% endif %}
-    </article>
-    </div>
-    {% if stats.calculos_por_operacion %}<p class="adm-ops"><strong>Cálculos por tipo:</strong> {% for fila in stats.calculos_por_operacion %}{{ fila.nombre }} {{ fila.cantidad }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-    <p class="muted adm-note">Aquí se cuentan los <strong>cálculos</strong> que el agricultor guarda en un potrero. Las consultas (abrir una ficha, mirar el calendario o el catálogo) no se registran en el sistema, así que no se muestran como cifras.</p>
+                {% else %}<p class="muted">Todavía no hay cálculos con un cultivo indicado.</p>{% endif %}
+            </article>
+            <article class="card adm-rank">
+                <h3>Insumos más usados</h3>
+                {% if stats.insumos_mas_usados %}
+                    <ol>{% for fila in stats.insumos_mas_usados %}<li><span class="adm-rank-name">{{ fila.nombre }}</span><span class="adm-bar" aria-hidden="true"><i style="width: {{ fila.porcentaje }}%"></i></span><span class="adm-rank-n">{{ fila.cantidad }} <small>({{ fila.porcentaje }}%)</small></span></li>{% endfor %}</ol>
+                    {% if stats.calculos_sin_insumo %}<p class="muted adm-note">{{ stats.calculos_sin_insumo }} cálculo{{ stats.calculos_sin_insumo|pluralize }} no usa{{ stats.calculos_sin_insumo|pluralize:"n" }} un insumo del catálogo y no se cuenta{{ stats.calculos_sin_insumo|pluralize:"n" }} aquí.</p>{% endif %}
+                {% else %}<p class="muted">Todavía no hay cálculos con un insumo del catálogo.</p>{% endif %}
+            </article>
+        </div>
+        {% if stats.calculos_por_operacion %}<p class="adm-ops"><strong>Cálculos por tipo:</strong> {% for fila in stats.calculos_por_operacion %}{{ fila.nombre }} {{ fila.cantidad }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+        <p class="muted adm-note">Aquí se cuentan los <strong>cálculos</strong> que el agricultor guarda en un potrero. Las consultas (abrir una ficha, mirar el calendario o el catálogo) no se registran en el sistema, así que no se muestran como cifras.</p>
     </section>
+
     <section class="card adm-section"><h2>Cultivos base</h2><p>Carga la lista de cultivos de la zona central (cereales, hortalizas, frutales, forrajes y más) para que los agricultores puedan asignarlos a sus potreros. Son solo nombres: los rendimientos, densidades y dosis se registran aparte con su fuente. Es seguro repetirlo: solo agrega los que faltan.</p><form method="post" action="{% url 'cultivos_base' %}">{% csrf_token %}<button class="button" type="submit">Cargar cultivos base ({{ base_crops_total }})</button></form></section>
-    <section class="card adm-section"><h2>Catálogos</h2><p>Los cambios se guardan mediante Django Admin y requieren permisos sobre cada modelo.</p><div class="adm-links"><a href="{% url 'admin:core_cultivo_changelist' %}">Cultivos</a><a href="{% url 'admin:core_insumo_changelist' %}">Insumos</a><a href="{% url 'admin:core_zona_changelist' %}">Zonas</a></div><p class="muted">Administradores con acceso: {{ stats.administradores }}. No hay registro público de administradores; el acceso se asigna desde el servidor.</p></section>
+    <section class="card adm-section"><h2>Catálogos</h2><p>Las semillas y los insumos se gestionan en las pestañas «Semillas» e «Insumos» de este panel. Los cultivos, las zonas y los tipos de insumo se editan en Django Admin y requieren permisos sobre cada modelo.</p><div class="adm-links"><a href="{% url 'admin_semillas' %}">Semillas</a><a href="{% url 'admin_insumos' %}">Insumos</a><a href="{% url 'admin:core_cultivo_changelist' %}">Cultivos</a><a href="{% url 'admin:core_zona_changelist' %}">Zonas</a><a href="{% url 'admin:core_tipoinsumo_changelist' %}">Tipos de insumo</a></div><p class="muted">Administradores con acceso: {{ stats.administradores }}. No hay registro público de administradores; el acceso se asigna desde el servidor.</p></section>
 {% endblock %}

@@ -1,0 +1,97 @@
+{% extends "body.html" %}
+{% load static %}
+{% block title %}{{ titulo }} · Administración · AgroAsesor{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=2">
+{% endblock %}
+{% block content %}
+    <div class="page-hero adm-ficha-hero">
+        <div>
+            <p class="adm-migas"><a href="{{ volver_url }}">← Volver a la lista</a></p>
+            <h1 class="page-title">{{ titulo }}</h1>
+            {% if subtitulo %}<p>{{ subtitulo }}</p>{% endif %}
+            {% if insignias %}<p class="adm-insignias">{% for item in insignias %}<span class="adm-insignia adm-insignia--{{ item.clase }}">{{ item.texto }}</span>{% endfor %}</p>{% endif %}
+        </div>
+        <div class="adm-acciones-hero">
+            {% for item in botones %}<a class="{{ item.estilo }}" href="{{ item.url }}">{% if item.icono %}<i data-lucide="{{ item.icono }}" aria-hidden="true"></i> {% endif %}{{ item.texto }}</a>{% endfor %}
+            {% for item in acciones %}
+                {% if item.post %}
+                    <form class="adm-inline" method="post" action="{{ item.url }}">
+                        {% csrf_token %}
+                        <input type="hidden" name="ids" value="{{ item.id }}">
+                        <input type="hidden" name="accion" value="{{ item.accion }}">
+                        <input type="hidden" name="volver" value="{{ item.volver }}">
+                        <button class="btn-secondary-agro" type="submit"><i data-lucide="{{ item.icono }}" aria-hidden="true"></i> {{ item.texto }}</button>
+                    </form>
+                {% else %}
+                    <a class="{% if item.peligro %}btn-danger-agro{% else %}btn-secondary-agro{% endif %} no-prerender" href="{{ item.url }}"><i data-lucide="{{ item.icono }}" aria-hidden="true"></i> {{ item.texto }}</a>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% include "partials/admin_tabs.html" %}
+
+    {% if aviso %}<p class="callout" role="status">{{ aviso }}</p>{% endif %}
+
+    {% if cifras %}
+        <section class="adm-cifras" aria-label="Cifras principales">
+            {% for item in cifras %}
+                {% if item.url %}
+                    <a class="adm-cifra" href="{{ item.url }}"><strong>{{ item.valor }}</strong><span>{{ item.etiqueta }}</span></a>
+                {% else %}
+                    <div class="adm-cifra"><strong>{{ item.valor }}</strong><span>{{ item.etiqueta }}</span></div>
+                {% endif %}
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    <div class="adm-bloques">
+        {% for bloque in bloques %}
+            {% if bloque.tipo == 'datos' %}
+                <section class="card adm-bloque" aria-labelledby="adm-bloque-{{ forloop.counter }}">
+                    <h2 class="adm-bloque-titulo" id="adm-bloque-{{ forloop.counter }}">{{ bloque.titulo }}</h2>
+                    <dl class="adm-datos">
+                        {% for dato in bloque.datos %}
+                            <div><dt>{{ dato.etiqueta }}</dt><dd>{% if dato.url %}<a href="{{ dato.url }}"{% if dato.externo %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ dato.valor }}</a>{% else %}{{ dato.valor }}{% endif %}</dd></div>
+                        {% endfor %}
+                    </dl>
+                </section>
+            {% elif bloque.tipo == 'tabla' %}
+                <section class="card adm-bloque adm-bloque--ancho" aria-labelledby="adm-bloque-{{ forloop.counter }}">
+                    <h2 class="adm-bloque-titulo" id="adm-bloque-{{ forloop.counter }}">{{ bloque.titulo }}</h2>
+                    {% if bloque.filas %}
+                        <div class="adm-tabla-wrap">
+                            <table class="adm-tabla adm-tabla--corta">
+                                <thead><tr>{% for encabezado in bloque.encabezados %}<th scope="col">{{ encabezado }}</th>{% endfor %}</tr></thead>
+                                <tbody>
+                                    {% for fila in bloque.filas %}
+                                        <tr>{% for celda in fila %}<td>{% include "partials/admin_celda.html" with celda=celda principal=forloop.first %}</td>{% endfor %}</tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% if bloque.enlace %}<p class="adm-mas"><a href="{{ bloque.enlace.0 }}">{{ bloque.enlace.1 }}</a></p>{% endif %}
+                    {% else %}
+                        <p class="muted adm-vacio-bloque">{{ bloque.vacio }}</p>
+                    {% endif %}
+                </section>
+            {% elif bloque.tipo == 'linea' %}
+                <section class="card adm-bloque adm-bloque--ancho" aria-labelledby="adm-bloque-{{ forloop.counter }}">
+                    <h2 class="adm-bloque-titulo" id="adm-bloque-{{ forloop.counter }}">{{ bloque.titulo }}</h2>
+                    {% if bloque.eventos %}
+                        <ol class="adm-linea">
+                            {% for evento in bloque.eventos %}
+                                <li>
+                                    <span class="adm-linea-cuando">{{ evento.cuando }}</span>
+                                    <div><strong>{{ evento.etiqueta }}</strong> <span class="muted">· {{ evento.quien }}</span><p>{{ evento.texto }}</p></div>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    {% else %}
+                        <p class="muted adm-vacio-bloque">{{ bloque.vacio }}</p>
+                    {% endif %}
+                </section>
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endblock %}

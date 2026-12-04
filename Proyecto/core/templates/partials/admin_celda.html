@@ -1,0 +1,4 @@
+{% comment %}Contenido de una celda de las tablas del panel (texto, enlace, insignia y línea secundaria).
+Uso: {% include "partials/admin_celda.html" with celda=celda principal=forloop.first %}{% endcomment %}
+{% if celda.insignia %}<span class="adm-insignia adm-insignia--{{ celda.insignia }}">{{ celda.texto }}</span>{% elif celda.url %}<a class="adm-enlace{% if principal %} adm-principal{% endif %}" href="{{ celda.url }}">{{ celda.texto }}</a>{% elif principal %}<strong>{{ celda.texto }}</strong>{% else %}{{ celda.texto }}{% endif %}
+{% if celda.sub %}<small class="adm-sub">{{ celda.sub }}</small>{% endif %}
