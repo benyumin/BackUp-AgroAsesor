@@ -92,13 +92,6 @@
     margin: 0;
 }
 
-.predios-page .farm-card .next-hint {
-    flex-basis: 100%;
-    gap: 0 8px;
-    margin-top: 2px;
-    padding-top: 6px;
-}
-
 /* Mapa y panel lateral: misma altura; el mapa ocupa lo que deja el lateral (sin hueco bajo el clima). */
 .predios-page .terrain-workspace {
     align-items: stretch;
@@ -134,12 +127,6 @@
     min-height: 32px;
     padding: 5px 10px;
     font-size: .82rem;
-}
-
-.predios-page .map-status-panel {
-    margin: 0 0 8px;
-    padding: 6px 10px;
-    font-size: .85rem;
 }
 
 .predios-page .terrain-workspace .farm-map {
@@ -185,11 +172,6 @@
     color: var(--ink);
     font-size: .88rem;
     font-weight: var(--fw-semibold);
-}
-
-.predios-page .overview-hint {
-    margin: 0 0 6px;
-    font-size: .82rem;
 }
 
 .predios-page .weather-content {

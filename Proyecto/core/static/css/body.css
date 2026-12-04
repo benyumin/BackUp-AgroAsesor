@@ -1056,30 +1056,6 @@ main>.page-container>.callout {
     right: 8px;
 }
 
-.next-hint {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 8px;
-    margin-top: 4px;
-    padding-top: 8px;
-    border-top: 1px dashed var(--line);
-    font-size: .82rem;
-}
-
-.next-hint-label {
-    color: var(--green);
-    font-size: .64rem;
-    font-weight: var(--fw-semibold);
-    letter-spacing: .09em;
-    text-transform: uppercase;
-}
-
-.next-hint-text {
-    color: var(--ink);
-    font-weight: var(--fw-semibold);
-}
-
 .plan-meter {
     display: inline-flex;
     align-items: center;

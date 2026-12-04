@@ -19,27 +19,7 @@
     margin: 0;
 }
 
-.weather-provider {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--green-soft);
-    color: var(--green);
-    font-size: .72rem;
-    font-weight: var(--fw-semibold);
-    letter-spacing: .04em;
-    white-space: nowrap;
-    text-decoration: none;
-}
-
-a.weather-provider:hover {
-    background: var(--green);
-    color: #fff;
-}
-
-.weather-place,
-.weather-note {
+.weather-place {
     margin: 0;
     color: var(--muted);
     font-size: .76rem;
@@ -163,10 +143,6 @@ a.weather-provider:hover {
     color: var(--green-dark);
     font-weight: var(--fw-semibold);
     white-space: nowrap;
-}
-
-.weather-now .weather-note {
-    grid-column: 1 / -1;
 }
 
 /* Próximos días: una franja de 5 casillas (sin desplazarse hacia abajo). */

@@ -640,24 +640,6 @@ dialog::backdrop {
     padding: 18px;
 }
 
-.map-status-panel {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin: 14px 0 0;
-    padding: 9px 12px;
-    border: 1px solid #e3eae0;
-    border-radius: 11px;
-    background: #f8faf7;
-}
-
-.map-status-panel p {
-    margin: 0;
-    color: #435348;
-    font-size: .88rem;
-    line-height: 1.35;
-}
-
 .map-actions {
     margin: 12px 0;
 }
@@ -996,26 +978,6 @@ dialog::backdrop {
 
 .terrain-panel-head h3 {
     font-size: 1.2rem;
-}
-
-.terrain-facts {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 5px 14px;
-    margin: 8px 0 12px;
-    font-size: 0.94rem;
-}
-
-.terrain-facts dt {
-    color: var(--muted);
-    font-weight: var(--fw-semibold);
-}
-
-.terrain-facts dd {
-    margin: 0;
-    font-weight: var(--fw-semibold);
-    color: var(--ink);
-    overflow-wrap: anywhere;
 }
 
 .terrain-no-crop {

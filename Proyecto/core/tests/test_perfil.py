@@ -2,6 +2,7 @@
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 
 from core.models import IdentidadGoogle
 
@@ -46,7 +47,7 @@ class PerfilSeguridadTests(TestCase):
         self.assertIn('Información de cuenta', html)
         self.assertIn('Agricultor', html)
         self.assertIn('Activa', html)
-        self.assertIn(f'{user.date_joined.day} de ', html)
+        self.assertIn(f'{timezone.localtime(user.date_joined).day} de ', html)  # fecha en hora de Chile
         for estadistica in ('Predios', 'Potreros', 'Hectáreas'):
             self.assertNotIn(f'<dt>{estadistica}', html)
 

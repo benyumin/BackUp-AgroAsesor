@@ -805,11 +805,6 @@
 }
 
 /* Máximo permitido de cada número: una línea discreta bajo el campo */
-.decision-center .calc-max {
-    display: block;
-    color: var(--muted);
-    font-size: .78rem;
-}
 
 /* Resultado: menos relleno; la lista de pendientes muestra solo lo que falta */
 .decision-center #tool-llevar .result-value,
@@ -1012,6 +1007,4 @@
 }
 
 /* Los «Máximo …» se validan al calcular: sin líneas fijas bajo cada campo. */
-.decision-center .calc-max {
-    display: none;
-}
+
