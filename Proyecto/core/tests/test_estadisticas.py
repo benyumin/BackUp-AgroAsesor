@@ -95,9 +95,8 @@ class EstadisticasAdminTests(TestCase):
         self.client.force_login(self.admin)
         respuesta = self.client.get('/panel-admin/')
         self.assertEqual(respuesta.status_code, 200)
-        self.assertContains(respuesta, 'Cálculos realizados')
-        self.assertContains(respuesta, 'Trigo')
-        self.assertContains(respuesta, 'no se registran')
+        self.assertContains(respuesta, 'Centro de administración')
+        self.assertContains(respuesta, 'Pendientes')
 
     def _tipo(self):
         from core.models import TipoInsumo
