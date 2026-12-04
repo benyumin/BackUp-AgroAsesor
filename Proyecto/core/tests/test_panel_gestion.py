@@ -279,10 +279,10 @@ class ListasTests(PanelBase):
         for numero in range(25):
             Insumo.objects.create(nombre=f'Producto {numero:02d}', tipo=self.fertilizante)
         primera = self.client.get(reverse('admin_insumos'), {'orden': '-nombre'})
-        self.assertContains(primera, 'Página 1 de 2')
+        self.assertContains(primera, 'Página 1 de 3')  # insumos: 10 por página
         self.assertContains(primera, 'orden=-nombre&amp;pagina=2')
         self.assertNotContains(primera, 'Producto 00')
-        segunda = self.client.get(reverse('admin_insumos'), {'orden': '-nombre', 'pagina': 2})
+        segunda = self.client.get(reverse('admin_insumos'), {'orden': '-nombre', 'pagina': 3})
         self.assertContains(segunda, 'Producto 00')
 
     def test_filtrar_por_usuario_muestra_la_etiqueta_para_quitar_el_filtro(self):
@@ -1334,9 +1334,9 @@ class InsumosTests(PanelBase):
         for numero in range(25):
             Insumo.objects.create(nombre=f'Producto {numero:02d}', tipo=self.fertilizante)
         primera = self.client.get(reverse('admin_insumos'), {'orden': 'nombre'})
-        self.assertContains(primera, 'Página 1 de 2')
+        self.assertContains(primera, 'Página 1 de 3')  # insumos: 10 por página
         self.assertNotContains(primera, 'Producto 24')
-        segunda = self.client.get(reverse('admin_insumos'), {'orden': 'nombre', 'pagina': 2})
+        segunda = self.client.get(reverse('admin_insumos'), {'orden': 'nombre', 'pagina': 3})
         self.assertContains(segunda, 'Producto 24')
 
 

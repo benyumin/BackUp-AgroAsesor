@@ -619,6 +619,24 @@ def _filtrar_insumos(request, insumos, filtros, hoy):
 _ESTADOS_CATALOGO = [('vigentes', 'Vigentes'), ('retirados', 'Retirados'), ('todos', 'Todos')]
 
 
+LIMITE_INSUMOS = 50  # 5 páginas de 10: el resto se encuentra con la búsqueda o los filtros
+POR_PAGINA_INSUMOS = 10
+
+
+def _muestra_insumos(consulta, mezclar):
+    """Hasta LIMITE_INSUMOS productos. Con ``mezclar`` se alternan los tipos para que la lista no sea de uno solo."""
+    if not mezclar:
+        return list(consulta[:LIMITE_INSUMOS])
+    tipos = consulta.order_by().values_list('tipo_id', flat=True).distinct()
+    grupos = [list(consulta.filter(tipo_id=tipo)[:LIMITE_INSUMOS]) for tipo in tipos]
+    muestra = []
+    while len(muestra) < LIMITE_INSUMOS and any(grupos):
+        for grupo in grupos:
+            if grupo and len(muestra) < LIMITE_INSUMOS:
+                muestra.append(grupo.pop(0))
+    return muestra
+
+
 @administrador_requerido
 def admin_insumos(request):
     hoy = timezone.localdate()
@@ -638,7 +656,11 @@ def admin_insumos(request):
         request, Insumo.objects.select_related('tipo', 'cultivo', *CON_REGISTROS_SAG), filtros, hoy
     )
     ordenado = orden(request, ORDEN_INSUMOS, 'tipo')
-    pagina = _pagina(request, insumos.order_by(*ordenado['expresiones']))
+    insumos = insumos.order_by(*ordenado['expresiones'])
+    total = insumos.count()
+    # Sin tipo ni orden elegidos, la muestra mezcla categorías (una de cada tipo por turno).
+    mezclar = not request.GET.get('tipo') and not request.GET.get('orden')
+    pagina = Paginator(_muestra_insumos(insumos, mezclar), POR_PAGINA_INSUMOS).get_page(request.GET.get('pagina'))
 
     volver = request.get_full_path()
     filas = []
@@ -675,8 +697,8 @@ def admin_insumos(request):
         request,
         'insumos',
         'Insumos',
-        'Semillas, fertilizantes, plaguicidas y otros productos del catálogo. Retirar un producto lo oculta sin '
-        'borrarlo: las actividades y los cálculos guardados lo siguen mostrando.',
+        f'Se muestran {min(total, LIMITE_INSUMOS)} de {total} productos, de distintas categorías. Usa la búsqueda o '
+        'los filtros para encontrar el resto. Retirar un producto lo oculta sin borrarlo.',
         columnas(request, COLUMNAS_INSUMOS, ordenado),
         filas,
         pagina,
