@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Centro de administración · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=8">
 {% endblock %}
 {% block content %}
     <div class="adm-hero">
@@ -76,25 +76,19 @@
     </div>
 
     <div class="adm-cols">
-        <section class="adm-panel" aria-labelledby="adm-actividad">
-            <div class="adm-panel-head"><div><h2 id="adm-actividad">Actividad reciente</h2></div></div>
+        <section class="adm-panel" id="actividad" aria-labelledby="adm-actividad">
+            <div class="adm-panel-head">
+                <div><h2 id="adm-actividad">Actividad reciente</h2><p>Últimos movimientos en cuentas, predios y potreros.</p></div>
+                <a class="adm-link" href="{% url 'admin_actividad' %}{% if actividad_tipo %}?tipo={{ actividad_tipo }}{% endif %}">Ver historial →</a>
+            </div>
+            {% if actividad_categorias|length > 1 %}
+                <nav class="adm-filtros" aria-label="Filtrar actividad">
+                    <a href="?#actividad"{% if not actividad_tipo %} class="is-activo" aria-current="true"{% endif %}>Todos</a>
+                    {% for clave, texto in actividad_categorias %}<a href="?actividad={{ clave }}#actividad"{% if actividad_tipo == clave %} class="is-activo" aria-current="true"{% endif %}>{{ texto }}</a>{% endfor %}
+                </nav>
+            {% endif %}
             {% if actividad %}
-                {% regroup actividad by dia as dias %}
-                {% for grupo in dias %}
-                    <h3 class="adm-dia">{{ grupo.grouper }}</h3>
-                    <ol class="adm-actividad">
-                        {% for e in grupo.list %}
-                            <li class="is-{{ e.clase }}">
-                                <span class="adm-avatar">{{ e.iniciales }}</span>
-                                <div class="adm-actividad-txt">
-                                    <p>{% if e.url and not e.detalle %}<a href="{{ e.url }}">{{ e.quien }}</a>{% else %}<strong>{{ e.quien }}</strong>{% endif %}<span class="adm-tag">{{ e.tipo|lower }}</span></p>
-                                    {% if e.detalle %}{% if e.url %}<a href="{{ e.url }}">{{ e.detalle|truncatechars:110 }}</a>{% else %}<span>{{ e.detalle|truncatechars:110 }}</span>{% endif %}{% endif %}
-                                </div>
-                                <time datetime="{{ e.cuando|date:'c' }}">{{ e.hora }}</time>
-                            </li>
-                        {% endfor %}
-                    </ol>
-                {% endfor %}
+                <ul class="adm-movs">{% for e in actividad %}{% include "partials/admin_movimiento.html" %}{% endfor %}</ul>
             {% else %}
                 <p class="adm-vacio">Todavía no hay actividad registrada.</p>
             {% endif %}

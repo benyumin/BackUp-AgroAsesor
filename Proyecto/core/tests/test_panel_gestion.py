@@ -29,6 +29,7 @@ from core.gestion_admin import (
     texto_a_escribir,
 )
 from core.models import (
+    EventoVinculoGoogle,
     AceptacionPoliticas,
     ActividadAgricola,
     Agricultor,
@@ -227,20 +228,66 @@ class ResumenTests(PanelBase):
         )
         respuesta = self.client.get(reverse('admin_panel'))
         self.assertContains(respuesta, 'Predio creado de prueba.')
+        self.assertContains(respuesta, 'Creó un predio')
         self.assertContains(respuesta, reverse('admin_predio_ficha', args=[self.predio.pk]))
-        self.assertContains(respuesta, 'se registró')
+        self.assertContains(respuesta, 'Se registró')
+        self.assertContains(respuesta, reverse('admin_actividad'))
         for nombre in ('admin_semilla_nueva', 'admin_insumo_nuevo', 'admin_predio_nuevo', 'admin_potrero_nuevo'):
             self.assertContains(respuesta, reverse(nombre))
         self.assertNotContains(respuesta, 'Herramientas técnicas')
 
-    def test_ingreso_de_usuario_aparece_con_hora(self):
+    def test_actividad_muestra_cinco_sin_ingresos_y_filtra_por_get(self):
         self.ana.last_login = timezone.now()
         self.ana.save(update_fields=['last_login'])
+        for n in range(7):
+            PredioHistorial.objects.create(predio=self.predio, usuario=self.ana, accion='updated', resumen=f'Cambio {n}')
         respuesta = self.client.get(reverse('admin_panel'))
-        ingreso = [e for e in respuesta.context['actividad'] if e['clase'] == 'ingreso']
-        self.assertEqual((ingreso[0]['dia'], ingreso[0]['quien']), ('Hoy', 'Ana Pérez'))
-        self.assertContains(respuesta, timezone.localtime(self.ana.last_login).strftime('%H:%M'))
-        self.assertContains(self.client.get(reverse('admin_usuarios')), timezone.localtime(self.ana.last_login).strftime('%H:%M'))
+        self.assertEqual(len(respuesta.context['actividad']), 5)
+        self.assertNotContains(respuesta, 'Ingresó')
+        self.assertEqual(
+            [c for c, _t in respuesta.context['actividad_categorias']], ['usuarios', 'predios']
+        )  # sin potreros ni seguridad: no tienen registros
+        usuarios = self.client.get(reverse('admin_panel'), {'actividad': 'usuarios'})
+        self.assertEqual({e['categoria'] for e in usuarios.context['actividad']}, {'usuarios'})
+        self.assertEqual(self.client.get(reverse('admin_panel'), {'actividad': 'nada'}).context['actividad_tipo'], '')
+
+    def test_registro_con_google_es_un_solo_movimiento_y_cuenta_eliminada_va_a_usuarios(self):
+        EventoVinculoGoogle.objects.create(usuario=self.ana, usuario_ref=self.ana.pk, tipo='vinculada')
+        eliminar_cuenta(self.beto, self.admin)
+        filas = self.client.get(reverse('admin_actividad')).context['filas']
+        acciones = [(e['accion'], e['categoria']) for e in filas]
+        self.assertIn(('Se registró con Google', 'usuarios'), acciones)
+        self.assertIn(('Eliminó una cuenta', 'usuarios'), acciones)
+        self.assertNotIn('Vinculó Google', [a for a, _c in acciones])
+        self.assertNotIn('Eliminó un predio', [a for a, _c in acciones])
+
+    def test_historial_pagina_filtra_y_busca(self):
+        for n in range(30):
+            PredioHistorial.objects.create(predio=self.predio, usuario=self.ana, accion='updated', resumen=f'Cambio {n}')
+        url = reverse('admin_actividad')
+        primera = self.client.get(url)
+        self.assertEqual((len(primera.context['filas']), primera.context['paginas']), (25, 2))
+        segunda = self.client.get(url, {'pagina': 2})
+        self.assertEqual(len(segunda.context['filas']), primera.context['total'] - 25)
+        self.assertEqual(self.client.get(url, {'q': 'Cambio 7'}).context['total'], 1)
+        self.assertEqual(self.client.get(url, {'tipo': 'predios', 'usuario': self.beto.pk}).context['total'], 0)
+        mañana = (timezone.localdate() + timedelta(days=1)).isoformat()
+        self.assertEqual(self.client.get(url, {'desde': mañana}).context['total'], 0)
+        filtrada = self.client.get(url, {'tipo': 'predios', 'pagina': 'x'})
+        self.assertContains(filtrada, 'tipo=predios&amp;pagina=2')
+        self.assertEqual(filtrada.context['pagina'], 1)
+
+    def test_historial_sin_n_mas_1(self):
+        for n in range(10):
+            PredioHistorial.objects.create(predio=self.predio, usuario=self.ana, accion='updated', resumen=f'Cambio {n}')
+        from core import panel_resumen
+
+        with self.assertNumQueries(10):  # 5 conteos + 5 lecturas, sin importar cuántas filas
+            panel_resumen.movimientos({}, 1)
+
+    def test_historial_solo_administradores(self):
+        self.client.force_login(self.ana)
+        self.assertEqual(self.client.get(reverse('admin_actividad')).status_code, 403)
 
     def test_ficha_de_insumo_dice_que_falta_para_verificar_la_dosis(self):
         insumo = Insumo.objects.create(nombre='Urea', tipo=self.fertilizante)

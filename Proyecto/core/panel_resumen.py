@@ -8,12 +8,13 @@ solo se ejecutan cuando el administrador las pide; nunca muestran credenciales.
 import smtplib
 import time
 import urllib.request
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import connection
-from django.db.models import DecimalField, F, Max, OuterRef, Q, Subquery, Sum, Value
+from django.db.models import DecimalField, Exists, F, Max, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
@@ -214,45 +215,148 @@ def _dia(cuando, hoy):
     return fecha.strftime('%d-%m-%Y')
 
 
-def actividad(limite=12):
-    """Últimos movimientos: cambios en predios, cuentas nuevas, ingresos y vínculos con Google, agrupados por día."""
-    usuarios = get_user_model().objects
-    eventos = []
-    for mov in PredioHistorial.objects.select_related('usuario', 'predio', 'potrero')[:limite]:
-        url = ''
+# Bitácora: solo fuentes que ya existen y guardan quién y cuándo.
+#   PredioHistorial     -> predios, potreros y cuentas eliminadas desde el panel
+#   User.date_joined    -> registros de cuentas
+#   EventoVinculoGoogle -> seguridad (vínculos con Google)
+# Sin fuente confiable (pendiente): historial de ingresos (last_login solo guarda el último) y cambios del catálogo
+# (Insumo no guarda fecha ni autor).
+CATEGORIAS = [('usuarios', 'Usuarios'), ('predios', 'Predios'), ('potreros', 'Potreros'), ('seguridad', 'Seguridad')]
+POR_PAGINA = 25
+VENTANA_REGISTRO = timedelta(minutes=2)  # un vínculo con Google pegado al registro es el mismo movimiento
+
+ACCIONES_POTRERO = ('plot_created', 'plot_updated', 'plot_archived', 'plot_restored', 'plot_deleted', 'crop_assigned')
+VERBOS = {
+    'created': ('Creó un predio', 'map-pin'),
+    'updated': ('Modificó un predio', 'map-pin'),
+    'perimeter_updated': ('Cambió el perímetro', 'map-pin'),
+    'area_updated': ('Cambió la superficie', 'map-pin'),
+    'archived': ('Archivó un predio', 'archive'),
+    'restored': ('Restauró un predio', 'archive-restore'),
+    'deleted': ('Eliminó un predio', 'trash-2'),
+    'plot_created': ('Creó un potrero', 'layers'),
+    'plot_updated': ('Modificó un potrero', 'layers'),
+    'crop_assigned': ('Asignó un cultivo', 'sprout'),
+    'plot_archived': ('Archivó un potrero', 'archive'),
+    'plot_restored': ('Restauró un potrero', 'archive-restore'),
+    'plot_deleted': ('Eliminó un potrero', 'trash-2'),
+}
+VERBOS_GOOGLE = {
+    'vinculada': 'Vinculó Google',
+    'confirmacion_pedida': 'Pidió confirmar Google',
+    'clave_rechazada': 'Contraseña rechazada al vincular Google',
+    'desvinculada': 'Desvinculó Google',
+}
+# Las cuentas eliminadas se registran en PredioHistorial sin predio (gestion_admin.eliminar_cuenta).
+Q_CUENTA = Q(accion='deleted', predio__isnull=True, resumen__startswith='Cuenta #')
+Q_POTRERO = Q(potrero__isnull=False) | Q(accion__in=ACCIONES_POTRERO)
+
+
+def _nombres(prefijo, texto):
+    return (
+        Q(**{f'{prefijo}first_name__icontains': texto})
+        | Q(**{f'{prefijo}last_name__icontains': texto})
+        | Q(**{f'{prefijo}username__icontains': texto})
+    )
+
+
+def _filtrar(qs, campo_fecha, campo_usuario, filtros, buscar):
+    if filtros.get('usuario'):
+        qs = qs.filter(**{campo_usuario: filtros['usuario']})
+    if filtros.get('desde'):
+        qs = qs.filter(**{f'{campo_fecha}__date__gte': filtros['desde']})
+    if filtros.get('hasta'):
+        qs = qs.filter(**{f'{campo_fecha}__date__lte': filtros['hasta']})
+    if filtros.get('q'):
+        qs = qs.filter(buscar(filtros['q']))
+    return qs.order_by(f'-{campo_fecha}', '-pk')
+
+
+def _de_historial(mov, cuenta=False):
+    if cuenta:
+        accion, icono, categoria = 'Eliminó una cuenta', 'user-x', 'usuarios'
+        objeto, url = mov.resumen.split(' eliminada')[0], ''
+    else:
+        accion, icono = VERBOS.get(mov.accion, (mov.get_accion_display(), 'map-pin'))
+        categoria = 'potreros' if (mov.potrero_id or mov.accion in ACCIONES_POTRERO) else 'predios'
         if mov.potrero_id and mov.potrero:
-            url = reverse('admin_potrero_ficha', args=[mov.potrero_id])
+            objeto, url = mov.potrero.nombre, reverse('admin_potrero_ficha', args=[mov.potrero_id])
         elif mov.predio_id and mov.predio:
-            url = reverse('admin_predio_ficha', args=[mov.predio_id])
-        eventos.append(
-            {'cuando': mov.creado, 'tipo': mov.get_accion_display(), 'detalle': mov.resumen,
-             'quien': _nombre(mov.usuario), 'url': url, 'icono': 'map-pin',
-             'clase': 'borrado' if mov.accion in ('deleted', 'plot_deleted') else 'predio'}
-        )
-    for cuenta in usuarios.filter(is_staff=False).order_by('-date_joined')[:limite]:
-        eventos.append(
-            {'cuando': cuenta.date_joined, 'tipo': 'Se registró', 'detalle': '', 'quien': _nombre(cuenta),
-             'url': reverse('admin_usuario_ficha', args=[cuenta.pk]), 'icono': 'user-plus', 'clase': 'cuenta'}
-        )
-    for cuenta in usuarios.filter(is_staff=False, last_login__isnull=False).order_by('-last_login')[:limite]:
-        eventos.append(
-            {'cuando': cuenta.last_login, 'tipo': 'Ingresó', 'detalle': '', 'quien': _nombre(cuenta),
-             'url': reverse('admin_usuario_ficha', args=[cuenta.pk]), 'icono': 'log-in', 'clase': 'ingreso'}
-        )
-    for ev in EventoVinculoGoogle.objects.select_related('usuario')[:limite]:
-        eventos.append(
-            {'cuando': ev.creado, 'tipo': f'Google: {ev.get_tipo_display().lower()}', 'detalle': '',
-             'quien': _nombre(ev.usuario) if ev.usuario_id else 'Cuenta eliminada',
-             'url': reverse('admin_usuario_ficha', args=[ev.usuario_id]) if ev.usuario_id else '',
-             'icono': 'shield', 'clase': 'google'}
-        )
-    eventos.sort(key=lambda e: e['cuando'], reverse=True)
+            objeto, url = mov.predio.nombre, reverse('admin_predio_ficha', args=[mov.predio_id])
+        else:
+            objeto, url = 'Ya no existe', ''
+    return {'id': f'h{mov.pk}', 'cuando': mov.creado, 'categoria': categoria, 'icono': icono, 'accion': accion,
+            'quien': _nombre(mov.usuario), 'quien_id': mov.usuario_id, 'objeto': objeto, 'url': url,
+            'detalle': mov.resumen}
+
+
+def _de_registro(cuenta):
+    google = getattr(cuenta, 'con_google', False)
+    return {'id': f'u{cuenta.pk}', 'cuando': cuenta.date_joined, 'categoria': 'usuarios', 'icono': 'user-plus',
+            'accion': 'Se registró con Google' if google else 'Se registró', 'quien': _nombre(cuenta),
+            'quien_id': cuenta.pk, 'objeto': 'Cuenta de agricultor',
+            'url': reverse('admin_usuario_ficha', args=[cuenta.pk]),
+            'detalle': 'Cuenta creada con Google.' if google else 'Cuenta de agricultor creada.'}
+
+
+def _de_google(ev):
+    url = reverse('admin_usuario_ficha', args=[ev.usuario_id]) if ev.usuario_id else ''
+    return {'id': f'g{ev.pk}', 'cuando': ev.creado, 'categoria': 'seguridad', 'icono': 'shield',
+            'accion': VERBOS_GOOGLE.get(ev.tipo, ev.get_tipo_display()),
+            'quien': _nombre(ev.usuario) if ev.usuario_id else 'Cuenta eliminada', 'quien_id': ev.usuario_id,
+            'objeto': 'Inicio de sesión con Google', 'url': url,
+            'detalle': f'{ev.get_tipo_display()}{f" · {ev.detalle}" if ev.detalle else ""}.'}
+
+
+def _fuentes(filtros):
+    """(categoría, queryset ordenado, conversor) de cada fuente, ya filtrada. Nada se evalúa aquí."""
+    usuarios = get_user_model().objects
+    historial = PredioHistorial.objects.select_related('usuario', 'predio', 'potrero')
+    buscar_mov = lambda t: Q(resumen__icontains=t) | _nombres('usuario__', t)  # noqa: E731
+    vinculo_al_registrarse = EventoVinculoGoogle.objects.filter(
+        usuario=OuterRef('pk'), tipo='vinculada', creado__lte=OuterRef('date_joined') + VENTANA_REGISTRO
+    )
+    registros = usuarios.filter(is_staff=False).annotate(con_google=Exists(vinculo_al_registrarse))
+    google = EventoVinculoGoogle.objects.select_related('usuario').exclude(
+        tipo='vinculada', usuario__isnull=False, creado__lte=F('usuario__date_joined') + VENTANA_REGISTRO
+    )
+    fuentes = [
+        ('usuarios', _filtrar(historial.filter(Q_CUENTA), 'creado', 'usuario_id', filtros, buscar_mov),
+         lambda m: _de_historial(m, cuenta=True)),
+        ('usuarios', _filtrar(registros, 'date_joined', 'pk', filtros, lambda t: _nombres('', t)), _de_registro),
+        ('predios', _filtrar(historial.exclude(Q_CUENTA).exclude(Q_POTRERO), 'creado', 'usuario_id', filtros,
+                             buscar_mov), _de_historial),
+        ('potreros', _filtrar(historial.filter(Q_POTRERO), 'creado', 'usuario_id', filtros, buscar_mov),
+         _de_historial),
+        ('seguridad', _filtrar(google, 'creado', 'usuario_id', filtros,
+                               lambda t: Q(detalle__icontains=t) | _nombres('usuario__', t)), _de_google),
+    ]
+    if filtros.get('tipo'):
+        fuentes = [f for f in fuentes if f[0] == filtros['tipo']]
+    return fuentes
+
+
+def movimientos(filtros=None, pagina=1, por_pagina=POR_PAGINA):
+    """Una página de la bitácora. Cada fuente trae solo las filas que podrían caer en esa página."""
+    fuentes = _fuentes(filtros or {})
+    total = sum(qs.count() for _cat, qs, _conv in fuentes)
+    paginas = max(1, -(-total // por_pagina))
+    pagina = min(max(1, pagina), paginas)
+    tope = pagina * por_pagina
+    filas = [conv(obj) for _cat, qs, conv in fuentes for obj in qs[:tope]]
+    filas.sort(key=lambda e: e['cuando'], reverse=True)
     hoy = timezone.localdate()
-    for e in eventos[:limite]:
+    filas = filas[tope - por_pagina:tope]
+    for e in filas:
         e['dia'] = _dia(e['cuando'], hoy)
         e['hora'] = timezone.localtime(e['cuando']).strftime('%H:%M')
-        e['iniciales'] = ''.join(p[0] for p in e['quien'].split()[:2]).upper() or '·'
-    return eventos[:limite]
+    return {'filas': filas, 'total': total, 'pagina': pagina, 'paginas': paginas}
+
+
+def categorias_con_registros():
+    """Solo las categorías que tienen al menos un movimiento real."""
+    presentes = {cat for cat, qs, _conv in _fuentes({}) if qs.exists()}
+    return [(clave, texto) for clave, texto in CATEGORIAS if clave in presentes]
 
 
 # ---------- Catálogo SAG ----------

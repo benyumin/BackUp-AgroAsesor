@@ -1,0 +1,17 @@
+<li class="adm-mov is-{{ e.categoria }}">
+    <details>
+        <summary>
+            <span class="adm-mov-ico"><i data-lucide="{{ e.icono }}" aria-hidden="true"></i></span>
+            <span class="adm-mov-txt"><strong>{{ e.accion }}</strong><span>{{ e.quien }}{% if e.objeto %} · {{ e.objeto|truncatechars:40 }}{% endif %}</span></span>
+            <time datetime="{{ e.cuando|date:'c' }}">{% if fecha_completa %}{{ e.cuando|date:"d-m-Y H:i" }}{% elif e.dia == 'Hoy' %}{{ e.hora }}{% else %}{{ e.dia }}{% endif %}</time>
+            <i class="adm-mov-flecha" data-lucide="chevron-right" aria-hidden="true"></i>
+        </summary>
+        <dl class="adm-mov-detalle">
+            <div><dt>Usuario</dt><dd>{{ e.quien }}</dd></div>
+            <div><dt>Acción</dt><dd>{{ e.accion }}</dd></div>
+            <div><dt>Fecha</dt><dd>{{ e.cuando|date:"d-m-Y H:i" }}</dd></div>
+            <div><dt>Registro</dt><dd>{% if e.url %}<a href="{{ e.url }}">{{ e.objeto }}</a>{% else %}{{ e.objeto|default:"—" }}{% endif %}</dd></div>
+            <div class="is-ancho"><dt>Descripción</dt><dd>{{ e.detalle }}</dd></div>
+        </dl>
+    </details>
+</li>

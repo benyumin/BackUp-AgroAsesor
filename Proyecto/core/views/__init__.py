@@ -10,6 +10,7 @@ from .actividades import (  # noqa: F401
     activity_plan,
 )
 from .administracion import (  # noqa: F401
+    admin_actividad,
     admin_comprobar_sistema,
     admin_panel,
     cultivos_base_cargar,
