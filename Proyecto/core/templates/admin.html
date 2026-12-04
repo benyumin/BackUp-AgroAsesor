@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Centro de administración · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=9">
 {% endblock %}
 {% block content %}
     <div class="adm-hero">
@@ -10,15 +10,6 @@
             <h1 class="page-title">Centro de administración</h1>
             <p>Lo que hay que corregir, lo último que pasó y cómo están los servicios.</p>
         </div>
-        <details class="adm-agregar">
-            <summary><i data-lucide="plus" aria-hidden="true"></i>Agregar<i data-lucide="chevron-down" aria-hidden="true"></i></summary>
-            <div class="adm-agregar-menu">
-                <a href="{% url 'admin_predio_nuevo' %}"><i data-lucide="map-pin" aria-hidden="true"></i>Predio</a>
-                <a href="{% url 'admin_potrero_nuevo' %}"><i data-lucide="layers" aria-hidden="true"></i>Potrero</a>
-                <a href="{% url 'admin_semilla_nueva' %}"><i data-lucide="sprout" aria-hidden="true"></i>Semilla</a>
-                <a href="{% url 'admin_insumo_nuevo' %}"><i data-lucide="package" aria-hidden="true"></i>Insumo</a>
-            </div>
-        </details>
     </div>
     {% include "partials/admin_tabs.html" %}
 
@@ -30,6 +21,7 @@
     </div>
 
     <div class="adm-cols">
+        <div class="adm-col">
         <section class="adm-panel" aria-labelledby="adm-pendientes">
             <div class="adm-panel-head">
                 <div><h2 id="adm-pendientes">Pendientes</h2><p>Problemas comprobados en los datos, ordenados por gravedad.</p></div>
@@ -57,7 +49,24 @@
                 <p class="adm-info"><i data-lucide="info" aria-hidden="true"></i><span>{{ h.cantidad }} {{ h.titulo|lower }} (informativo).</span><a class="adm-link" href="{{ h.url_lista }}">Ver</a></p>
             {% endif %}{% endfor %}
         </section>
-
+        <section class="adm-panel" aria-labelledby="adm-actividad">
+            <div class="adm-panel-head"><div><h2 id="adm-actividad">Actividad reciente</h2></div></div>
+            {% if actividad %}
+                <ul class="adm-feed">
+                    {% for e in actividad %}
+                        <li>
+                            <span class="adm-avatar">{{ e.iniciales }}</span>
+                            <p>{% if e.url %}<a href="{{ e.url }}">{{ e.quien }}</a>{% else %}<strong>{{ e.quien }}</strong>{% endif %} <span>{{ e.tipo|lower }}</span></p>
+                            <time datetime="{{ e.cuando|date:'c' }}">{% if e.dia == 'Hoy' %}{{ e.hora }}{% else %}{{ e.dia }}{% endif %}</time>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="adm-vacio">Todavía no hay actividad registrada.</p>
+            {% endif %}
+        </section>
+        </div>
+        <div class="adm-col">
         <section class="adm-panel" id="sistema" aria-labelledby="adm-sistema">
             <div class="adm-panel-head">
                 <div><h2 id="adm-sistema">Estado del sistema</h2><p>{% if salud %}Última comprobación: {{ salud.hora }}{% else %}Aún no se comprueba en esta sesión{% endif %}</p></div>
@@ -73,33 +82,6 @@
                 <p class="adm-vacio">Comprobar llama de verdad a la base de datos, la API, el clima y el servidor de correo. No se muestran claves ni contraseñas.</p>
             {% endif %}
         </section>
-    </div>
-
-    <div class="adm-cols">
-        <section class="adm-panel" aria-labelledby="adm-actividad">
-            <div class="adm-panel-head"><div><h2 id="adm-actividad">Actividad reciente</h2></div></div>
-            {% if actividad %}
-                {% regroup actividad by dia as dias %}
-                {% for grupo in dias %}
-                    <h3 class="adm-dia">{{ grupo.grouper }}</h3>
-                    <ol class="adm-actividad">
-                        {% for e in grupo.list %}
-                            <li class="is-{{ e.clase }}">
-                                <span class="adm-avatar">{{ e.iniciales }}</span>
-                                <div class="adm-actividad-txt">
-                                    <p>{% if e.url and not e.detalle %}<a href="{{ e.url }}">{{ e.quien }}</a>{% else %}<strong>{{ e.quien }}</strong>{% endif %}<span class="adm-tag">{{ e.tipo|lower }}</span></p>
-                                    {% if e.detalle %}{% if e.url %}<a href="{{ e.url }}">{{ e.detalle|truncatechars:110 }}</a>{% else %}<span>{{ e.detalle|truncatechars:110 }}</span>{% endif %}{% endif %}
-                                </div>
-                                <time datetime="{{ e.cuando|date:'c' }}">{{ e.hora }}</time>
-                            </li>
-                        {% endfor %}
-                    </ol>
-                {% endfor %}
-            {% else %}
-                <p class="adm-vacio">Todavía no hay actividad registrada.</p>
-            {% endif %}
-        </section>
-
         <section class="adm-panel" aria-labelledby="adm-sag">
             <div class="adm-panel-head"><div><h2 id="adm-sag">Catálogo SAG</h2><p>{% if sag_importado %}Listas oficiales importadas el {{ sag_importado|date:"d-m-Y" }}{% else %}Aún no se importan las listas oficiales{% endif %}</p></div></div>
             <ul class="adm-sag">
@@ -111,5 +93,6 @@
                 {% endfor %}
             </ul>
         </section>
+        </div>
     </div>
 {% endblock %}

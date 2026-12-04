@@ -53,7 +53,7 @@ def _con_consulta(url, **parametros):
     return f'{url}?{urlencode(parametros)}'
 
 
-def _historial(consulta, limite=LIMITE_FILAS):
+def _historial(consulta, limite=LIMITE_FILAS, breve=False):
     """Últimos movimientos del historial (que nunca se modifica ni se borra) como línea de tiempo."""
     eventos = []
     for movimiento in consulta.select_related('usuario')[:limite]:
@@ -61,7 +61,7 @@ def _historial(consulta, limite=LIMITE_FILAS):
             {
                 'cuando': dia_hora(movimiento.creado),
                 'etiqueta': movimiento.get_accion_display(),
-                'texto': movimiento.resumen,
+                'texto': '' if breve else movimiento.resumen,
                 'quien': nombre_cuenta(movimiento.usuario) if movimiento.usuario_id else 'Sistema',
             }
         )
@@ -201,7 +201,7 @@ def admin_usuario_ficha(request, pk):
         ),
         bloque_linea(
             'Movimientos recientes',
-            _historial(PredioHistorial.objects.filter(Q(usuario=cuenta) | Q(predio__propietario=cuenta))),
+            _historial(PredioHistorial.objects.filter(Q(usuario=cuenta) | Q(predio__propietario=cuenta)), breve=True),
             'Sin movimientos registrados.',
         ),
     ]

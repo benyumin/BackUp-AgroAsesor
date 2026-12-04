@@ -126,6 +126,8 @@ def _decorate_product(product):
     product.category = category_key(product.tipo.nombre)
     product.category_label = CATEGORY_LABELS[product.category]
     product.status_label = PRODUCT_STATUS_LABELS.get(product.estado_verificacion, 'Información no verificada')
+    if product.estado_verificacion == 'unverified' and 'sag.gob.cl' in (product.fuente_url or ''):
+        product.status_label = 'Registrado en el SAG'
     product.is_phyto = product.es_fitosanitario
     product.is_current = product.vigente_en
     product.calculable = (
