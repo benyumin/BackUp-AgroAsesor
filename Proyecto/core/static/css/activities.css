@@ -1290,12 +1290,6 @@
     border-bottom: 1px solid var(--line);
 }
 
-.perfil-section-next {
-    margin-top: 10px;
-    padding-top: 20px;
-    border-top: 1px solid var(--line);
-}
-
 .perfil-section-head h2 {
     margin: 0;
     font-size: 1.2rem;
@@ -1567,10 +1561,6 @@
 
 @media (max-width: 640px) {
     .perfil-info-items {
-        grid-template-columns: 1fr;
-    }
-
-    .perfil-fields {
         grid-template-columns: 1fr;
     }
 

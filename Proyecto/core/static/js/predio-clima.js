@@ -11,7 +11,6 @@
   if (!card) return;
   var template = card.getAttribute('data-weather-url') || '';
   var statusEl = document.getElementById('weather-status');
-  var placeEl = document.getElementById('weather-place');
   var content = document.getElementById('weather-content');
   var retry = document.getElementById('weather-retry');
   var list = document.getElementById('farm-picker-list');
@@ -120,7 +119,6 @@
   function clearContent() {
     while (content.firstChild) content.removeChild(content.firstChild);
     content.hidden = true;
-    placeEl.hidden = true;
   }
 
   function renderNow(data) {

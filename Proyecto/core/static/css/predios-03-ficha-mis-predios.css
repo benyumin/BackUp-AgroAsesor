@@ -25,21 +25,6 @@
     opacity: 1;
 }
 
-.terrain-tool-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px 6px;
-    margin: 4px 0 12px;
-}
-
-.terrain-tool-label {
-    color: var(--muted);
-    font-size: .8rem;
-    font-weight: var(--fw-semibold);
-    margin-right: 2px;
-}
-
 .detail-head-actions {
     display: flex;
     flex-wrap: wrap;
@@ -89,11 +74,6 @@
 .farm-card .entity-card-select {
     gap: 4px;
     padding: 12px 44px 12px 14px;
-}
-
-.farm-card .next-hint {
-    margin-top: 2px;
-    padding-top: 6px;
 }
 
 .farm-plots-group {
@@ -404,7 +384,6 @@
     min-width: 0;
     flex-wrap: wrap;
 }
-
 
 /* ---------- Mis predios: indicadores y siguiente paso con acción real ---------- */
 .drawer-stat.is-link {
