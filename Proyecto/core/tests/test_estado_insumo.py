@@ -122,3 +122,21 @@ class EstadoInsumoTests(PanelBase):
         self.assertEqual((real['originLabel'], real['sagStatusLabel'], real['sheetLabel']),
                          ('SAG (lista orgánica)', 'Vigente', 'Pendiente de verificación'))
         self.assertFalse(real['verified'])
+
+
+class ListaInsumosLimitadaTests(PanelBase):
+    def test_maximo_50_en_5_paginas_y_categorias_mezcladas(self):
+        fungicida = TipoInsumo.objects.create(nombre='Fungicida')
+        for n in range(40):
+            Insumo.objects.create(nombre=f'Fert {n:02}', tipo=self.fertilizante)
+            Insumo.objects.create(nombre=f'Fungi {n:02}', tipo=fungicida)
+        url = reverse('admin_insumos')
+        primera = self.client.get(url)
+        self.assertEqual(len(primera.context['filas']), 10)
+        self.assertEqual(primera.context['pagina'].paginator.num_pages, 5)
+        tipos = {f['celdas'][1]['texto'] for f in primera.context['filas']}
+        self.assertEqual(tipos, {'Fertilizante', 'Fungicida'})
+        self.assertContains(primera, 'Se muestran 50 de 80 productos')
+        self.assertEqual(len(self.client.get(url, {'pagina': 9}).context['filas']), 10)  # página fuera de rango: la última
+        buscado = self.client.get(url, {'q': 'Fungi 39'})
+        self.assertEqual([f['titulo'] for f in buscado.context['filas']], ['Fungi 39'])
