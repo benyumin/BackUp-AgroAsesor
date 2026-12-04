@@ -195,7 +195,7 @@ class AuthenticationTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get('/panel-admin/')
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context['stats']['predios'], 0)
+        self.assertEqual(response.context['indicadores']['predios'], 0)
         self.assertContains(response, '/admin/')
 
     def test_csrf_required_for_login_registration_and_logout(self):

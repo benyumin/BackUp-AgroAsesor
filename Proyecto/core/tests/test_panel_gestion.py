@@ -39,6 +39,7 @@ from core.models import (
     Potrero,
     Predio,
     PredioHistorial,
+    RegistroListaSAG,
     TemporadaCultivo,
     TipoInsumo,
 )
@@ -183,52 +184,65 @@ class AccesoTests(PanelBase):
 
 
 class ResumenTests(PanelBase):
-    def test_avisos_de_productos_vencidos_por_vencer_y_sin_verificar(self):
+    def hallazgos(self, respuesta):
+        return {h['titulo']: h for h in respuesta.context['pendientes']['hallazgos']}
+
+    def test_producto_vigente_vencido_es_error_y_el_retirado_no(self):
         hoy = timezone.localdate()
         Insumo.objects.create(nombre='Vencido', tipo=self.fertilizante, vigencia_hasta=hoy - timedelta(days=3))
-        Insumo.objects.create(nombre='Por vencer', tipo=self.fertilizante, vigencia_hasta=hoy + timedelta(days=10))
-        respuesta = self.client.get(reverse('admin_panel'))
-        urls = {aviso['url']: aviso['cantidad'] for aviso in respuesta.context['avisos']}
-        insumos = reverse('admin_insumos')
-        self.assertEqual(urls[f'{insumos}?vigencia=vencida'], 1)
-        self.assertEqual(urls[f'{insumos}?vigencia=por_vencer'], 1)
-        self.assertEqual(urls[f'{insumos}?verificacion=unverified'], 2)
-        self.assertContains(respuesta, 'Requiere atención')
-
-    def test_un_producto_retirado_no_genera_avisos(self):
         Insumo.objects.create(nombre='Viejo', tipo=self.fertilizante, vigente=False, vigencia_hasta=date(2020, 1, 1))
         respuesta = self.client.get(reverse('admin_panel'))
-        insumos = reverse('admin_insumos')
-        self.assertNotIn(f'{insumos}?vigencia=vencida', [a['url'] for a in respuesta.context['avisos']])
+        vencidos = self.hallazgos(respuesta)['Productos vigentes con la vigencia vencida']
+        self.assertEqual((vencidos['nivel'], vencidos['cantidad']), ('error', 1))
+        self.assertIn('Vencido', vencidos['ejemplos'][0][0])
+        self.assertContains(respuesta, 'Requiere atención', count=0)
 
-    def test_agricultor_sin_predios_se_avisa_y_los_ultimos_registros_se_listan(self):
-        respuesta = self.client.get(reverse('admin_panel'))
-        textos = ' '.join(aviso['texto'] for aviso in respuesta.context['avisos'])
-        self.assertIn('sin ningún predio', textos)  # beto no tiene predios
-        self.assertContains(respuesta, 'Lo último que pasó')
-        self.assertContains(respuesta, 'Fundo Ana')
-        self.assertContains(respuesta, reverse('admin_predio_ficha', args=[self.predio.pk]))
+    def test_potreros_que_superan_el_predio_y_fechas_invertidas(self):
+        potrero = Potrero.objects.create(
+            predio=self.predio, nombre='Grande', superficie_ha=self.predio.superficie_ha + 5, cultivo=self.trigo
+        )
+        TemporadaCultivo.objects.create(
+            potrero=potrero, cultivo=self.trigo, fecha_siembra=date(2026, 5, 1), fecha_cosecha=date(2026, 1, 1)
+        )
+        hallazgos = self.hallazgos(self.client.get(reverse('admin_panel')))
+        self.assertEqual(hallazgos['Potreros que suman más que su predio']['cantidad'], 1)
+        self.assertEqual(hallazgos['Temporadas con la cosecha antes que la siembra']['cantidad'], 1)
 
-    def test_atajos_para_agregar(self):
-        respuesta = self.client.get(reverse('admin_panel'))
-        for nombre in ('admin_semilla_nueva', 'admin_insumo_nuevo', 'admin_predio_nuevo', 'admin_potrero_nuevo'):
-            self.assertContains(respuesta, reverse(nombre))
+    def test_productos_del_sag_no_cuentan_como_sin_verificar(self):
+        manual = Insumo.objects.create(nombre='Manual', tipo=self.fertilizante)
+        sag = Insumo.objects.create(nombre='Del SAG', tipo=self.fertilizante)
+        RegistroListaSAG.objects.create(
+            insumo=sag, clave='x1', nombre_comercial='Del SAG', clasificacion='fertilizante',
+            fecha_lista=date(2026, 1, 1), archivo_fuente='lista.xlsx', en_lista_vigente=True,
+        )
+        hallazgos = self.hallazgos(self.client.get(reverse('admin_panel')))
+        sin_fuente = hallazgos['Productos cargados a mano sin fuente verificada']
+        self.assertEqual([t for t, _url in sin_fuente['ejemplos']], [manual.nombre])
+        sin_dosis = hallazgos['Productos SAG sin dosis en la lista oficial']
+        self.assertEqual(sin_dosis['nivel'], 'no_documentado')
 
-    def test_comunas_cultivos_y_cambios_recientes(self):
-        Potrero.objects.create(predio=self.predio, nombre='Lote 1', superficie_ha=Decimal('2'), cultivo=self.trigo)
+    def test_actividad_reciente_y_atajos(self):
         PredioHistorial.objects.create(
-            predio=self.predio,
-            usuario=self.ana,
-            accion=PredioHistorial.Accion.CREADO,
-            resumen='Predio creado de prueba.',
+            predio=self.predio, usuario=self.ana, accion=PredioHistorial.Accion.CREADO, resumen='Predio creado de prueba.'
         )
         respuesta = self.client.get(reverse('admin_panel'))
-        gestion = respuesta.context['gestion']
-        self.assertEqual(gestion['comunas'], [{'nombre': 'Melipilla', 'cantidad': 1, 'porcentaje': 100}])
-        self.assertEqual(gestion['potreros_por_cultivo'], [{'nombre': 'Trigo', 'cantidad': 1, 'porcentaje': 100}])
-        self.assertEqual(gestion['ultimos_cambios'][0]['quien'], 'Ana Pérez')
         self.assertContains(respuesta, 'Predio creado de prueba.')
-        self.assertEqual(gestion['nuevos_usuarios_30_dias'], 2)  # ana y beto; el administrador no cuenta
+        self.assertContains(respuesta, reverse('admin_predio_ficha', args=[self.predio.pk]))
+        self.assertContains(respuesta, 'Cuenta nueva')
+        for nombre in ('admin_semilla_nueva', 'admin_insumo_nuevo', 'admin_predio_nuevo', 'admin_potrero_nuevo'):
+            self.assertContains(respuesta, reverse(nombre))
+        self.assertNotContains(respuesta, 'Cultivos base</h2>')
+
+    def test_comprobar_sistema_guarda_el_resultado_sin_secretos(self):
+        from unittest import mock
+
+        with mock.patch('core.panel_resumen._api_flask'), mock.patch('core.panel_resumen._clima', side_effect=OSError):
+            respuesta = self.client.post(reverse('admin_comprobar_sistema'), follow=True)
+        servicios = {s['nombre']: s for s in respuesta.context['salud']['servicios']}
+        self.assertEqual(servicios['Base de datos']['estado'], 'ok')
+        self.assertEqual(servicios['Clima (Open-Meteo)']['estado'], 'error')
+        self.assertContains(respuesta, 'No responde (OSError)')
+        self.assertEqual(self.client.get(reverse('admin_comprobar_sistema')).status_code, 405)
 
 
 # ------------------------------------------------------------------ listas
