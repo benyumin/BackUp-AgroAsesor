@@ -1175,3 +1175,66 @@ a.adm-cifra:hover {
 .adm-herramientas a {
     color: var(--green-dark);
 }
+
+/* Actividad reciente agrupada por día */
+.adm-panel .adm-dia {
+    margin: 12px 0 4px;
+    color: var(--muted);
+    font-size: .72rem;
+    font-weight: var(--fw-semibold);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.adm-panel .adm-dia:first-of-type {
+    margin-top: 0;
+}
+
+.adm-actividad li {
+    align-items: center;
+    padding: 7px 0;
+}
+
+.adm-actividad-txt {
+    flex: 1;
+}
+
+.adm-actividad-txt p {
+    margin: 0;
+}
+
+.adm-actividad-tipo {
+    color: var(--muted);
+}
+
+.adm-actividad-txt > a,
+.adm-actividad-txt > span {
+    display: block;
+    overflow: hidden;
+    color: var(--text, #1f2933);
+    font-size: .84rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.adm-actividad time {
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.adm-actividad li.is-cuenta .adm-actividad-ico {
+    background: #e8f1fd;
+    color: #1d5fbf;
+}
+
+.adm-actividad li.is-ingreso .adm-actividad-ico {
+    background: #f1effb;
+    color: #5b45b0;
+}
+
+.adm-actividad li.is-google .adm-actividad-ico {
+    background: #fdf3dc;
+    color: #8a5a00;
+}

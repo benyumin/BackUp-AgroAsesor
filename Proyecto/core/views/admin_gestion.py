@@ -159,7 +159,7 @@ def admin_usuarios(request):
                     ),
                     celda(str(cuenta.n_predios), url=predios_url if cuenta.n_predios else ''),
                     celda(dia(cuenta.date_joined)),
-                    celda(dia(cuenta.last_login) or 'Nunca'),
+                    celda(dia(cuenta.last_login), timezone.localtime(cuenta.last_login).strftime('%H:%M')) if cuenta.last_login else celda('Nunca'),
                     celda(
                         'Activa' if cuenta.is_active else 'Desactivada',
                         insignia='ok' if cuenta.is_active else 'apagado',

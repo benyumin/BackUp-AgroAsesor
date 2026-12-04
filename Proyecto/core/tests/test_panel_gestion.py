@@ -228,10 +228,24 @@ class ResumenTests(PanelBase):
         respuesta = self.client.get(reverse('admin_panel'))
         self.assertContains(respuesta, 'Predio creado de prueba.')
         self.assertContains(respuesta, reverse('admin_predio_ficha', args=[self.predio.pk]))
-        self.assertContains(respuesta, 'Cuenta nueva')
+        self.assertContains(respuesta, 'se registró')
         for nombre in ('admin_semilla_nueva', 'admin_insumo_nuevo', 'admin_predio_nuevo', 'admin_potrero_nuevo'):
             self.assertContains(respuesta, reverse(nombre))
-        self.assertNotContains(respuesta, 'Cultivos base</h2>')
+        self.assertNotContains(respuesta, 'Herramientas técnicas')
+
+    def test_ingreso_de_usuario_aparece_con_hora(self):
+        self.ana.last_login = timezone.now()
+        self.ana.save(update_fields=['last_login'])
+        respuesta = self.client.get(reverse('admin_panel'))
+        ingreso = [e for e in respuesta.context['actividad'] if e['clase'] == 'ingreso']
+        self.assertEqual((ingreso[0]['dia'], ingreso[0]['quien']), ('Hoy', 'Ana Pérez'))
+        self.assertContains(respuesta, timezone.localtime(self.ana.last_login).strftime('%H:%M'))
+        self.assertContains(self.client.get(reverse('admin_usuarios')), timezone.localtime(self.ana.last_login).strftime('%H:%M'))
+
+    def test_ficha_de_insumo_dice_que_falta_para_verificar_la_dosis(self):
+        insumo = Insumo.objects.create(nombre='Urea', tipo=self.fertilizante)
+        respuesta = self.client.get(reverse('admin_insumo_ficha', args=[insumo.pk]))
+        self.assertContains(respuesta, 'Falta: marcar el estado como Verificado con fuente, el enlace de la fuente')
 
     def test_comprobar_sistema_guarda_el_resultado_sin_secretos(self):
         from unittest import mock

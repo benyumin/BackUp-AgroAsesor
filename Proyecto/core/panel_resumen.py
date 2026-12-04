@@ -205,7 +205,18 @@ def pendientes():
 # ---------- Actividad reciente ----------
 
 
-def actividad(limite=10):
+def _dia(cuando, hoy):
+    fecha = timezone.localtime(cuando).date()
+    if fecha == hoy:
+        return 'Hoy'
+    if (hoy - fecha).days == 1:
+        return 'Ayer'
+    return fecha.strftime('%d-%m-%Y')
+
+
+def actividad(limite=12):
+    """Últimos movimientos: cambios en predios, cuentas nuevas, ingresos y vínculos con Google, agrupados por día."""
+    usuarios = get_user_model().objects
     eventos = []
     for mov in PredioHistorial.objects.select_related('usuario', 'predio', 'potrero')[:limite]:
         url = ''
@@ -215,20 +226,30 @@ def actividad(limite=10):
             url = reverse('admin_predio_ficha', args=[mov.predio_id])
         eventos.append(
             {'cuando': mov.creado, 'tipo': mov.get_accion_display(), 'detalle': mov.resumen,
-             'quien': _nombre(mov.usuario), 'url': url, 'icono': 'map-pin'}
+             'quien': _nombre(mov.usuario), 'url': url, 'icono': 'map-pin', 'clase': 'predio'}
         )
-    for cuenta in get_user_model().objects.filter(is_staff=False).order_by('-date_joined')[:limite]:
+    for cuenta in usuarios.filter(is_staff=False).order_by('-date_joined')[:limite]:
         eventos.append(
-            {'cuando': cuenta.date_joined, 'tipo': 'Cuenta nueva', 'detalle': _nombre(cuenta), 'quien': '',
-             'url': reverse('admin_usuario_ficha', args=[cuenta.pk]), 'icono': 'user-plus'}
+            {'cuando': cuenta.date_joined, 'tipo': 'Se registró', 'detalle': '', 'quien': _nombre(cuenta),
+             'url': reverse('admin_usuario_ficha', args=[cuenta.pk]), 'icono': 'user-plus', 'clase': 'cuenta'}
+        )
+    for cuenta in usuarios.filter(is_staff=False, last_login__isnull=False).order_by('-last_login')[:limite]:
+        eventos.append(
+            {'cuando': cuenta.last_login, 'tipo': 'Ingresó', 'detalle': '', 'quien': _nombre(cuenta),
+             'url': reverse('admin_usuario_ficha', args=[cuenta.pk]), 'icono': 'log-in', 'clase': 'ingreso'}
         )
     for ev in EventoVinculoGoogle.objects.select_related('usuario')[:limite]:
         eventos.append(
-            {'cuando': ev.creado, 'tipo': f'Google: {ev.get_tipo_display().lower()}',
-             'detalle': _nombre(ev.usuario) if ev.usuario_id else 'Cuenta eliminada', 'quien': '',
-             'url': reverse('admin_usuario_ficha', args=[ev.usuario_id]) if ev.usuario_id else '', 'icono': 'shield'}
+            {'cuando': ev.creado, 'tipo': f'Google: {ev.get_tipo_display().lower()}', 'detalle': '',
+             'quien': _nombre(ev.usuario) if ev.usuario_id else 'Cuenta eliminada',
+             'url': reverse('admin_usuario_ficha', args=[ev.usuario_id]) if ev.usuario_id else '',
+             'icono': 'shield', 'clase': 'google'}
         )
     eventos.sort(key=lambda e: e['cuando'], reverse=True)
+    hoy = timezone.localdate()
+    for e in eventos[:limite]:
+        e['dia'] = _dia(e['cuando'], hoy)
+        e['hora'] = timezone.localtime(e['cuando']).strftime('%H:%M')
     return eventos[:limite]
 
 

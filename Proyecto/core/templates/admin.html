@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Centro de administración · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/admin-gestion.css' %}?v=6">
 {% endblock %}
 {% block content %}
     <div class="page-hero"><div><h1 class="page-title">Centro de administración</h1><p>Estado real de AgroAsesor: lo que hay que corregir, lo último que pasó y cómo están los servicios.</p></div></div>
@@ -73,18 +73,22 @@
         <section class="card adm-panel" aria-labelledby="adm-actividad">
             <div class="adm-panel-head"><h2 id="adm-actividad">Actividad reciente</h2></div>
             {% if actividad %}
-                <ol class="adm-actividad">
-                    {% for e in actividad %}
-                        <li>
-                            <span class="adm-actividad-ico"><i data-lucide="{{ e.icono }}" aria-hidden="true"></i></span>
-                            <div>
-                                <strong>{{ e.tipo }}</strong>
-                                {% if e.url %}<a href="{{ e.url }}">{{ e.detalle|truncatechars:90 }}</a>{% else %}<span>{{ e.detalle|truncatechars:90 }}</span>{% endif %}
-                                <small class="muted">{{ e.cuando|date:"d-m-Y H:i" }}{% if e.quien %} · {{ e.quien }}{% endif %}</small>
-                            </div>
-                        </li>
-                    {% endfor %}
-                </ol>
+                {% regroup actividad by dia as dias %}
+                {% for grupo in dias %}
+                    <h3 class="adm-dia">{{ grupo.grouper }}</h3>
+                    <ol class="adm-actividad">
+                        {% for e in grupo.list %}
+                            <li class="is-{{ e.clase }}">
+                                <span class="adm-actividad-ico"><i data-lucide="{{ e.icono }}" aria-hidden="true"></i></span>
+                                <div class="adm-actividad-txt">
+                                    <p>{% if e.quien %}{% if e.url and not e.detalle %}<a href="{{ e.url }}">{{ e.quien }}</a>{% else %}<strong>{{ e.quien }}</strong>{% endif %} {% endif %}<span class="adm-actividad-tipo">{{ e.tipo|lower }}</span></p>
+                                    {% if e.detalle %}{% if e.url %}<a href="{{ e.url }}">{{ e.detalle|truncatechars:90 }}</a>{% else %}<span>{{ e.detalle|truncatechars:90 }}</span>{% endif %}{% endif %}
+                                </div>
+                                <time datetime="{{ e.cuando|date:'c' }}">{{ e.hora }}</time>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                {% endfor %}
             {% else %}
                 <p class="muted">Todavía no hay actividad registrada.</p>
             {% endif %}
@@ -109,9 +113,4 @@
         </section>
     </div>
 
-    <footer class="adm-herramientas">
-        <span>Herramientas técnicas:</span>
-        <a href="{% url 'admin:index' %}">Django Admin</a>
-        <form method="post" action="{% url 'cultivos_base' %}">{% csrf_token %}<button class="text-link" type="submit" title="Agrega solo los cultivos base que falten">Cargar cultivos base ({{ base_crops_total }})</button></form>
-    </footer>
 {% endblock %}
