@@ -204,3 +204,37 @@ class PantallaYGuardadoTests(CalculoBase):
         # Los límites y el resumen se cargan antes del motor que los usa.
         self.assertLess(html.index('js/calc-limites.js'), html.index('js/calc-panel.js'))
         self.assertLess(html.index('js/calc-resultado.js'), html.index('js/calc-panel.js'))
+
+
+class SemillasPorConteoTests(CalculoBase):
+    """Semillas que se cuentan (tubérculos/ha, semillas/ha, plantas/ha): misma fórmula, unidad propia."""
+
+    def test_tuberculos_por_hectarea(self):
+        r = ejecutar_calculo(self.user, self.datos(area='0.1', dose='40000', unit='tubérculos/ha')).resultado
+        self.assertEqual((r['amount'], r['unit']), (4000.0, 'tubérculos'))
+
+    def test_cobertura_con_conteo_y_unidades_incompatibles(self):
+        r = ejecutar_calculo(
+            self.user,
+            self.datos(operation='coverage', calculation_type='coverage', area='0.1', dose='40000', unit='tubérculos/ha', stock='3000',
+                       stock_unit='tubérculos'),
+        ).resultado
+        self.assertEqual((r['needed'], r['coveredHa'], r['missingQty']), (4000.0, 0.075, 1000.0))
+        self.assertAlmostEqual(r['percent'], 75.0)
+        with self.assertRaises(ErrorCalculo):  # tubérculos no se convierten en kilos
+            ejecutar_calculo(
+                self.user,
+                self.datos(operation='coverage', calculation_type='coverage', area='0.1', dose='40000', unit='tubérculos/ha', stock='10',
+                           stock_unit='kg'),
+            )
+
+
+class PaginaCalculadorasTests(CalculoBase):
+    def test_tres_tarjetas_sin_aviso_de_modulo_pendiente(self):
+        self.client.force_login(self.user)
+        respuesta = self.client.get('/calculadoras/')
+        self.assertNotContains(respuesta, 'Módulo pendiente de consolidación')
+        self.assertEqual(len(respuesta.context['calculadoras']), 3)
+        for c in respuesta.context['calculadoras']:
+            self.assertContains(respuesta, c['url'].replace('&', '&amp;'))
+            self.assertEqual(self.client.get(c['url']).status_code, 200)

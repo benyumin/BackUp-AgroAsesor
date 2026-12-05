@@ -35,9 +35,13 @@
   const allProducts = catalog.insumos || [];
   const products = allProducts.filter((item) => item.usable !== false && item.active !== false);
   const categoryLabels = catalog.categoryLabels || {};
+  // La unidad depende de la semilla: peso (kg, g) o conteo (semillas, tubérculos, plantas por hectárea).
   const SEED_UNITS = [
     ['kg/ha', 'kg'],
     ['g/ha', 'g'],
+    ['semillas/ha', 'semillas'],
+    ['tubérculos/ha', 'tubérculos'],
+    ['plantas/ha', 'plantas'],
     ['unidades/ha', 'unidades'],
   ];
   const INPUT_UNITS = [
@@ -529,32 +533,6 @@
   }
 
 
-  function previewSpec(area, dose) {
-    const ctx = baseContext();
-    const amount = area * dose;
-    const unit = resultUnit(ctx.unit);
-    return {
-      saved: false,
-      kicker: mode === 'semillas' ? 'Semilla necesaria' : 'Insumo necesario',
-      amount,
-      unit,
-      ...plotNames(),
-      cropName: ctx.crop ? ctx.crop.name : '',
-      area,
-      dose,
-      doseUnit: ctx.unit,
-      facts: [['Producto', ctx.sel.item ? ctx.sel.item.name : '']],
-      availability: {
-        plot: ctx.plot ? ctx.plot.id : '',
-        crop: ctx.crop ? ctx.crop.id : '',
-        product: ctx.sel.item ? ctx.sel.item.id : '',
-        area,
-        dose,
-        unit: ctx.unit,
-      },
-    };
-  }
-
   // La unidad elegida se muestra junto al campo de dosis para que no haya dudas de qué se está ingresando.
   function syncUnitTag() {
     const tag = document.getElementById('calc-dose-unit');
@@ -607,7 +585,8 @@
       paintExceso(problema, area, dose);
       return false;
     }
-    paint(previewSpec(area, dose));
+    // El resultado aparece solo al presionar «Calcular ahora» (el servidor valida y lo guarda en el historial).
+    showEmpty('Listo para calcular', 'Presiona «Calcular ahora» para ver cuánto necesitas.', true);
     return true;
   }
 

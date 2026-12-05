@@ -118,6 +118,10 @@ UNIDADES = {
     'l': ('volumen', Decimal('1')),
     'ml': ('volumen', Decimal('0.001')),
     'unidades': ('conteo', Decimal('1')),
+    # Semillas que se cuentan: cada una es su propia dimensión (no se convierte semillas en tubérculos).
+    'semillas': ('semillas', Decimal('1')),
+    'tubérculos': ('tubérculos', Decimal('1')),
+    'plantas': ('plantas', Decimal('1')),
 }
 
 
