@@ -1187,3 +1187,30 @@
     margin-left: auto;
     padding-inline: 0;
 }
+
+/* Escritorio: el mapa ocupa el alto que queda en la columna, hasta el final del formulario */
+@media (min-width: 1081px) {
+    #tool-llevar .calc-side {
+        position: static;
+        align-self: stretch;
+    }
+
+    #tool-llevar .calc-ubicacion[open] {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 320px;
+    }
+
+    #tool-llevar .calc-ubicacion[open] > .calc-mapa {
+        position: absolute;
+        top: 44px;
+        right: 0;
+        bottom: 10px;
+        left: 0;
+        margin: 0 10px;
+    }
+
+    #tool-llevar .calc-ubicacion[open] .calc-mapa-lienzo {
+        height: 100%;
+    }
+}

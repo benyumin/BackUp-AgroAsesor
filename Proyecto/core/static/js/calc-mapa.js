@@ -119,6 +119,8 @@
       }
     }
     dibujar();
+    // El contenedor puede cambiar de alto (columna que crece con el formulario): Leaflet debe saberlo.
+    if (window.ResizeObserver) new ResizeObserver(() => mapa && mapa.invalidateSize()).observe(lienzo);
     return { revisar, visible: () => !box.hidden };
   }
 
