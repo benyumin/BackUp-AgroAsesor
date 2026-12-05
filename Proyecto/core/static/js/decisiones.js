@@ -73,7 +73,7 @@
   // ---------- pestañas ----------
   const tabs = [...document.querySelectorAll('.tool-tabs [data-tool]')];
   function showTool(name, focus) {
-    if (!['llevar', 'alcanza'].includes(name)) name = 'llevar';
+    name = 'llevar'; // «¿Me alcanza?» se retiró: los enlaces antiguos abren Semillas e Insumos
     root.dataset.tool = name;
     // Semillas e Insumos comparten panel: calc-panel.js decide cuál de las dos pestañas queda activa.
     if (window.AgroCalcTabs) window.AgroCalcTabs.sync();
@@ -310,12 +310,6 @@
       });
       plan.href = '/actividades/nueva/?' + query.toString();
       actions.append(plan);
-    }
-    if (spec.availability) {
-      const avail = el('button', 'btn-ghost-agro btn-sm', 'Ir a «¿Me alcanza?»');
-      avail.type = 'button';
-      avail.addEventListener('click', () => goToAvailability(spec.availability));
-      actions.append(avail);
     }
     panel.append(actions);
     lastResults[form.id] = spec;

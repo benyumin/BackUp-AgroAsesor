@@ -62,12 +62,12 @@ class MenuAgrupadoTests(Base):
             self.assertNotIn('children', item, url)
         html = self.client.get('/calculadoras/').content.decode()
         self.assertNotIn('nav-group', html)  # el desplegable del menú ya no existe
-        for etiqueta in ('Semillas', 'Fertilizantes e insumos', '¿Me alcanza?'):
+        for etiqueta in ('Semillas', 'Fertilizantes e insumos'):
             self.assertIn(f'<h2>{etiqueta}</h2>', html)
+        self.assertNotIn('¿Me alcanza?', html)
         for destino in (
             '/decisiones/?herramienta=llevar&amp;tipo=semillas',
             '/decisiones/?herramienta=llevar&amp;tipo=insumos',
-            '/decisiones/?herramienta=alcanza',
         ):
             self.assertIn(f'href="{destino}"', html)
             self.assertEqual(self.client.get(destino.replace('&amp;', '&')).status_code, 200, destino)

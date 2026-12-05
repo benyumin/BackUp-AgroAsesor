@@ -408,7 +408,6 @@ def producto_detail(request, pk):
                     **params,
                 }
             ),
-            'availability_url': reverse('decisiones') + '?' + urlencode({'herramienta': 'alcanza', **params}),
             'plan_url': reverse('actividad_create') + '?' + urlencode(plan_params),
         },
     )

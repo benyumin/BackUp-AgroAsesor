@@ -114,7 +114,6 @@
                                                     aria-label="Más acciones de {{ plot.name }}"><span aria-hidden="true">⋯</span></button>
                                             <div class="row-menu-list" role="menu">
                                                 <a class="row-menu-item" role="menuitem" href="{{ plot.editUrl }}"><i data-lucide="pencil"></i> Editar potrero</a>
-                                                <a class="row-menu-item" role="menuitem" href="{% url 'decisiones' %}?herramienta=alcanza&amp;potrero={{ plot.id|urlencode }}"><i data-lucide="gauge"></i> Ver cobertura</a>
                                                 <a class="row-menu-item" role="menuitem" href="{% url 'predio_detail' plot.predio %}"><i data-lucide="map"></i> Ver en el mapa</a>
                                             </div>
                                         </div>

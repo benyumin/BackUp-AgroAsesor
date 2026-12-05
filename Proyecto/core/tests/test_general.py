@@ -990,8 +990,7 @@ class TerrainTests(TestCase):
         response = self.client.get('/decisiones/')
         self.assertContains(response, 'Centro de decisiones')  # título de la pestaña del navegador
         self.assertNotContains(response, 'Calcula, planifica y optimiza los recursos de tus predios')  # sin encabezado
-        for text in ('Cuánto llevar', '¿Me alcanza?'):
-            self.assertContains(response, text)
+        self.assertContains(response, 'Cuánto llevar')
         # El centro de decisiones se abre desde «Calculadoras» (enlace directo a su página): sin segunda entrada ni submenú.
         menu = response.context['menu']
         self.assertEqual([item for item in menu if item.get('href') == '/decisiones/'], [])
@@ -2533,8 +2532,7 @@ class DecisionCenterIntegrationTests(IntegrationBase):
         self.assertFalse(catalog['stats']['inventoryTracked'])
         self.assertEqual({item['category'] for item in catalog['insumos']}, {'seed', 'fertilizer'})
         self.assertEqual(catalog['varieties'][str(self.maize.pk)], ['V1'])
-        for tool in ('data-tool="llevar"', 'data-tool="alcanza"'):
-            self.assertContains(response, tool)
+        self.assertContains(response, 'data-tool="llevar"')
         self.assertNotContains(response, 'Cálculo avanzado')  # «Opciones avanzadas» ya no se muestra
 
     def test_calculator_panel_and_initial_tool_come_from_the_url(self):
@@ -2542,7 +2540,7 @@ class DecisionCenterIntegrationTests(IntegrationBase):
         self.assertEqual(response.context['initial_tool'], 'llevar')
         for marker in ('id="calc-form"', 'id="calc-modes"', 'id="calc-result"', 'calc-panel.js'):
             self.assertContains(response, marker)
-        self.assertEqual(self.client.get('/decisiones/?herramienta=alcanza').context['initial_tool'], 'alcanza')
+        self.assertEqual(self.client.get('/decisiones/?herramienta=alcanza').context['initial_tool'], 'llevar')
         self.assertEqual(self.client.get('/decisiones/?herramienta=ficha').context['initial_tool'], 'llevar')
         self.assertEqual(self.client.get('/decisiones/?herramienta=<script>').context['initial_tool'], 'llevar')
 
@@ -3411,9 +3409,9 @@ class VisualVarietyTests(TestCase):
         html = self.html('/decisiones/')
         self.assertNotIn('tool-card-tag', html)  # las etiquetas «Calculadora»/«Cobertura» repetían el nombre
         # Calculadora unificada: Semillas e Insumos dejaron de ir dentro de «Cuánto llevar».
-        for label in ('Semillas', 'Insumos', '¿Me alcanza?'):
+        for label in ('Semillas', 'Insumos'):
             self.assertIn(f'<strong>{label}</strong>', html)
-        self.assertEqual(html.count('class="tool-ico tone-'), 3)
+        self.assertEqual(html.count('class="tool-ico tone-'), 2)
 
     def test_ficha_predio_shows_summary_chips_and_plot_menus(self):
         self.labor(self.planned, -1)
@@ -3614,7 +3612,7 @@ class CalculatorGuidedFlowTests(IntegrationBase):
         self.assertRegex(compact, r'<button class="btn-primary-agro btn-sm" type="button" id="calc-pdf">')
         self.assertRegex(compact, r'<a class="text-link" id="calc-plan" href="/actividades/nueva/" hidden>')
         self.assertRegex(compact, r'<a class="text-link" id="calc-go-reports" href="/reportes/\?tipo=calculos">Ver en Reportes</a>')
-        self.assertIn('id="calc-go-cover">¿Me alcanza?</a>', compact)
+        self.assertNotIn('calc-go-cover', compact)  # «¿Me alcanza?» se retiró
         # Resumen visual: el dibujo del terreno se carga antes que la tarjeta de resultado.
         self.assertLess(html.index('js/terreno-mini.js'), html.index('js/calc-resultado.js'))
 
@@ -3691,10 +3689,10 @@ class CalculatorGuidedFlowTests(IntegrationBase):
 
     def test_tool_selector_keeps_two_tools_and_no_catalog_strip(self):
         html = self.page()
-        for tool in ('llevar', 'alcanza'):
-            self.assertIn(f'data-tool="{tool}"', html)
-        # Tres pestañas (Semillas, Insumos, ¿Me alcanza?) sobre los mismos dos paneles de siempre.
-        self.assertEqual(html.count('class="tool-ico tone-'), 3)
+        self.assertIn('data-tool="llevar"', html)
+        self.assertNotIn('data-tool="alcanza"', html)
+        # Dos pestañas (Semillas e Insumos): «¿Me alcanza?» se retiró.
+        self.assertEqual(html.count('class="tool-ico tone-'), 2)
         # Sin tira de estadísticas del catálogo: ni cuando el catálogo está completo ni cuando le faltan datos.
         TipoInsumo.objects.create(nombre='Fertilizante')
         Insumo.objects.create(nombre='Abono de prueba', tipo=TipoInsumo.objects.get(nombre='Fertilizante'))
@@ -3756,7 +3754,7 @@ class ToolFlowDesignTests(IntegrationBase):
         for tool in ('llevar', 'alcanza'):
             response = client.get(f'/decisiones/?herramienta={tool}')
             self.assertEqual(response.status_code, 200, tool)
-            self.assertIn('data-tool="alcanza"', response.content.decode())
+            self.assertIn('data-tool="llevar"', response.content.decode())
 
     def test_deep_link_parameters_still_accepted(self):
         for query in (
@@ -3814,13 +3812,11 @@ class GuidedJourneyTests(IntegrationBase):
         self.assertEqual(journey['next']['status'], 'Ya puedes utilizar las herramientas agrícolas')
         self.assertEqual(
             [item['label'] for item in journey['next']['actions']],
-            ['Calcular semillas', 'Calcular insumos', 'Ver si me alcanza', 'Consultar ficha de producto'],
+            ['Calcular semillas', 'Calcular insumos', 'Consultar ficha de producto'],
         )
         self.assertEqual(journey['next']['url'], f'/decisiones/?tipo=semillas&potrero={self.plot.pk}')
         self.assertEqual(journey['next']['actions'][1]['url'], f'/decisiones/?tipo=insumos&potrero={self.plot.pk}')
-        self.assertEqual(
-            journey['next']['actions'][2]['url'], f'/decisiones/?herramienta=alcanza&potrero={self.plot.pk}'
-        )
+        self.assertEqual(journey['next']['actions'][2]['url'], '/productos/')
         # Con un cálculo guardado → seguimiento y reportes.
         CalculoAgricola.objects.create(
             usuario=self.user,
@@ -4243,10 +4239,10 @@ class FlowStatesTests(IntegrationBase):
         self.plan()
         html = self.client.get('/').content.decode()
         self.assertIn('Ya puedes utilizar las herramientas agrícolas', html)
-        for label in ('Calcular semillas', 'Calcular insumos', 'Ver si me alcanza', 'Consultar ficha de producto'):
+        for label in ('Calcular semillas', 'Calcular insumos', 'Consultar ficha de producto'):
             self.assertIn(label, html)
         self.assertIn(f'/decisiones/?tipo=semillas&amp;potrero={self.plot.pk}', html)
-        self.assertIn(f'/decisiones/?herramienta=alcanza&amp;potrero={self.plot.pk}', html)
+        self.assertNotIn('herramienta=alcanza', html)
 
 
     def test_farm_payload_exposes_direct_links_for_the_map_panel(self):

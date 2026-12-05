@@ -1,24 +1,77 @@
 {% extends "body.html" %}
-{% load static %}
+{% load static agro_assets %}
 {% block title %}Calculadoras · AgroAsesor{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/calculadora.css' %}?v=16">
+    <link rel="stylesheet" href="{% static 'css/calculadora.css' %}?v=17">
 {% endblock %}
 {% block content %}
     <div class="page-hero">
         <div>
             <h1 class="page-title">Calculadoras</h1>
-            <p class="page-sub">Calcula cuánto necesitas para tu potrero con su superficie real. Las dosis salen del catálogo cuando están documentadas; si no, las escribes tú.</p>
+            <p class="page-sub">Calcula cuánto necesitas para tu potrero con su superficie real. Las dosis salen del catálogo cuando están documentadas; si no, las escribes tú y queda indicado.</p>
         </div>
     </div>
     <div class="calc-hub">
         {% for c in calculadoras %}
             <article class="card calc-hub-card">
-                <span class="calc-hub-ico" aria-hidden="true"><i data-lucide="{{ c.icono }}"></i></span>
-                <h2>{{ c.titulo }}</h2>
-                <p>{{ c.texto }}</p>
+                <div class="calc-hub-top">
+                    <span class="calc-hub-ico" aria-hidden="true"><i data-lucide="{{ c.icono }}"></i></span>
+                    <div>
+                        <h2>{{ c.titulo }}</h2>
+                        <p>{{ c.texto }}</p>
+                    </div>
+                </div>
+                <div class="calc-hub-info">
+                    <div>
+                        <h3>Necesitas</h3>
+                        <ul>{% for item in c.necesitas %}<li><i data-lucide="check" aria-hidden="true"></i>{{ item }}</li>{% endfor %}</ul>
+                    </div>
+                    <div>
+                        <h3>Obtienes</h3>
+                        <p>{{ c.obtienes }}</p>
+                    </div>
+                </div>
                 <a class="btn-primary-agro" href="{{ c.url }}">{{ c.boton }}<i data-lucide="arrow-right" aria-hidden="true"></i></a>
             </article>
         {% endfor %}
+    </div>
+
+    <div class="calc-hub-cols">
+        <section class="card calc-hub-panel" aria-labelledby="calc-hub-potreros">
+            <h2 id="calc-hub-potreros">Calcula para un potrero</h2>
+            {% if potreros %}
+                <ul class="calc-hub-lista">
+                    {% for p in potreros %}
+                        <li>
+                            <div><strong>{{ p.nombre }}</strong><span>{{ p.predio }} · {{ p.cultivo }} · {{ p.superficie|cifra:"4" }} ha</span></div>
+                            <div class="calc-hub-acciones">
+                                <a class="btn-secondary-agro btn-sm" href="{{ p.semillas }}">Semillas</a>
+                                <a class="btn-secondary-agro btn-sm" href="{{ p.insumos }}">Insumos</a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="muted">Aún no tienes potreros con cultivo. <a class="text-link" href="{% url 'predios' %}">Ve a Mis predios</a> para asignar uno.</p>
+            {% endif %}
+        </section>
+        <section class="card calc-hub-panel" aria-labelledby="calc-hub-ultimos">
+            <div class="calc-hub-panel-head">
+                <h2 id="calc-hub-ultimos">Tus últimos cálculos</h2>
+                <a class="text-link" href="{% url 'reportes' %}?tipo=calculos">Ver todos</a>
+            </div>
+            {% if ultimos %}
+                <ul class="calc-hub-lista">
+                    {% for u in ultimos %}
+                        <li>
+                            <div><strong>{{ u.tipo }} · {% if u.cantidad is not None %}{{ u.cantidad|cifra:"2" }} {{ u.unidad }}{% endif %}</strong><span>{{ u.potrero }} · {{ u.creado|date:"d-m-Y H:i" }}</span></div>
+                            <a class="btn-ghost-agro btn-sm" href="{{ u.pdf }}"><i data-lucide="file-down" aria-hidden="true"></i>PDF</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="muted">Todavía no guardas cálculos. Cada cálculo queda guardado aquí y en Reportes.</p>
+            {% endif %}
+        </section>
     </div>
 {% endblock %}
