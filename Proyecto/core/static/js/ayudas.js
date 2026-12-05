@@ -42,7 +42,8 @@
   var plegadas = leer();
   document.querySelectorAll('details.ayuda').forEach(function (details) {
     var clave = details.dataset.ayuda;
-    if (plegadas.indexOf(clave) === -1) details.open = true; // primera vez: se muestra abierto
+    // primera vez: se muestra abierto, salvo los marcados data-plegada (la calculadora)
+    if (plegadas.indexOf(clave) === -1 && !details.hasAttribute('data-plegada')) details.open = true;
     details.addEventListener('toggle', function () {
       if (!details.open) recordar(clave);
     });

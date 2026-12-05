@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{% static 'css/predios-05-potrero-dos-columnas.css' %}?v=39">
     <link rel="stylesheet" href="{% static 'css/predios-06-compacto-registro.css' %}?v=39">
     <link rel="stylesheet" href="{% static 'css/mapa-google.css' %}?v=3">
-    <link rel="stylesheet" href="{% static 'css/predio-ficha.css' %}?v=6">
+    <link rel="stylesheet" href="{% static 'css/predio-ficha.css' %}?v=7">
 {% endblock %}
 {% block content %}
     <nav class="crumbs" aria-label="Dónde estás"><a class="crumbs-back" href="{% url 'predios' %}"><i data-lucide="arrow-left"></i> Mis predios</a>{% if selected_potrero %}<span aria-hidden="true">›</span><a href="{% url 'predio_detail' predio.pk %}">{{ predio.nombre }}</a><span aria-hidden="true">›</span><span class="is-current" aria-current="page">{{ selected_potrero.nombre }}</span>{% endif %}</nav>
@@ -274,6 +274,26 @@
 </section>
 </div>
 </div>
+{% if continuar %}
+    <section class="pf-continuar" aria-labelledby="pf-continuar-titulo">
+        <h2 id="pf-continuar-titulo">Continúa con tu trabajo agrícola</h2>
+        <div class="pf-continuar-grid">
+            {% for accion in continuar.acciones %}
+                <a class="pf-accion{% if accion.recomendada %} is-recomendada{% endif %}" href="{{ accion.url }}">
+                    <span class="pf-accion-top">
+                        <span class="pf-accion-ico" aria-hidden="true"><i data-lucide="{{ accion.icono }}"></i></span>
+                        {% if accion.recomendada %}<span class="pf-accion-tag">{% if continuar.completa %}Recomendado{% else %}Pendiente{% endif %}</span>{% endif %}
+                    </span>
+                    <span class="pf-accion-txt">
+                        <strong>{{ accion.titulo }}</strong>
+                        <span>{{ accion.texto }}</span>
+                    </span>
+                    <span class="pf-accion-btn">{{ accion.boton }} <i data-lucide="arrow-right" aria-hidden="true"></i></span>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}
 {% if predio.geojson %}
     {{ maps_config|json_script:'maps-config' }}
     {{ predio.geojson|json_script:'predio-detail-geometry' }}

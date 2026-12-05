@@ -130,6 +130,9 @@
   if (llevar && mapaLlevar) {
     llevar.addEventListener('calc:update', mapaLlevar.revisar);
     document.getElementById('calc-plot').addEventListener('change', mapaLlevar.revisar);
+    // «Ver ubicación» llega plegado: el mapa se dibuja (o ajusta su tamaño) al abrirlo.
+    const ubicacion = document.getElementById('calc-ubicacion');
+    if (ubicacion) ubicacion.addEventListener('toggle', mapaLlevar.revisar);
     activos.push(mapaLlevar);
   }
 

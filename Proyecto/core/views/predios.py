@@ -43,7 +43,14 @@ from ..seasons import (
     vigente_season,
 )
 from .base import render_page
-from .contexto_predios import POTREROS_VIGENTES, PREFETCH_POTREROS, farm_cards, farm_payload, map_config
+from .contexto_predios import (
+    POTREROS_VIGENTES,
+    PREFETCH_POTREROS,
+    decision_url,
+    farm_cards,
+    farm_payload,
+    map_config,
+)
 
 
 @login_required
@@ -93,6 +100,62 @@ def predios(request):
     )
 
 
+def _continuar(predio, potreros, selected_potrero, next_step):
+    """«Continúa con tu trabajo agrícola»: tres acciones con el potrero ya elegido (solo rutas existentes).
+
+    Con la planificación completa se recomienda calcular; si falta algo, la primera acción es completarla.
+    """
+    if not potreros:
+        return None
+    plots = sorted(potreros, key=lambda item: item.pk)
+    estados = {plot.pk: planning_state(plot) for plot in plots}
+    plot = selected_potrero or next((p for p in plots if estados[p.pk]['complete']), None) or next(
+        (p for p in plots if p.cultivo_id), plots[0]
+    )
+    completa = next_step['key'] == 'decisiones'
+    if completa:
+        primera = {
+            'icono': 'calculator',
+            'titulo': 'Calcular semillas e insumos',
+            'texto': f'Cuánta semilla o producto necesitas para {plot.nombre}.',
+            'url': decision_url('semillas', plot),
+            'boton': 'Calcular',
+        }
+    else:
+        primera = {
+            'icono': 'clipboard-pen',
+            'titulo': next_step['cta'],
+            'texto': next_step['text'],
+            'url': next_step['url'],  # al guardar, la planificación vuelve a esta ficha
+            'boton': 'Continuar',
+        }
+    calendario = {'potrero': plot.pk}
+    if plot.cultivo_id:
+        calendario['crop'] = plot.cultivo_id
+    if predio.zona_id:
+        calendario['zone'] = predio.zona_id
+    return {
+        'completa': completa,
+        'acciones': [
+            {**primera, 'recomendada': True},
+            {
+                'icono': 'clipboard-list',
+                'titulo': 'Registrar actividades',
+                'texto': 'Anota siembras, riegos, aplicaciones y otras labores.',
+                'url': reverse('actividad_create') + '?' + urlencode({'potrero': plot.pk}),
+                'boton': 'Registrar',
+            },
+            {
+                'icono': 'calendar-days',
+                'titulo': 'Organizar calendario',
+                'texto': 'Ordena las fechas de siembra, labores y cosecha.',
+                'url': reverse('calendario') + '?' + urlencode(calendario),
+                'boton': 'Abrir calendario',
+            },
+        ],
+    }
+
+
 @login_required
 def predio_detail(request, pk):
     predio = get_object_or_404(
@@ -128,6 +191,7 @@ def predio_detail(request, pk):
             'journey': None,  # la ficha ya trae su propio «Siguiente paso» por predio
             'farm_card': farm_card,
             'next_step': None if needs_setup else farm_card['ui']['next_step'],
+            'continuar': None if needs_setup else _continuar(predio, potreros, selected_potrero, farm_card['ui']['next_step']),
             'needs_setup': needs_setup,
             'can_use_whole': can_use_whole,
             'predio': predio,

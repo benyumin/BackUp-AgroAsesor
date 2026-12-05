@@ -3,7 +3,7 @@
 {% block title %}Centro de decisiones · AgroAsesor{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/decisiones.css' %}?v=20">
-    <link rel="stylesheet" href="{% static 'css/calculadora.css' %}?v=13">
+    <link rel="stylesheet" href="{% static 'css/calculadora.css' %}?v=14">
 {% endblock %}
 {% block content %}
     <section class="decision-center"
@@ -30,13 +30,7 @@
             </div>
         {% endif %}
     <div class="tool-tabs-shell">
-        <div class="tool-tabs-head">
-            <span class="tool-tabs-mark" aria-hidden="true"><i data-lucide="calculator"></i></span>
-            <div>
-                <p class="tool-tabs-kicker">Calculadora agrícola</p>
-                <p class="tool-tabs-lead">Elige qué necesitas calcular para tu potrero.</p>
-            </div>
-        </div>
+        <h2 class="sr-only">Calculadora agrícola</h2>
         <div class="tool-tabs" id="calc-modes" role="tablist" aria-label="Herramientas de la calculadora">
             <button type="button"
                     role="tab"
@@ -58,7 +52,7 @@
         </div>
     </div>
     <!-- CUÁNTO LLEVAR: herramienta guiada paso a paso (el motor de cálculo vive en calc-panel.js) -->
-    {% ayuda 'calculadora' %}
+    {% ayuda 'calculadora' plegada=True %}
     <section class="tool-panel{% if not farm_data.plots %} is-no-plots{% endif %}"
              id="tool-llevar"
              role="tabpanel"
@@ -195,9 +189,12 @@
                 </form>
             </div>
             <div class="calc-side">
-                <div class="calc-mapa" id="calc-mapa" hidden>
-                    <div class="calc-mapa-lienzo" aria-label="Mapa del potrero elegido"></div>
-                </div>
+                <details class="calc-ubicacion" id="calc-ubicacion">
+                    <summary><i data-lucide="map-pin" aria-hidden="true"></i>Ver ubicación<i class="calc-ubicacion-chevron" data-lucide="chevron-down" aria-hidden="true"></i></summary>
+                    <div class="calc-mapa" id="calc-mapa" hidden>
+                        <div class="calc-mapa-lienzo" aria-label="Mapa del potrero elegido"></div>
+                    </div>
+                </details>
                 <section class="card result-panel calc-result-card" aria-label="Resultado">
                     <div id="calc-result" aria-live="polite"></div>
                     <div class="calc-result-actions" id="calc-result-actions">
@@ -403,7 +400,7 @@
     <script src="{% static 'js/catalogo-sag.js' %}?v=2" defer></script>
     <script src="{% static 'js/calc-panel.js' %}?v=24" defer></script>
     <script src="{% static 'js/calc-flow.js' %}?v=9" defer></script>
-    <script src="{% static 'js/calc-mapa.js' %}?v=4" defer></script>
+    <script src="{% static 'js/calc-mapa.js' %}?v=5" defer></script>
     <script src="{% static 'js/tool-flow.js' %}?v=10" defer></script>
     <script src="{% static 'js/decisiones.js' %}?v=18" defer></script>
 {% endblock %}
