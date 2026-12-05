@@ -224,13 +224,6 @@ def build_items(catalog, farms):
                     'calculator',
                 )
             )
-            actions.append(
-                _action(
-                    '¿Me alcanza?',
-                    reverse('decisiones') + '?' + urlencode({'herramienta': 'alcanza', **{k: v for k, v in params.items() if v}}),
-                    'scale',
-                )
-            )
         else:
             actions.append(
                 _action(

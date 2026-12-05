@@ -230,11 +230,12 @@ class SemillasPorConteoTests(CalculoBase):
 
 
 class PaginaCalculadorasTests(CalculoBase):
-    def test_tres_tarjetas_sin_aviso_de_modulo_pendiente(self):
+    def test_dos_calculadoras_sin_aviso_de_modulo_pendiente(self):
         self.client.force_login(self.user)
         respuesta = self.client.get('/calculadoras/')
         self.assertNotContains(respuesta, 'Módulo pendiente de consolidación')
-        self.assertEqual(len(respuesta.context['calculadoras']), 3)
+        self.assertEqual(len(respuesta.context['calculadoras']), 2)
+        self.assertNotContains(respuesta, '¿Me alcanza?')
         for c in respuesta.context['calculadoras']:
             self.assertContains(respuesta, c['url'].replace('&', '&amp;'))
             self.assertEqual(self.client.get(c['url']).status_code, 200)

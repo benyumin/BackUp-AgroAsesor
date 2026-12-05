@@ -36,7 +36,6 @@
   const submit = $('calc-submit');
   const pdf = $('calc-pdf');
   const reportsLink = $('calc-go-reports');
-  const coverLink = $('calc-go-cover');
   const resultCard = root.querySelector('.calc-result-card');
   if (!plotSelect || !cropSelect || !plotHost || !cropHost) return;
 
@@ -429,10 +428,6 @@
       if (state.saved) reportsLink.removeAttribute('tabindex');
       else reportsLink.setAttribute('tabindex', '-1');
     }
-    const ctx = Boolean(ok.plot && ok.crop);
-    coverLink.setAttribute('aria-disabled', String(!ctx));
-    if (!ctx) coverLink.setAttribute('tabindex', '-1');
-    else coverLink.removeAttribute('tabindex');
   }
 
   function statusFor(state) {
@@ -510,14 +505,6 @@
   });
 
   // ---------- Acciones ----------
-  coverLink.addEventListener('click', (event) => {
-    event.preventDefault();
-    if (coverLink.getAttribute('aria-disabled') === 'true') return;
-    const info = calc.availabilityInfo();
-    if (window.AgroDecisiones) window.AgroDecisiones.goToAvailability(info);
-    else window.location.href = coverLink.getAttribute('href') + '&plot=' + encodeURIComponent(info.plot || '');
-  });
-
   // «Continuar como simulación» (aviso de catálogo incompleto): lleva al formulario sin inventar datos.
   document.querySelectorAll('[data-calc-jump]').forEach((link) =>
     link.addEventListener('click', (event) => {

@@ -134,7 +134,6 @@ def journey_payload(user, current):
     tools_actions = [
         action('Calcular semillas', decision_url('semillas', plot_with_crop)),
         action('Calcular insumos', decision_url('insumos', plot_with_crop), primary=False),
-        action('Ver si me alcanza', decision_url('alcanza', plot_with_crop), primary=False),
         action('Consultar ficha de producto', reverse('productos'), primary=False),
     ]
     split_url = farm_without_plots and reverse('potrero_create', kwargs={'predio_pk': farm_without_plots.pk})
@@ -221,7 +220,7 @@ def journey_payload(user, current):
             'url': reverse('decisiones'),
             'next': {
                 'status': 'Ya puedes utilizar las herramientas agrícolas' if plot_with_crop else '',
-                'title': 'Calcula cuánto llevar o si te alcanza',
+                'title': 'Calcula cuánta semilla o insumo necesitas',
                 'text': (
                     'Elige una herramienta; el potrero y el cultivo ya van cargados.'
                     if plot_with_crop

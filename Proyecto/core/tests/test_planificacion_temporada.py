@@ -316,8 +316,9 @@ class ProgressAndPrimaryButtonTests(PlanningBase):
         self.assertIn(f'/temporadas/{self.plot.temporadas.get().pk}/editar/', actions)
         # Las tres calculadoras siguen a mano en el menú ⋯ del potrero.
         menu = re.search(r'<div class="row-menu-list" role="menu">(.*?)</div>', html[html.index(f'id="potrero-{self.plot.pk}"') :], re.S).group(1)
-        for label in ('Calcular semillas', 'Calcular insumos', 'Ver si alcanza'):
+        for label in ('Calcular semillas', 'Calcular insumos'):
             self.assertIn(label, menu)
+        self.assertNotIn('Ver si alcanza', menu)
         self.assertEqual(ui['plan_action']['label'], 'Editar planificación')
         self.assertEqual(response.context['next_step']['key'], 'decisiones')
 

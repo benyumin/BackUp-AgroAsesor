@@ -237,11 +237,9 @@ class FunctionalityIsPreservedTests(DecisionesBase):
             'id="calc-submit"',
             'id="calc-pdf"',
             'href="/reportes/?tipo=calculos"',
-            'href="/decisiones/?herramienta=alcanza"',
             'id="cover-form"',
             'data-flow-submit',
             'data-tool="llevar"',
-            'data-tool="alcanza"',
         ):
             self.assertIn(marker, html)
 
@@ -263,7 +261,7 @@ class FunctionalityIsPreservedTests(DecisionesBase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
-        self.assertEqual(self.client.get('/decisiones/?herramienta=alcanza').context['initial_tool'], 'alcanza')
+        self.assertEqual(self.client.get('/decisiones/?herramienta=alcanza').context['initial_tool'], 'llevar')
         self.assertEqual(self.client.get('/decisiones/?tipo=semillas').context['initial_tool'], 'llevar')
 
     def test_calculation_still_runs_and_is_saved_for_the_reports(self):

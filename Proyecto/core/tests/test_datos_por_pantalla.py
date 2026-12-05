@@ -189,8 +189,10 @@ class PantallasSinDatosTests(DatosPorPantallaBase):
         with CaptureQueriesContext(connection) as queries:
             self.client.get('/calculadoras/')
         sql = ' '.join(query['sql'] for query in queries)
-        for table in ('core_cultivo', 'core_insumo', 'core_zona', 'core_referenciaagronomica', 'core_temporadacultivo'):
+        for table in ('core_insumo', 'core_zona', 'core_referenciaagronomica', 'core_temporadacultivo'):
             self.assertNotIn(table, sql)
+        # El nombre del cultivo de cada potrero llega en el mismo JOIN; nunca se carga el catálogo de cultivos.
+        self.assertNotIn('FROM "core_cultivo"', sql)
 
 
 class ListaDePantallasTests(TestCase):

@@ -3,7 +3,7 @@
 {% block title %}Centro de decisiones · AgroAsesor{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/decisiones.css' %}?v=20">
-    <link rel="stylesheet" href="{% static 'css/calculadora.css' %}?v=16">
+    <link rel="stylesheet" href="{% static 'css/calculadora.css' %}?v=17">
 {% endblock %}
 {% block content %}
     <section class="decision-center"
@@ -44,11 +44,6 @@
                     data-mode="insumos"
                     aria-controls="tool-llevar"
                     {% if initial_tool == 'llevar' and request.GET.tipo == 'insumos' %} class="is-active" aria-selected="true"{% else %} aria-selected="false"{% endif %}><span class="tool-ico tone-amber"><i data-lucide="flask-conical" aria-hidden="true"></i></span><span class="tool-text"><strong>Insumos</strong><small>Fertilizante u otro producto a aplicar</small></span></button>
-            <button type="button"
-                    role="tab"
-                    data-tool="alcanza"
-                    aria-controls="tool-alcanza"
-                    {% if initial_tool == 'alcanza' %} class="is-active" aria-selected="true"{% else %} aria-selected="false"{% endif %}><span class="tool-ico tone-blue"><i data-lucide="warehouse" aria-hidden="true"></i></span><span class="tool-text"><strong>¿Me alcanza?</strong><small>Cobertura: compara lo que tienes con lo que necesitas</small></span></button>
         </div>
     </div>
     <!-- CUÁNTO LLEVAR: herramienta guiada paso a paso (el motor de cálculo vive en calc-panel.js) -->
@@ -204,9 +199,6 @@
                     </div>
                     <p class="calc-result-links">
                         <a class="text-link" id="calc-go-reports" href="{% url 'reportes' %}?tipo=calculos">Ver en Reportes</a>
-                        <a class="text-link"
-                           href="{% url 'decisiones' %}?herramienta=alcanza"
-                           id="calc-go-cover">¿Me alcanza?</a>
                         <a class="text-link" id="calc-plan" href="{% url 'actividad_create' %}" hidden>Planificar actividad</a>
                     </p>
                 </section>
@@ -405,8 +397,8 @@
     <script src="{% static 'js/calc-resultado.js' %}?v=5" defer></script>
     <script src="{% static 'js/catalogo-sag.js' %}?v=2" defer></script>
     <script src="{% static 'js/calc-panel.js' %}?v=25" defer></script>
-    <script src="{% static 'js/calc-flow.js' %}?v=9" defer></script>
+    <script src="{% static 'js/calc-flow.js' %}?v=10" defer></script>
     <script src="{% static 'js/calc-mapa.js' %}?v=6" defer></script>
     <script src="{% static 'js/tool-flow.js' %}?v=10" defer></script>
-    <script src="{% static 'js/decisiones.js' %}?v=18" defer></script>
+    <script src="{% static 'js/decisiones.js' %}?v=20" defer></script>
 {% endblock %}

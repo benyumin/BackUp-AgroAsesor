@@ -138,7 +138,6 @@ def _plot_ui(plot, farm, tasks):
         tool_actions = [
             {'label': 'Calcular semillas', 'url': decision_url('semillas', plot), 'icon': 'sprout'},
             {'label': 'Calcular insumos', 'url': decision_url('insumos', plot), 'icon': 'flask-conical'},
-            {'label': 'Ver si alcanza', 'url': decision_url('alcanza', plot), 'icon': 'warehouse'},
         ]
     return {
         'primary': primary,
@@ -206,7 +205,7 @@ def _farm_next_step(farm, plots, pending=0):
     return {
         'key': 'decisiones',
         'title': 'Planificación completa',
-        'text': 'Tu predio ya está planificado: calcula semillas e insumos, o revisa si te alcanza.'
+        'text': 'Tu predio ya está planificado: calcula semillas e insumos.'
         + ('' if pending else ' Después puedes programar tus labores.'),
         'cta': 'Calcular semillas',
         'url': decision_url('semillas', first),
@@ -237,8 +236,6 @@ def decision_url(tool='semillas', plot=None):
     query = {}
     if tool in ('semillas', 'insumos'):
         query['tipo'] = tool
-    elif tool == 'alcanza':
-        query['herramienta'] = tool
     if plot is not None:
         query['potrero'] = plot.pk if hasattr(plot, 'pk') else plot
     return reverse('decisiones') + ('?' + urlencode(query) if query else '')

@@ -44,18 +44,17 @@ class Base(TestCase):
 class SelectorDeTresHerramientasTests(Base):
     def test_un_solo_selector_con_semillas_insumos_y_cobertura(self):
         pestanas = self.pestanas('/decisiones/')
-        self.assertEqual(len(pestanas), 3)
+        self.assertEqual(len(pestanas), 2)  # «¿Me alcanza?» se retiró
         esperado = (
             ('Semillas', 'data-tool="llevar"', 'data-mode="semillas"', 'aria-controls="tool-llevar"'),
             ('Insumos', 'data-tool="llevar"', 'data-mode="insumos"', 'aria-controls="tool-llevar"'),
-            ('¿Me alcanza?', 'data-tool="alcanza"', '', 'aria-controls="tool-alcanza"'),
         )
         for pestana, (nombre, herramienta, modo, panel) in zip(pestanas, esperado):
             self.assertIn(f'<strong>{nombre}</strong>', pestana)
             self.assertIn('role="tab"', pestana)
             for atributo in (herramienta, modo, panel):
                 self.assertIn(atributo, pestana)
-        self.assertNotIn('data-mode', pestanas[2])  # la cobertura no es un modo de «cuánto llevar»
+        self.assertNotIn('¿Me alcanza?', ''.join(pestanas))
         html = self.html()
         self.assertEqual(html.count('role="tablist"'), 1)
         self.assertNotIn('mode-cards', html)  # ya no hay un segundo selector dentro del formulario
@@ -67,12 +66,12 @@ class SelectorDeTresHerramientasTests(Base):
             '/decisiones/?herramienta=llevar&tipo=semillas': 0,
             '/decisiones/?tipo=insumos': 1,
             '/decisiones/?herramienta=llevar&tipo=insumos': 1,
-            '/decisiones/?herramienta=alcanza': 2,
-            '/decisiones/?herramienta=alcanza&tipo=insumos': 2,
+            '/decisiones/?herramienta=alcanza': 0,  # enlaces antiguos abren Semillas
+            '/decisiones/?herramienta=alcanza&tipo=insumos': 1,
         }
         for url, activa in casos.items():
             estados = ['class="is-active"' in p and 'aria-selected="true"' in p for p in self.pestanas(url)]
-            self.assertEqual(estados, [i == activa for i in range(3)], url)
+            self.assertEqual(estados, [i == activa for i in range(2)], url)
 
     def test_paneles_y_contratos_de_los_scripts_se_conservan(self):
         html = self.html()
