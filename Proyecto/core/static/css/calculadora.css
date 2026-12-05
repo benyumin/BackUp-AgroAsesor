@@ -1008,3 +1008,182 @@
 
 /* Los «Máximo …» se validan al calcular: sin líneas fijas bajo cada campo. */
 
+
+/* ======================================================================
+   Calculadora simplificada (Semillas / Insumos): menos ruido, campos al frente
+   ====================================================================== */
+
+/* Navegación: tres pestañas compactas, sin encabezado ni descripciones repetidas */
+.decision-center .tool-tabs-shell {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.decision-center .tool-tabs {
+    display: inline-grid;
+    grid-template-columns: repeat(3, auto);
+    max-width: 100%;
+}
+
+.decision-center .tool-tabs button {
+    min-height: 0;
+    padding: 8px 16px;
+}
+
+.decision-center .tool-tabs .tool-ico {
+    width: 28px;
+    height: 28px;
+}
+
+.decision-center .tool-tabs .tool-text small {
+    display: none;
+}
+
+/* Encabezado del formulario: el estado se lee en el resultado y junto al botón */
+.decision-center #tool-llevar .calc-status,
+.decision-center #tool-llevar .calc-group-sub {
+    display: none;
+}
+
+/* Paso 1: potrero y cultivo como un resumen compacto, uno al lado del otro */
+.decision-center #tool-llevar .calc-step[data-step="plot"] .calc-step-num,
+.decision-center #tool-llevar .calc-step[data-step="crop"] .calc-step-num,
+.decision-center #tool-llevar .calc-step[data-step="plot"]::before,
+.decision-center #tool-llevar .calc-step[data-step="crop"]::before {
+    display: none;
+}
+
+.decision-center #tool-llevar .calc-step[data-step="plot"],
+.decision-center #tool-llevar .calc-step[data-step="crop"] {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.decision-center #tool-llevar .calc-step[data-step="plot"] .calc-step-body,
+.decision-center #tool-llevar .calc-step[data-step="crop"] .calc-step-body {
+    display: block;
+}
+
+.decision-center #tool-llevar .calc-step[data-step="plot"] .calc-step-head h3,
+.decision-center #tool-llevar .calc-step[data-step="crop"] .calc-step-head h3 {
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: var(--fw-semibold);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+@media (min-width: 900px) {
+    .decision-center #tool-llevar .calc-steps {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 14px;
+    }
+
+    .decision-center #tool-llevar .calc-steps > li {
+        grid-column: 1 / -1;
+    }
+
+    .decision-center #tool-llevar .calc-steps > .calc-step[data-step="plot"],
+    .decision-center #tool-llevar .calc-steps > .calc-step[data-step="crop"] {
+        grid-column: auto;
+    }
+}
+
+/* Mapa desplegable: «Ver ubicación» (se oculta si el potrero no tiene perímetro) */
+.calc-ubicacion {
+    margin-bottom: 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+}
+
+.calc-ubicacion:has(> .calc-mapa[hidden]) {
+    display: none;
+}
+
+.calc-ubicacion > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 14px;
+    color: var(--green-dark);
+    font-weight: var(--fw-semibold);
+    cursor: pointer;
+    list-style: none;
+}
+
+.calc-ubicacion > summary::-webkit-details-marker {
+    display: none;
+}
+
+.calc-ubicacion > summary svg {
+    width: 16px;
+    height: 16px;
+    color: var(--green);
+}
+
+.calc-ubicacion-chevron {
+    margin-left: auto;
+    transition: transform .15s ease;
+}
+
+.calc-ubicacion[open] .calc-ubicacion-chevron {
+    transform: rotate(180deg);
+}
+
+.calc-ubicacion .calc-mapa {
+    margin: 0 10px 10px;
+}
+
+/* Resultado: mientras falte algo, solo un mensaje breve; con el cálculo listo, el número manda */
+#tool-llevar .calc-result-card:has(.calc-empty-title) .result-value.is-empty,
+#tool-llevar .calc-result-card:has(.calc-empty-title) .calc-result-actions,
+#tool-llevar .calc-result-card:has(.calc-empty-title) .calc-result-links {
+    display: none;
+}
+
+#tool-llevar .calc-result-card:has(.calc-empty-title) .calc-empty-title {
+    margin-top: 4px;
+    font-size: 1rem;
+}
+
+#tool-llevar .calc-result-card:not(:has(.calc-empty-title)) {
+    border-top: 4px solid var(--green);
+    background: linear-gradient(180deg, #f2faf6 0, #fff 120px);
+}
+
+@media (max-width: 640px) {
+    .decision-center .tool-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .decision-center .tool-tabs button {
+        padding: 8px 6px;
+    }
+
+    .decision-center .tool-tabs .tool-ico {
+        display: none;
+    }
+}
+
+#tool-llevar .calc-step[data-step="plot"] .calc-chosen,
+#tool-llevar .calc-step[data-step="crop"] .calc-chosen {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
+#tool-llevar .calc-step[data-step="plot"] .calc-chosen-copy,
+#tool-llevar .calc-step[data-step="crop"] .calc-chosen-copy {
+    flex: 1 1 140px;
+    min-width: 0;
+}
+
+#tool-llevar .calc-step[data-step="plot"] .calc-chosen [data-change],
+#tool-llevar .calc-step[data-step="crop"] .calc-chosen [data-change] {
+    margin-left: auto;
+    padding-inline: 0;
+}

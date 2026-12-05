@@ -8,5 +8,6 @@ register = template.Library()
 
 
 @register.inclusion_tag('partials/ayuda.html')
-def ayuda(clave):
-    return {'clave': clave, 'ayuda': AYUDAS.get(clave)}
+def ayuda(clave, plegada=False):
+    """``plegada=True``: no se abre sola la primera vez (secciones donde el formulario es lo principal)."""
+    return {'clave': clave, 'ayuda': AYUDAS.get(clave), 'plegada': plegada}

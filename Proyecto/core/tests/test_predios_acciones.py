@@ -65,3 +65,38 @@ class PrediosAccionesTests(TestCase):
     def test_la_ayuda_tiene_acceso_directo_al_registro(self):
         html = self.client.get('/predios/').content.decode()
         self.assertIn('href="/predios/nuevo/"><i data-lucide="plus" aria-hidden="true"></i>Registrar predio</a>', html)
+
+
+class ContinuarTrabajoTests(TestCase):
+    """Ficha del predio: «Continúa con tu trabajo agrícola» con tres acciones reales y el potrero ya elegido."""
+
+    setUp = PrediosAccionesTests.setUp
+
+    def acciones(self, predio):
+        respuesta = self.client.get(f'/predios/{predio.pk}/')
+        self.assertContains(respuesta, 'Continúa con tu trabajo agrícola')
+        return respuesta.context['continuar']
+
+    def test_planificacion_incompleta_pide_completarla_y_vuelve_a_la_ficha(self):
+        continuar = self.acciones(self.uno)
+        self.assertFalse(continuar['completa'])
+        primera, actividades, calendario = continuar['acciones']
+        self.assertEqual(primera['titulo'], 'Completar planificación')
+        self.assertIn(f'/potreros/{self.p1.pk}/temporadas/', primera['url'])
+        self.assertNotIn('volver=predios', primera['url'])
+        self.assertEqual(actividades['url'], f'/actividades/nueva/?potrero={self.p1.pk}')
+        self.assertTrue(calendario['url'].startswith(f'/calendario/?potrero={self.p1.pk}'))
+
+    def test_planificacion_completa_recomienda_calcular_y_los_enlaces_responden(self):
+        Potrero.objects.filter(pk=self.p1.pk).update(
+            fecha_siembra=timezone.localdate(), fecha_cosecha=timezone.localdate() + timedelta(days=120)
+        )
+        continuar = self.acciones(self.uno)
+        self.assertTrue(continuar['completa'])
+        self.assertEqual(continuar['acciones'][0]['titulo'], 'Calcular semillas e insumos')
+        self.assertEqual(continuar['acciones'][0]['url'], f'/decisiones/?tipo=semillas&potrero={self.p1.pk}')
+        for accion in continuar['acciones']:
+            self.assertEqual(self.client.get(accion['url']).status_code, 200, accion['url'])
+
+    def test_predio_sin_potreros_no_muestra_la_seccion(self):
+        self.assertIsNone(self.client.get(f'/predios/{self.vacio.pk}/').context['continuar'])
