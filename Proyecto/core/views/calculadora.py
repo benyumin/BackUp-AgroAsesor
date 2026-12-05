@@ -5,6 +5,7 @@ import json
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from ..calculos import ErrorCalculo, ejecutar_calculo
@@ -65,4 +66,16 @@ def decisiones(request):
 
 def calculadoras(request):
     """Página principal de «Calculadoras»: tres tarjetas que abren las calculadoras de ``decisiones``."""
-    return render_page(request, 'calculadoras.html', 'calculadoras')
+    base = reverse('decisiones')
+    calculadoras = [
+        {'icono': 'sprout', 'titulo': 'Semillas', 'boton': 'Calcular semillas',
+         'texto': 'Cuánta semilla necesitas para sembrar tu potrero, en kilos, semillas, tubérculos o plantas.',
+         'url': f'{base}?herramienta=llevar&tipo=semillas'},
+        {'icono': 'flask-conical', 'titulo': 'Fertilizantes e insumos', 'boton': 'Calcular insumos',
+         'texto': 'Cuánto producto aplicar según su dosis por hectárea y la superficie del potrero.',
+         'url': f'{base}?herramienta=llevar&tipo=insumos'},
+        {'icono': 'scale', 'titulo': '¿Me alcanza?', 'boton': 'Comprobar',
+         'texto': 'Si el producto que tienes alcanza para tu potrero: cobertura, faltante o sobrante.',
+         'url': f'{base}?herramienta=alcanza'},
+    ]
+    return render_page(request, 'calculadoras.html', 'calculadoras', {'calculadoras': calculadoras})

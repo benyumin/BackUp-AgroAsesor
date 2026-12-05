@@ -325,6 +325,7 @@ def render_page(request, template, current, extra=None):
             'admin_panel',
             'actividades',
             'decisiones',
+            'calculadoras',
             'productos',
             'reportes',
             'busqueda',
